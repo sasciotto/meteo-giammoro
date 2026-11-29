@@ -44,7 +44,8 @@ def test_home_shows_simple_nowcast_before_hourly_forecast_with_indicators():
     assert "home-nowcast-signal" in js
     for label in ("Radar", "Traiettoria", "Fulmini", "Distanza"):
         assert f"['{label}'," in js
-    assert "${nowcastHtml}\n      ${outlookHtml}\n      ${staleHtml}\n      <div class=\"hourly-strip\"" in js
+    assert "${nowcastHtml}\n      ${staleHtml}\n      ${hourlyBlock}\n      ${dayBlock}\n      ${outlookHtml}" in js
+    assert '<div class="hourly-strip" aria-label="Previsione oraria, scorrevole" tabindex="0">' in js
     assert "${nowcastHtml}\n        ${outlookHtml}\n        <div class=\"forecast-unavailable\"" in js
 
 
@@ -86,14 +87,15 @@ def test_model_forecast_visible_without_radar_and_without_invented_probability()
     assert "outlook.models_count" in js
     assert "outlook.precip_min_mm" in js
     assert "outlook.precip_max_mm" in js
-    assert "${nowcastHtml}\n      ${outlookHtml}\n      ${staleHtml}" in js
+    assert "${nowcastHtml}\n      ${staleHtml}\n      ${hourlyBlock}\n      ${dayBlock}\n      ${outlookHtml}" in js
     assert "home?.stale || !outlook.available" in js
     assert "nessuna probabilità" not in js.lower()
 
 
 def test_hourly_and_daily_forecast_provenance_is_explicit():
     js = Path("forecast_dashboard.js").read_text(encoding="utf-8")
-    assert "Previsione oraria · " in js
+    assert "PREVISIONE MODELLISTICA" in js
+    assert 'aria-label="Previsione oraria, scorrevole"' in js
     assert "Previsione giornaliera · fonte:" in js
     assert "distinta dal consenso orario" in js
 
