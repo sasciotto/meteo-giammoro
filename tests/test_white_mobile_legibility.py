@@ -37,3 +37,22 @@ def test_no_change_to_single_weather_data_pipeline():
     assert 'id="homeObservationStrip"' in html
     assert 'forecast_dashboard.js' in html
     assert 'homePolishStyles' in html
+
+
+def test_second_mobile_polish_preserves_white_theme_and_warning_semantics():
+    js = Path("home_polish_ui.js").read_text(encoding="utf-8")
+    assert "White mobile tune P2: density and accessibility" in js
+    assert "body.mode-home{background:#edf3f6;color:#142b40}" in js
+    assert "body.mode-home .weather-gust.strong" in js
+    assert "body.mode-home .weather-gust.strong,body.mode-home .weather-gust.severe" in js
+    assert "body.mode-home :is(.mode-btn,.home-forecast-action,.home-alert-link):focus-visible" in js
+
+
+def test_second_mobile_polish_keeps_metrics_visible_and_prevents_overflow():
+    js = Path("home_polish_ui.js").read_text(encoding="utf-8")
+    assert "@media(min-width:441px) and (max-width:760px)" in js
+    assert "@media(max-width:365px) and (min-width:331px)" in js
+    assert "body.mode-home .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}" in js
+    assert "body.mode-home .quick .wind-text{min-width:0;overflow-wrap:anywhere}" in js
+    assert "body.mode-home #forecastDetail .forecast-block-heading{align-items:flex-start;flex-wrap:wrap;gap:7px}" in js
+    assert "body.mode-home .home-alert-title{font-size:16px;line-height:1.3}" in js
