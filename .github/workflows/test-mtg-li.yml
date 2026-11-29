@@ -37,6 +37,15 @@ jobs:
           import lightning_mtg_li
           from pathlib import Path
           result = lightning_mtg_li.read_snapshot(Path("lightning_mtg_li.json"))
-          assert result["status"] != "ok"
-          print("Initial MTG-LI snapshot is unavailable, not a fake zero.")
+          if result["status"] == "ok":
+              assert result["quality"] == "satellite_observation"
+              assert 0 <= result["age_minutes"] <= lightning_mtg_li.MAX_AGE_MINUTES
+              counts = [result["radii"][radius]["flash_count"] for radius in ("5", "10", "20", "30")]
+              assert all(isinstance(count, int) and count >= 0 for count in counts)
+              assert counts == sorted(counts)
+              print("Validated recent MTG-LI observation; legitimate zero-flash counts allowed.")
+          else:
+              assert result["status"] in {"not_configured", "no_recent_product", "timeout", "unavailable", "stale"}
+              assert "radii" not in result
+              print("Unavailable MTG-LI remains unknown, never a fabricated zero.")
           PY
