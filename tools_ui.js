@@ -264,6 +264,12 @@
     svg+='</svg>';
     return '<div>'+svg+'<p class="tools-note" style="text-align:center">'+(directions.length?esc(directions.length)+' ore di previsione con direzione valida':'Direzione modellistica non disponibile')+'</p></div>';
   }
+  function stationWindDirection(value) {
+    const n=number(value);
+    if(n!==null&&n>=0&&n<=360)return bearingName(n)+' ('+fmt(n,0)+'°)';
+    const name=String(value||'').trim().toUpperCase();
+    return /^(N|NNE|NE|ENE|E|ESE|SE|SSE|S|SSO|SO|OSO|O|ONO|NO|NNO)$/.test(name) ? name : '—';
+  }
   function windObservations() {
     const rows=(latest?.stations||[]).filter(s=>s.status==='online'&&!s.excluded_from_analysis&&s.name!=='MeteoGiammoro'&&
       stationAge(s)!==null&&stationAge(s)<=30&&(number(s.wind)!==null||number(s.gust)!==null));
@@ -271,9 +277,7 @@
     return table(['Stazione reale','Vento km/h','Raffiche km/h','Provenienza','Età stazione'],
       rows.map(s=>'<tr><td>'+esc(s.name)+'<small>'+esc(s.network||'Rete non dichiarata')+'</small></td>'+
         '<td>'+esc(fmt(s.wind))+'</td><td>'+esc(fmt(s.gust))+'</td>'+
-        '<td>'+esc(bearingName(typeof s.wind_direction==='string' && !/^\\d/.test(s.wind_direction) ? null : s.wind_direction))+
-        (typeof s.wind_direction==='string' && /^([NSEOW]{1,3}|NNE|ENE|ESE|SSE|SSO|OSO|ONO|NNO|SO|NO)$/.test(s.wind_direction.toUpperCase()) ? esc(s.wind_direction) : '')+
-        '</td><td>'+esc(stationAge(s))+' min</td></tr>'));
+        '<td>'+esc(stationWindDirection(s.wind_direction))+'</td><td>'+esc(stationAge(s))+' min</td></tr>'));
   }
   function renderWind() {
     const data=models(),rows=data.hours||[],target=byId('toolsWindResult');
