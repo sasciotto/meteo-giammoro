@@ -78,7 +78,8 @@
       '.tools-empty{padding:17px;background:var(--surface2);color:var(--muted);border-radius:11px;font-size:13px}',
       '.tools-source{font-size:11px;color:var(--muted);margin-top:11px;overflow-wrap:anywhere}',
       '.tools-source a{color:var(--accent);text-decoration:underline}',
-      '@media(max-width:700px){.tools-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tools-card{padding:12px}.tools-controls{gap:8px}.tools-tab{flex:1 1 43%}}',
+      '@media(max-width:700px){.navbar .mode-switch{flex-wrap:wrap;justify-content:center;max-width:100%}.navbar .mode-switch .mode-btn{flex:1 1 auto;min-height:44px}.tools-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tools-card{padding:12px}.tools-controls{gap:8px}.tools-tab{flex:1 1 43%}}',
+      '@media(max-width:440px){.navbar .mode-switch .mode-btn{flex:1 1 32%;font-size:12px;padding:9px 7px}}',
       '@media(max-width:355px){.tools-kpis{grid-template-columns:1fr}.tools-tab{flex:1 1 100%}}'
     ].join('\n');
     document.head.appendChild(style);
