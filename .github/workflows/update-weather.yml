@@ -11,6 +11,7 @@ on:
       - "index.html"
       - "forecast_dashboard.js"
       - "home_polish_ui.js"
+      - "auto_refresh_ui.js"
       - "approaching_cells_ui.js"
       - "analysis_quality.py"
       - "analysis_quality_update.py"
@@ -335,7 +336,30 @@ jobs:
       - name: Pubblica GitHub Pages
         if: steps.freshness.outputs.should_run == 'true'
         id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+
+      # A valid Pages artifact sometimes fails at GitHub's deployment service.
+      # Retry once without reacquiring weather observations or rebuilding data.
+      - name: Attendi prima di riprovare il deploy Pages
+        if: steps.freshness.outputs.should_run == 'true' && steps.deployment.outcome == 'failure'
+        run: sleep 45
+
+      - name: Secondo tentativo GitHub Pages
+        if: steps.freshness.outputs.should_run == 'true' && steps.deployment.outcome == 'failure'
+        id: deployment_retry
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Verifica esito pubblicazione Pages
+        if: steps.freshness.outputs.should_run == 'true'
+        run: |
+          if [ "${{ steps.deployment.outcome }}" = "success" ] || [ "${{ steps.deployment_retry.outcome }}" = "success" ]; then
+            echo "GitHub Pages pubblicata correttamente"
+            exit 0
+          fi
+          echo "::error::Pages non pubblicata dopo due tentativi. I dati verranno comunque salvati su main."
+          exit 1
 
       - name: Salva dati aggiornati nel repository
         # La persistenza dei dati validati non deve dipendere dal successo di

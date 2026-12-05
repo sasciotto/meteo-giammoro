@@ -2,6 +2,13 @@
   'use strict';
 
   const CHECK_INTERVAL_MS = 60_000;
+  // GitHub Pages can fail to deploy even while data.json is saved on main.
+  // Read-only public fallback: never alter forecasts or treat missing data as zero.
+  const REPOSITORY_DATA_URL =
+    'https://raw.githubusercontent.com/sasciotto/meteo-giammoro/main/data.json';
+  const PAGES_STALE_AFTER_MS = 25 * 60_000;
+  const REPOSITORY_RECHECK_MS = 5 * 60_000;
+  let lastRepositoryCheck = 0;
   const STATE_KEY = 'meteo-giammoro:auto-refresh-state';
   let knownSeismicStamp = null;
   let checking = false;
@@ -89,34 +96,91 @@
     window.location.replace(url.toString());
   }
 
+  function isNewer(stamp) {
+    const next = Date.parse(stamp || '');
+    const current = Date.parse(window.meteoRenderedStamp || '');
+    return Number.isFinite(next) && (!Number.isFinite(current) || next > current);
+  }
+
+  function showDataSource(repositoryFallback) {
+    let note = document.getElementById('meteoRepositoryDataNote');
+    if (!note) {
+      note = document.createElement('div');
+      note.id = 'meteoRepositoryDataNote';
+      note.className = 'small muted';
+      const target = document.querySelector('.hero-meta');
+      if (!target) return;
+      target.appendChild(note);
+    }
+    note.hidden = !repositoryFallback;
+    note.textContent = repositoryFallback
+      ? 'Dati dal repository GitHub · pubblicazione Pages in ritardo'
+      : '';
+  }
+
+  async function applyNewer(data, repositoryFallback, initial) {
+    if (!isNewer(dataStamp(data))) return false;
+    if (typeof window.applyMeteoData === 'function') {
+      await window.applyMeteoData(data);
+      if (!window.meteoRenderedStamp || window.meteoRenderedStamp !== dataStamp(data)) {
+        return false;
+      }
+      showDataSource(repositoryFallback);
+      return true;
+    }
+    if (!initial && !repositoryFallback) reloadWithFreshUrl();
+    return false;
+  }
+
   async function checkForUpdate(initial = false) {
     if (checking || document.hidden) return;
     checking = true;
+    const now = Date.now();
+    let pagesTimestamp = NaN;
     try {
-      const response = await fetch(`data.json?_=${Date.now()}`, {
+      const response = await fetch(`data.json?_=${now}`, {
         cache: 'no-store',
         headers: {'Cache-Control': 'no-cache'},
       });
-      if (!response.ok) return;
-      const data = await response.json();
-      const stamp = dataStamp(data);
-      if (!stamp) return;
-
-      // Compare with the dataset actually rendered, not merely a value
-      // observed during a concurrent background fetch on page startup.
-      const rendered = window.meteoRenderedStamp || null;
-      const nextTime = Date.parse(stamp);
-      const currentTime = Date.parse(rendered || '');
-      if (!Number.isFinite(nextTime)) return;
-      if (rendered && Number.isFinite(currentTime) && nextTime <= currentTime) return;
-      if (typeof window.applyMeteoData === 'function') {
-        await window.applyMeteoData(data);
-      } else if (!initial) {
-        // Old/unmodified pages may still use full reload as a fallback.
-        reloadWithFreshUrl();
+      if (response.ok) {
+        const data = await response.json();
+        pagesTimestamp = Date.parse(dataStamp(data) || '');
+        await applyNewer(data, false, initial);
+        // If Pages catches up, clear the diagnostic note without reloading.
+        if (Number.isFinite(pagesTimestamp) &&
+            pagesTimestamp >= Date.parse(window.meteoRenderedStamp || '')) {
+          showDataSource(false);
+        }
       }
     } catch (_) {
-      // Un errore di rete non deve interferire con la dashboard già caricata.
+      // A broken Pages response should not prevent the independent fallback.
+    }
+    try {
+      const renderedAge = now - Date.parse(window.meteoRenderedStamp || '');
+      const pagesAge = now - pagesTimestamp;
+      const pagesStale = !Number.isFinite(pagesTimestamp) ||
+        pagesAge > PAGES_STALE_AFTER_MS;
+      const renderedStale = !Number.isFinite(renderedAge) ||
+        renderedAge > PAGES_STALE_AFTER_MS;
+      if ((pagesStale || renderedStale) &&
+          now - lastRepositoryCheck >= REPOSITORY_RECHECK_MS) {
+        lastRepositoryCheck = now;
+        const response = await fetch(`${REPOSITORY_DATA_URL}?_=${now}`, {
+          cache: 'no-store',
+        });
+        if (response.ok) {
+          const data = await response.json();
+          // Raw GitHub is a backup read of public data, never an alert feed.
+          // Render only a newer, structurally valid METEO dataset.
+          if (data?.meta?.schema_version === '2.1' &&
+              data?.territory?.metrics && data?.stations &&
+              Array.isArray(data.stations)) {
+            await applyNewer(data, true, initial);
+          }
+        }
+      }
+    } catch (_) {
+      // If GitHub Raw also fails, preserve the current screen and stale warning.
     } finally {
       checking = false;
     }
