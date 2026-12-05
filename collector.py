@@ -503,8 +503,35 @@ def parse_alert_level_from_text(text: str) -> tuple[str | None, str | None, str]
     return  None, None, "livello zona A non estratto con sufficiente confidenza"
 
 
+# Italian publication-date words used by the official DPC criticality bulletin.
+_BULLETIN_MONTHS = {
+    "gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4,
+    "maggio": 5, "giugno": 6, "luglio": 7, "agosto": 8,
+    "settembre": 9, "ottobre": 10, "novembre": 11, "dicembre": 12,
+}
+
+
+def _bulletin_issued_date(text: str):
+    """Require a clearly identified *current* official bulletin, not a cached page."""
+    from datetime import date
+    match = re.search(
+        r"Bollettino\s+di\s+Criticit[àa]\s+del\s+(\d{1,2})\s+([A-Za-zà]+)\s+(\d{4})",
+        re.sub(r"\s+", " ", text or ""), flags=re.I,
+    )
+    if not match:
+        raise ValueError("data di pubblicazione bollettino DPC assente o non leggibile")
+    day, month_name, year = match.groups()
+    month = _BULLETIN_MONTHS.get(month_name.casefold())
+    if not month:
+        raise ValueError("mese bollettino DPC non riconosciuto")
+    try:
+        return date(int(year), month, int(day))
+    except ValueError as exc:
+        raise ValueError("data del bollettino DPC non valida") from exc
+
+
 def parse_national_bulletin_text(text: str, target_zone: str = DPC_TARGET_ZONE) -> list[dict[str, str]]:
-    """Estrae dal bollettino nazionale le allerte che includono la zona di Giammoro."""
+    """Only explicit color+zone entries are levels; silence is NOT a green alert."""
     lines = [re.sub(r"\s+", " ", x).strip() for x in (text or "").splitlines()]
     lines = [x for x in lines if x]
     day = "non specificato"
@@ -512,20 +539,20 @@ def parse_national_bulletin_text(text: str, target_zone: str = DPC_TARGET_ZONE) 
     risk = None
     records: list[dict[str, str]] = []
     for line in lines:
-        low = line.lower()
+        low = line.casefold()
         if low.startswith("per la giornata di oggi"):
-            day = "oggi"
+            day, level, risk = "oggi", None, None
             continue
         if low.startswith("per la giornata di domani"):
-            day = "domani"
+            day, level, risk = "domani", None, None
             continue
-        hm = re.search(r"(ALLERTA\s+(ROSSA|ARANCIONE|GIALLA))", line, flags=re.I)
+        hm = re.search(r"ALLERTA\s+(ROSSA|ARANCIONE|GIALLA)", line, flags=re.I)
         if hm:
-            level = hm.group(2).lower()
+            level = hm.group(1).lower()
             rm = re.search(r"RISCHIO\s+([A-ZÀ-Ù ]+?)\s*/", line, flags=re.I)
             risk = rm.group(1).strip().lower() if rm else "non specificato"
             continue
-        if line.startswith("Sicilia:") and target_zone.lower() in line.lower() and level:
+        if low.startswith("sicilia:") and target_zone.casefold() in low and level and day in {"oggi", "domani"}:
             records.append({
                 "day": day,
                 "level_class": normalize_alert_class(level),
@@ -537,97 +564,188 @@ def parse_national_bulletin_text(text: str, target_zone: str = DPC_TARGET_ZONE) 
 
 
 def fetch_national_alert_target() -> dict[str, Any]:
+    """Get today's valid national DPC bulletin, with explicit temporal attribution."""
     html = fetch_text(DPC_BULLETIN_URL)
     soup = BeautifulSoup(html, "html.parser")
     text = soup.get_text("\n", strip=True)
+    issued = _bulletin_issued_date(text)
+    now = now_local()
+    today = now.date()
+    days_ago = (today - issued).days
+    # Previous day's bulletin can cover today before the next afternoon issue.
+    # After 16:00 a still-previous-day bulletin is too old for automatic colors.
+    if days_ago < 0 or days_ago > 1 or (days_ago == 1 and now.hour >= 16):
+        raise ValueError(f"bollettino DPC non corrente (pubblicato il {issued:%d/%m/%Y})")
     records = parse_national_bulletin_text(text)
-    if not records:
-        raise RuntimeError("zona DPC nazionale non trovata nel bollettino corrente")
-    rank = {"low": 0, "warning": 1, "orange": 2, "red": 3, "unknown": -1}
-    highest = max(records, key=lambda r: rank.get(r["level_class"], -1))
-    same = [r for r in records if r["level_class"] == highest["level_class"]]
-    risks = sorted({r["risk"] for r in same})
-    days = sorted({r["day"] for r in same}, key=lambda d: {"oggi": 0, "domani": 1}.get(d, 2))
+    valid = []
+    for row in records:
+        offset = 1 if row["day"] == "domani" else 0
+        target_date = issued + timedelta(days=offset)
+        if target_date < today or target_date > today + timedelta(days=1):
+            continue
+        item = dict(row)
+        item["original_day"] = row["day"]
+        item["target_date"] = target_date.isoformat()
+        item["day"] = "oggi" if target_date == today else "domani"
+        valid.append(item)
+
+    rank = {"warning": 1, "orange": 2, "red": 3}
+    if not valid:
+        # Official bulletin may omit a zone when no colored alert is specified.
+        # This is not sufficient proof to label the zone green.
+        return {
+            "status": "no_explicit_zone_level",
+            "level_class": "unknown", "level_label": "Da verificare",
+            "validity": f"Bollettino pubblicato il {issued:%d/%m/%Y}",
+            "risks": [], "records": [], "published_date": issued.isoformat(),
+            "source": "DPC nazionale - Bollettino di criticità/allerta",
+            "url": DPC_BULLETIN_URL,
+        }
+
+    highest = max(valid, key=lambda row: rank.get(row["level_class"], -1))
+    same = [row for row in valid if row["level_class"] == highest["level_class"]]
+    risks = sorted({row["risk"] for row in same})
+    target_days = sorted({row["day"] for row in same}, key=lambda v: {"oggi": 0, "domani": 1}.get(v, 2))
     return {
-        "level_class": highest["level_class"],
-        "level_label": highest["level_label"] + (f" ({'/'.join(days)})" if days else ""),
-        "validity": ", ".join(days) if days else "—",
-        "risks": risks,
-        "records": records,
+        "status": "validated", "level_class": highest["level_class"],
+        "level_label": highest["level_label"] + (f" ({'/'.join(target_days)})" if target_days else ""),
+        "validity": ", ".join(target_days),
+        "risks": risks, "records": valid, "published_date": issued.isoformat(),
         "source": "DPC nazionale - Bollettino di criticità/allerta",
         "url": DPC_BULLETIN_URL,
     }
 
 
-def fetch_alert() -> dict[str, Any]:
+def _regional_alert_dates(title: str):
+    """Known DRPC title forms; reject regional bulletins outside their dates."""
+    from datetime import date
+    compact = re.sub(r"\s+", " ", title or "")
+    match = re.search(r"(\d{1,2})\s*[-–]\s*(\d{1,2})/(\d{1,2})/(\d{4})", compact)
+    if match:
+        d1, d2, month, year = map(int, match.groups())
+        try:
+            return date(year, month, d1), date(year, month, d2)
+        except ValueError:
+            return None
+    match = re.search(
+        r"(\d{1,2})/(\d{1,2})/(\d{4})\s*[-–]\s*(\d{1,2})/(\d{1,2})/(\d{4})",
+        compact,
+    )
+    if match:
+        a, b, y1, c, d, y2 = map(int, match.groups())
+        try:
+            return date(y1, b, a), date(y2, d, c)
+        except ValueError:
+            return None
+    return None
+
+
+def _fetch_regional_alert_reference() -> dict[str, str]:
+    """Get a *current* DRPC document link without requiring regional PDF parsing.
+
+    The current official color is attributed only through the independently
+    checked national bulletin. TLS verification stays fully enabled.
+    """
     html = fetch_text(DRPC_ALERTS_URL)
     soup = BeautifulSoup(html, "html.parser")
-    link = None
-    for a in soup.find_all("a", href=True):
-        title = a.get_text(" ", strip=True)
-        if "Avviso Rischio Idrogeologico" in title:
-            link = a
-            break
-    if link is None:
-        raise RuntimeError("Ultimo avviso DRPC non trovato")
-    title = link.get_text(" ", strip=True)
-    href = urljoin(DRPC_ALERTS_URL, link["href"])
-    if href.lower().endswith(".pdf"):
-        pdf_url = href
-    else:
-        page = fetch_text(href)
-        psoup = BeautifulSoup(page, "html.parser")
-        pdf_link = next((a for a in psoup.find_all("a", href=True) if ".pdf" in a["href"].lower()), None)
-        pdf_url = urljoin(href, pdf_link["href"]) if pdf_link else None
+    candidates = []
+    for link in soup.find_all("a", href=True):
+        title = link.get_text(" ", strip=True)
+        if "Avviso Rischio Idrogeologico" not in title:
+            continue
+        dates = _regional_alert_dates(title)
+        if dates:
+            candidates.append((dates[0], dates[1], title, urljoin(DRPC_ALERTS_URL, link["href"])))
+    if not candidates:
+        raise ValueError("nessun avviso regionale con data verificabile trovato")
+    start, end, title, href = max(candidates, key=lambda item: item[0])
+    if not start <= now_local().date() <= end:
+        raise ValueError("ultimo avviso regionale fuori validità")
+    url = href
+    if not href.lower().endswith(".pdf"):
+        try:
+            detail_html = fetch_text(href)
+            detail = BeautifulSoup(detail_html, "html.parser")
+            pdf_link = next(
+                (a for a in detail.find_all("a", href=True)
+                 if ".pdf" in a["href"].lower()), None,
+            )
+            if pdf_link:
+                url = urljoin(href, pdf_link["href"])
+        except requests.RequestException:
+            pass  # The current official article link remains usable.
+    return {"title": title, "url": url}
 
-    level_class = level_label = None
-    parser_note = "PDF non disponibile"
-    validity = "—"
-    text_excerpt = ""
-    if pdf_url:
-        r = SESSION.get(pdf_url, timeout=35)
-        r.raise_for_status()
-        reader = PdfReader(io.BytesIO(r.content))
-        text = "\n".join((p.extract_text() or "") for p in reader.pages)
-        level_class, level_label, parser_note = parse_alert_level_from_text(text)
-        vm = re.search(r"VALIDIT[ÀA]'?\s*:?\s*(.{0,180})", re.sub(r"\s+", " ", text), flags=re.I)
-        if vm:
-            validity = vm.group(1).strip(" :-")[:170]
-        pm = re.search(r"(precipitazioni.{0,500})", re.sub(r"\s+", " ", text), flags=re.I)
-        if pm:
-            text_excerpt = pm.group(1)[:600]
 
-    national = None
+def fetch_alert() -> dict[str, Any]:
+    """Official alerts fail closed: prefer current DPC verification to stale DRPC.
+
+    A regional TLS failure is nonfatal only when the independent national
+    bulletin is dated and can be verified. No disabled TLS validation or cached alert color.
+    """
+    regional = None
+    regional_error = None
+    try:
+        regional = _fetch_regional_alert_reference()
+    except Exception as exc:
+        regional_error = type(exc).__name__
+
     try:
         national = fetch_national_alert_target()
-        # Per il codice colore automatico usiamo la sintesi testuale ufficiale nazionale:
-        # evita di inferire colori da una mappa raster del PDF regionale.
-        level_class = national["level_class"]
-        level_label = national["level_label"]
-        validity = national["validity"]
-        parser_note = "livello zona A validato dal bollettino nazionale DPC; avviso regionale mantenuto come fonte primaria di dettaglio"
-        risks = ", ".join(national.get("risks", []))
-        text_excerpt = f"Zona {DPC_TARGET_ZONE}: {level_label}. Rischi: {risks}."
     except Exception as exc:
-        national = {"error": str(exc)}
+        national = {"status": "unavailable", "error": str(exc)[:240]}
+    status = national.get("status", "unavailable")
+    validated = status == "validated"
+
+    if validated:
+        label = national["level_label"]
+        level = national["level_class"]
+        risks = ", ".join(national.get("risks", []))
+        text = f"Zona {DPC_TARGET_ZONE}: {label}. Rischi: {risks}."
+        if regional is None:
+            text += " Fonte regionale temporaneamente non disponibile; livello verificato sul bollettino nazionale DPC."
+        parser_note = "livello di zona verificato dal bollettino nazionale DPC corrente"
+    else:
+        label, level = "Da verificare", "unknown"
+        if status == "no_explicit_zone_level":
+            text = (
+                f"Il bollettino nazionale DPC del {national['published_date']} non indica "
+                f"un livello colorato esplicito per la zona {DPC_TARGET_ZONE}. "
+                "Questo non equivale a confermare un livello verde. Consultare le fonti ufficiali."
+            )
+        else:
+            text = (
+                "Impossibile verificare un livello di allerta ufficiale corrente "
+                "per Giammoro. Non viene riutilizzato il colore di avvisi scaduti."
+            )
+        parser_note = "livello ufficiale non validato: non assegnare un colore"
 
     overrides = json.loads(OVERRIDES_PATH.read_text(encoding="utf-8")) if OVERRIDES_PATH.exists() else {}
     if overrides.get("alert_zone_a_level"):
-        raw_level = overrides["alert_zone_a_level"]
-        level_class = normalize_alert_class(str(raw_level))
-        level_label = overrides.get("alert_zone_a_label") or str(raw_level).title()
-        parser_note = "override manuale zona A"
+        candidate = normalize_alert_class(str(overrides["alert_zone_a_level"]))
+        if candidate != "unknown":
+            level = candidate
+            label = overrides.get("alert_zone_a_label") or str(overrides["alert_zone_a_level"]).title()
+            parser_note = "override manuale esplicito zona A; validità da confermare"
+            status = "manual_override"
+            text = "Livello impostato con override manuale, non con verifica automatica delle fonti ufficiali."
 
+    title = regional["title"] if regional else (
+        f"Bollettino nazionale di criticità del {national['published_date']}"
+        if national.get("published_date") else "Allerta ufficiale non verificabile"
+    )
     return {
-        "level_label": level_label or "Da verificare",
-        "level_class": level_class or "unknown",
-        "title": title,
-        "text": text_excerpt or "Avviso ufficiale individuato; livello specifico della zona A da validare se la tabella PDF non è parsabile automaticamente.",
-        "validity": validity,
-        "source": "CFD/DRPC Sicilia + DPC nazionale",
-        "url": pdf_url or href,
-        "parser_note": parser_note,
-        "retrieved_at": now_local().isoformat(timespec="minutes"),
+        "level_label": label, "level_class": level,
+        "title": title, "text": text,
+        "validity": national.get("validity", "—"),
+        "source": "CFD/DRPC Sicilia + DPC nazionale" if regional and validated
+                  else "DPC nazionale - Bollettino di criticità/allerta" if national.get("published_date")
+                  else "Fonti ufficiali non disponibili",
+        "url": regional["url"] if regional and validated else DPC_BULLETIN_URL,
+        "parser_note": parser_note, "retrieved_at": now_local().isoformat(timespec="minutes"),
+        "verification_status": status,
+        "regional_status": "available" if regional else "unavailable",
+        "regional_error_class": regional_error,
         "national_validation": national,
     }
 
@@ -995,7 +1113,19 @@ def significant_change(previous: dict[str, Any], current: dict[str, Any]) -> dic
     rank = {"unknown": -1, "low": 0, "verde": 0, "moderato": 1, "gialla": 1, "warning": 1, "orange": 2, "arancione": 2, "elevato": 2, "red": 3, "rossa": 3}
     pa = str(previous.get("alert", {}).get("level_class", "unknown")).lower()
     ca = str(current.get("alert", {}).get("level_class", "unknown")).lower()
-    if ca != "unknown" and rank.get(ca, -1) != rank.get(pa, -1):
+    # Do not announce a false official alert transition from a days-old cached bulletin.
+    previous_alert_stamp = (previous.get("alert", {}) or {}).get("retrieved_at")
+    previous_alert_dt = None
+    try:
+        previous_alert_dt = datetime.fromisoformat(str(previous_alert_stamp)) if previous_alert_stamp else None
+    except (TypeError, ValueError):
+        pass
+    previous_alert_recent = (
+        previous_alert_dt is not None
+        and previous_alert_dt.tzinfo is not None
+        and timedelta(minutes=-5) <= now_local() - previous_alert_dt <= timedelta(hours=2)
+    )
+    if ca != "unknown" and previous_alert_recent and rank.get(ca, -1) != rank.get(pa, -1):
         return {
             "time": now_local().strftime("%d/%m/%Y %H:%M"),
             "title": f"Variazione allerta ufficiale: {previous.get('alert', {}).get('level_label', '—')} → {current['alert']['level_label']}",
@@ -1079,6 +1209,7 @@ def load_previous() -> dict[str, Any]:
 def run(offline: bool = False) -> dict[str, Any]:
     previous = load_previous()
     errors: list[str] = []
+    warnings: list[str] = []
 
     try:
         stations, station_meta = fetch_stations() if not offline else (previous.get("stations", []), {"source": "offline", "rows": 0})
@@ -1110,12 +1241,27 @@ def run(offline: bool = False) -> dict[str, Any]:
 
     try:
         alert = fetch_alert() if not offline else previous.get("alert", {})
+        if not offline:
+            if alert.get("regional_status") == "unavailable":
+                warnings.append(
+                    "allerta regionale non accessibile; " +
+                    ("livello verificato via DPC nazionale" if alert.get("verification_status") == "validated"
+                     else "consultare le fonti ufficiali")
+                )
+            if alert.get("verification_status") not in {"validated", "manual_override"}:
+                errors.append("allerta: livello corrente della zona non verificabile")
     except Exception as exc:
-        errors.append(f"allerta: {exc}")
-        alert = previous.get("alert", {
-            "level_label": "Da verificare", "level_class": "unknown", "title": "Avviso ufficiale non acquisito",
-            "text": "Errore di acquisizione; consultare direttamente DRPC Sicilia.", "validity": "—", "source": "DRPC Sicilia"
-        })
+        errors.append(f"allerta: {type(exc).__name__}")
+        # A failed source cannot make a former official color current.
+        alert = {
+            "level_label": "Da verificare", "level_class": "unknown",
+            "title": "Allerta ufficiale non verificabile",
+            "text": "Errore di acquisizione: livello corrente non disponibile. Consultare direttamente le fonti ufficiali.",
+            "validity": "—", "source": "Fonti ufficiali non disponibili",
+            "url": DPC_BULLETIN_URL, "verification_status": "unavailable",
+            "retrieved_at": now_local().isoformat(timespec="minutes"),
+            "national_validation": {"status": "unavailable", "error": type(exc).__name__},
+        }
 
     ref_model = choose_reference_model(model_summaries)
     territory = territory_from_reference_model(ref_model, dpc_obs) if model_summaries else previous.get("territory", territory_from_reference_model(None, dpc_obs))
@@ -1134,7 +1280,7 @@ def run(offline: bool = False) -> dict[str, Any]:
             "schema_version": "2.1", "last_check": now_local().strftime("%d/%m/%Y %H:%M %Z"),
             "analysis_engine": "collector Python + regole deterministiche", "reference_area": "Giammoro, Pace del Mela (ME)",
             "coordinates": [REF["latitude"], REF["longitude"]], "collector_status": "offline" if offline else ("degraded" if errors else "ok"),
-            "collector_errors": errors
+            "collector_errors": errors, "collector_warnings": warnings
         },
         "primary_station": primary_station_metadata(),
         "nowcast": {"label": now_label, "level": now_level, "note": now_note + ". Fulminazioni non ancora acquisite automaticamente."},
