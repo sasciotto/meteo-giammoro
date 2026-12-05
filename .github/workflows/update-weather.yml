@@ -12,6 +12,9 @@ on:
       - "forecast_dashboard.js"
       - "home_polish_ui.js"
       - "auto_refresh_ui.js"
+      - "tools_ui.js"
+      - "tools_dashboard_data.py"
+      - "home_hourly_consensus.py"
       - "approaching_cells_ui.js"
       - "analysis_quality.py"
       - "analysis_quality_update.py"
@@ -125,7 +128,7 @@ jobs:
       # non deve bloccare il nowcast durante gli aggiornamenti programmati.
       - name: Verifica sintassi backend operativo
         if: steps.freshness.outputs.should_run == 'true'
-        run: python -m py_compile collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py
+        run: python -m py_compile collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py
 
       - name: Conserva ciclo precedente
         if: steps.freshness.outputs.should_run == 'true'
@@ -244,6 +247,11 @@ jobs:
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
           PY
 
+      - name: Aggiorna strumenti meteo e modello del mare (isolato)
+        if: steps.freshness.outputs.should_run == 'true'
+        run: |
+          python tools_dashboard_data.py --data data.json --previous /tmp/data-previous.json --cache /tmp/open-meteo-model-cache.json
+
       - name: Normalizza qualità runtime, allerte e pioggia locale
         if: steps.freshness.outputs.should_run == 'true'
         run: python runtime_quality.py --data data.json --previous /tmp/data-previous.json
@@ -297,7 +305,7 @@ jobs:
         run: |
           rm -rf _site
           mkdir _site
-          cp forecast_dashboard.js data.json history.json solar_history.json verification.json events.json .nojekyll _site/
+          cp forecast_dashboard.js data.json history.json solar_history.json verification.json events.json station_rain_history.json .nojekyll _site/
           python site_prepare.py --source index.html --dest _site/index.html
 
       - name: Configura GitHub Pages

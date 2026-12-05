@@ -37,9 +37,11 @@
         ? 'radar'
         : document.body.classList.contains('mode-solar')
           ? 'solar'
-          : document.body.classList.contains('mode-expert')
-            ? 'expert'
-            : 'home';
+          : document.body.classList.contains('mode-tools')
+            ? 'tools'
+            : document.body.classList.contains('mode-expert')
+              ? 'expert'
+              : 'home';
     const radarSource = document.querySelector('.radar-source-tab.active')?.dataset.radarSource || null;
     return {
       mode,
@@ -69,7 +71,9 @@
     const state = readViewState();
     if (!state) return;
 
-    if (state.mode === 'events') {
+    if (state.mode === 'tools') {
+      document.getElementById('toolsBtn')?.click();
+    } else if (state.mode === 'events') {
       document.getElementById('eventsBtn')?.click();
     } else if (state.mode === 'radar') {
       document.getElementById('radarBtn')?.click();
