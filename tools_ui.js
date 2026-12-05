@@ -25,7 +25,7 @@
   let rainHistory = null;
   let rainHistoryLoading = false;
   const TABS = [
-    ['meteogram','Meteogramma'],['stations','Stazioni'],['rain','Pioggia'],
+    ['meteogram','Meteogramma'],['wind','Vento'],['stations','Stazioni'],['rain','Pioggia'],
     ['marine','Meteo mare'],['archive','Archivio']
   ];
   const METRICS = {
@@ -78,6 +78,9 @@
       '.tools-empty{padding:17px;background:var(--surface2);color:var(--muted);border-radius:11px;font-size:13px}',
       '.tools-source{font-size:11px;color:var(--muted);margin-top:11px;overflow-wrap:anywhere}',
       '.tools-source a{color:var(--accent);text-decoration:underline}',
+      '.tools-wind-rose{width:100%;max-width:290px;height:auto;display:block;margin:auto;color:var(--text)}',
+      '.tools-wind-flex{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2fr);align-items:center;gap:14px}',
+      '@media(max-width:700px){.tools-wind-flex{grid-template-columns:1fr}}',
       '@media(max-width:700px){.navbar .mode-switch{flex-wrap:wrap;justify-content:center;max-width:100%}.navbar .mode-switch .mode-btn{flex:1 1 auto;min-height:44px}.tools-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tools-card{padding:12px}.tools-controls{gap:8px}.tools-tab{flex:1 1 43%}}',
       '@media(max-width:440px){.navbar .mode-switch .mode-btn{flex:1 1 32%;font-size:12px;padding:9px 7px}}',
       '@media(max-width:355px){.tools-kpis{grid-template-columns:1fr}.tools-tab{flex:1 1 100%}}'
@@ -234,6 +237,78 @@
       rainHistory=null;
     } finally {rainHistoryLoading=false;if(activeTab==='rain')renderRain()}
   }
+  const bearingName = value => {
+    const n=number(value);
+    if(n===null||n<0||n>360)return '—';
+    return ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'][Math.round((n%360)/22.5)%16];
+  };
+  function windRose(rows) {
+    const directions=rows.filter(row=>number(row.wind_direction)!==null&&number(row.wind_kmh)>=2);
+    const counts=Array(16).fill(0);
+    directions.forEach(row=>counts[Math.round((number(row.wind_direction)%360)/22.5)%16]++);
+    const max=Math.max(0,...counts), cx=145,cy=145;
+    let svg='<svg class="tools-wind-rose" viewBox="0 0 290 290" role="img" aria-label="Rosa direzionale delle previsioni modello: frequenza di provenienza del vento, non osservazioni">';
+    for(const radius of [37,69,101]){
+      svg+='<circle cx="145" cy="145" r="'+radius+'" fill="none" stroke="var(--line)" stroke-width="1"/>';
+    }
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8, outer=max?20+81*counts[i]/max:0;
+      const x1=cx+19*Math.sin(a),y1=cy-19*Math.cos(a);
+      const x2=cx+outer*Math.sin(a),y2=cy-outer*Math.cos(a);
+      if(counts[i])svg+='<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="var(--accent)" stroke-width="11" stroke-linecap="round"/>';
+    }
+    for(const [label,deg] of [['N',0],['E',90],['S',180],['O',270]]){
+      const a=deg*Math.PI/180;
+      svg+='<text x="'+(cx+120*Math.sin(a)).toFixed(1)+'" y="'+(cy-120*Math.cos(a)+4).toFixed(1)+'" font-size="15" font-weight="700" text-anchor="middle" fill="var(--text)">'+label+'</text>';
+    }
+    svg+='</svg>';
+    return '<div>'+svg+'<p class="tools-note" style="text-align:center">'+(directions.length?esc(directions.length)+' ore di previsione con direzione valida':'Direzione modellistica non disponibile')+'</p></div>';
+  }
+  function stationWindDirection(value) {
+    const n=number(value);
+    if(n!==null&&n>=0&&n<=360)return bearingName(n)+' ('+fmt(n,0)+'°)';
+    const name=String(value||'').trim().toUpperCase();
+    return /^(N|NNE|NE|ENE|E|ESE|SE|SSE|S|SSO|SO|OSO|O|ONO|NO|NNO)$/.test(name) ? name : '—';
+  }
+  function windObservations() {
+    const rows=(latest?.stations||[]).filter(s=>s.status==='online'&&!s.excluded_from_analysis&&s.name!=='MeteoGiammoro'&&
+      stationAge(s)!==null&&stationAge(s)<=30&&(number(s.wind)!==null||number(s.gust)!==null));
+    if(!rows.length)return '<div class="tools-empty">Nessun dato anemometrico recente verificabile dalle stazioni di supporto.</div>';
+    return table(['Stazione reale','Vento km/h','Raffiche km/h','Provenienza','Età stazione'],
+      rows.map(s=>'<tr><td>'+esc(s.name)+'<small>'+esc(s.network||'Rete non dichiarata')+'</small></td>'+
+        '<td>'+esc(fmt(s.wind))+'</td><td>'+esc(fmt(s.gust))+'</td>'+
+        '<td>'+esc(stationWindDirection(s.wind_direction))+'</td><td>'+esc(stationAge(s))+' min</td></tr>'));
+  }
+  function renderWind() {
+    const data=models(),rows=data.hours||[],target=byId('toolsWindResult');
+    if(!target)return;
+    const horizon=Math.min(72,Number(byId('toolsWindHours')?.value||24));
+    const selected=rows.slice(0,horizon);
+    const valid=selected.filter(row=>number(row.wind_kmh)!==null);
+    const gusts=selected.map(row=>number(row.gust_kmh)).filter(v=>v!==null);
+    const first=valid[0]||{};
+    const compare=!!byId('toolsWindCompare')?.checked;
+    const byModel=Object.entries(data.models).slice(0,4)
+      .map(([name,modelRows])=>[name,new Map(modelRows.map(row=>[row.time,row]))]);
+    const series=[{name:'Consenso',rows:selected}];
+    if(compare)for(const [name,lookup] of byModel)series.push({name,rows:selected.map(row=>lookup.get(row.time)||{time:row.time})});
+    target.innerHTML=[
+      data.previous?'<div class="tools-warning">Previsione precedente: verificare gli orari dei dati prima dell’uso.</div>':'',
+      '<p class="tools-note">Previsione del vento riferita a Giammoro; i valori modello non sono misure locali. Direzione = provenienza meteorologica. Consenso direzionale mostrato solo quando almeno due modelli concordano sufficientemente.</p>',
+      valid.length?'<div class="tools-kpis">'+fieldRow('Vento prima ora',first.wind_kmh,'km/h')+
+        fieldRow('Raffica massima prevista',gusts.length?Math.max(...gusts):null,'km/h')+
+        fieldRow('Direzione prima ora',first.wind_direction,'°')+
+        fieldRow('Modelli prima ora',first.model_count,'')+'</div>':'<div class="tools-empty">Previsione vento non disponibile; nessun valore ricostruito.</div>',
+      valid.length?'<div class="tools-wind-flex">'+windRose(selected)+chart(series,'wind_kmh','km/h',{zeroFloor:true,label:'Velocità del vento prevista a Giammoro'})+'</div>':'',
+      valid.length?'<h4>Raffiche previste</h4>'+chart(series,'gust_kmh','km/h',{zeroFloor:true,label:'Raffiche di vento previste a Giammoro'}):'',
+      selected.length?table(['Ora','Vento km/h','Raffiche km/h','Provenienza','Range vento modelli km/h'],
+        selected.map(r=>'<tr><td>'+esc(dateLabel(r.time))+'</td><td>'+esc(fmt(r.wind_kmh))+'</td><td>'+esc(fmt(r.gust_kmh))+
+        '</td><td>'+esc(bearingName(r.wind_direction))+(number(r.wind_direction)!==null?' ('+esc(fmt(r.wind_direction,0))+'°)':'')+
+        '</td><td>'+esc(fmt(r.wind_min))+' – '+esc(fmt(r.wind_max))+'</td></tr>')):'',
+      '<h4>Misure recenti delle stazioni limitrofe</h4>',windObservations(),
+      '<div class="tools-warning">Le stazioni vicine non rappresentano misure di Giammoro; la stazione MeteoGiammoro resta esclusa finché non sarà verificata. La rosa rappresenta ore di previsione, non frequenze climatologiche osservate.</div>'
+    ].join('');
+  }
   function renderMarine() {
     const data=latest?.tools_marine||{},rows=data.hours||[];
     const first=rows.find(row=>number(row.wave_height)!==null||number(row.sea_surface_temperature)!==null)||{};
@@ -247,9 +322,15 @@
         fieldRow('Direzione provenienza',first.wave_direction,'°')+
         fieldRow('Periodo onde',first.wave_period,'s')+
         fieldRow('Temperatura mare',first.sea_surface_temperature,'°C')+'</div>':'',
-      valid?chart([{name:'Onde significative',rows:rows.slice(0,49)}],'wave_height','m',{zeroFloor:true,label:'Altezza onde nel Golfo di Milazzo'}):
+      valid?chart([{name:'Onde significative',rows:rows.slice(0,73)}],'wave_height','m',{zeroFloor:true,label:'Altezza onde nel Golfo di Milazzo'}):
         '<div class="tools-empty">Previsione del mare temporaneamente non disponibile. Nessun valore sostitutivo.</div>',
-      '<div class="tools-warning">Dati modellistici offshore, non misure di boa. Risoluzione e accuratezza limitate vicino alla costa: non usare da soli per la navigazione.</div>',
+      valid?'<h4>Onde di swell</h4><div class="tools-kpis">'+fieldRow('Altezza swell',first.swell_wave_height,'m')+
+        fieldRow('Provenienza swell',first.swell_wave_direction,'°')+
+        fieldRow('Periodo swell',first.swell_wave_period,'s')+
+        fieldRow('Velocità corrente',first.ocean_current_velocity,'km/h')+'</div>':'',
+      valid?chart([{name:'Swell',rows:rows.slice(0,73)}],'swell_wave_height','m',{zeroFloor:true,label:'Altezza onde di swell previste'}):'',
+      valid?chart([{name:'Corrente marina',rows:rows.slice(0,73)}],'ocean_current_velocity','km/h',{zeroFloor:true,label:'Velocità della corrente marina prevista'}):'',
+      '<div class="tools-warning">Dati modellistici offshore, non misure di boa. Risoluzione e accuratezza limitate vicino alla costa: non usare da soli per la navigazione. Correnti e swell sono opzionali e restano assenti se il modello non li fornisce.</div>',
       '<p class="tools-source">Golfo di Milazzo, punto richiesto 38,24° N · 15,30° E. Cella modello: '+
         esc(fmt(data.model_grid_point?.latitude,2))+'° N · '+esc(fmt(data.model_grid_point?.longitude,2))+
         '° E. <a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener noreferrer">Fonte Open-Meteo Marine e modelli</a>.</p>'
@@ -300,6 +381,7 @@
   function renderActive() {
     if(!latest)return;
     if(activeTab==='meteogram')renderMeteogram();
+    if(activeTab==='wind')renderWind();
     if(activeTab==='stations')renderStations();
     if(activeTab==='rain')renderRain();
     if(activeTab==='marine')renderMarine();
@@ -331,7 +413,7 @@
     const view=document.createElement('section');
     view.className='tools-only tools-view';view.id='toolsView';
     view.innerHTML='<header class="tools-head"><h2>Strumenti meteorologici</h2>'+
-      '<p>Meteogramma, confronto delle stazioni, pioggia, Golfo di Milazzo e archivio degli eventi.</p></header>'+
+      '<p>Meteogramma, vento avanzato, confronto delle stazioni, pioggia, Golfo di Milazzo e archivio degli eventi.</p></header>'+
       '<div class="tools-tabs" role="tablist" aria-label="Strumenti">'+
       TABS.map(([id,label],i)=>'<button type="button" class="tools-tab'+(i===0?' active':'')+
         '" id="toolsTab-'+id+'" role="tab" data-tool-tab="'+id+'" aria-controls="toolsPanel-'+id+
@@ -346,6 +428,11 @@
           '<option value="24">24 ore</option><option value="48" selected>48 ore</option><option value="72">72 ore</option>'+
           '</select></label><label class="tools-check"><input id="toolsModelCompare" type="checkbox"/> Confronta modelli</label></div>'+
           '<div id="toolsMeteogramResult"></div>':
+        id==='wind'?'<h3>Analisi avanzata del vento — Giammoro</h3>'+
+          '<div class="tools-controls"><label class="tools-control-label">Orizzonte<select id="toolsWindHours" class="tools-control">'+
+          '<option value="12">12 ore</option><option value="24" selected>24 ore</option><option value="48">48 ore</option><option value="72">72 ore</option></select></label>'+
+          '<label class="tools-check"><input id="toolsWindCompare" type="checkbox"/> Confronta modelli</label></div>'+
+          '<div id="toolsWindResult" aria-live="polite"></div>':
         id==='stations'?'<h3>Osservatorio stazioni</h3><div id="toolsStationSummary"></div>'+
           '<div class="tools-controls"><label class="tools-control-label">Mostra<select class="tools-control" id="toolsStationsFilter">'+
           '<option value="all">Tutte</option><option value="online">Online</option><option value="recent">Recenti ≤15 min</option></select></label></div>'+
@@ -370,6 +457,7 @@
     });
     view.querySelectorAll('.tools-tab').forEach(tab=>tab.addEventListener('click',()=>selectTab(tab.dataset.toolTab)));
     ['toolsMeteoVariable','toolsMeteoHours','toolsModelCompare'].forEach(id=>byId(id)?.addEventListener('change',renderMeteogram));
+    ['toolsWindHours','toolsWindCompare'].forEach(id=>byId(id)?.addEventListener('change',renderWind));
     byId('toolsStationsFilter')?.addEventListener('change',renderStations);
     byId('toolsArchivePeriod')?.addEventListener('change',renderArchive);
     selectTab('meteogram');

@@ -22,7 +22,11 @@ TZ = ZoneInfo("Europe/Rome")
 MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
 # Offshore model sampling point in the Gulf of Milazzo; API selects a sea cell.
 MARINE_POINT = (38.24, 15.30)
-MARINE_VARS = ("wave_height", "wave_direction", "wave_period", "sea_surface_temperature")
+MARINE_VARS = (
+    "wave_height", "wave_direction", "wave_period", "sea_surface_temperature",
+    "swell_wave_height", "swell_wave_direction", "swell_wave_period",
+    "ocean_current_velocity", "ocean_current_direction",
+)
 MARINE_REUSE_MINUTES = 180
 MARINE_STALE_MAX_MINUTES = 360
 MODEL_IDS = home_hourly_consensus.MODEL_LABELS
@@ -53,6 +57,44 @@ def age_minutes(value, now):
     return (now - t).total_seconds() / 60 if t is not None else None
 
 
+def wind_bearing(value):
+    """Meteorological direction FROM; never turn a missing direction into north."""
+    n = valid_number(value)
+    return round(n % 360, 1) if n is not None and 0 <= n <= 360 else None
+
+
+def wind_consensus_direction(rows: list[dict]) -> float | None:
+    """Circular mean, withheld when model directions disagree or wind is calm."""
+    directions = [
+        wind_bearing(row.get("wind_direction"))
+        for row in rows
+        if valid_number(row.get("wind_kmh")) is not None
+        and valid_number(row.get("wind_kmh")) >= 2
+    ]
+    directions = [angle for angle in directions if angle is not None]
+    if len(directions) < 2:
+        return None
+    east = sum(math.sin(math.radians(angle)) for angle in directions)
+    north = sum(math.cos(math.radians(angle)) for angle in directions)
+    if math.hypot(east, north) / len(directions) < 0.65:
+        return None
+    return round((math.degrees(math.atan2(east, north)) + 360) % 360, 1)
+
+
+def model_directions(raw: dict) -> dict[str, float | None]:
+    hourly = raw.get("hourly") or {}
+    times = hourly.get("time") or []
+    angles = hourly.get("wind_direction_10m") or []
+    if not isinstance(times, list) or not isinstance(angles, list):
+        return {}
+    result = {}
+    for i, t in enumerate(times):
+        local = parsed_time(t)
+        if local is not None and i < len(angles):
+            result[local.isoformat(timespec="minutes")] = wind_bearing(angles[i])
+    return result
+
+
 def meteogram(data: dict, model_cache: dict, now: datetime) -> dict:
     """Create a 72-hour, multi-model series from existing Open-Meteo cache."""
     models = {}
@@ -60,27 +102,42 @@ def meteogram(data: dict, model_cache: dict, now: datetime) -> dict:
     for model_id, raw in raw_cache.items():
         rows = home_forecast.hourly_forecast(raw, now, limit=72)
         selected = []
+        directions = model_directions(raw)
         for row in rows:
+            speed = valid_number(row.get("wind_kmh"))
             selected.append({
                 "time": row.get("time"),
                 **{name: valid_number(row.get(name)) for name in
                    ("temperature", "precipitation", "cloud_cover", "wind_kmh", "gust_kmh")},
+                "wind_direction": directions.get(row.get("time")) if speed is not None and speed >= 2 else None,
             })
         if selected:
             models[MODEL_IDS[model_id]] = selected[:72]
     consensus, labels = home_hourly_consensus.consensus_hourly(raw_cache, now, limit=72)
     if not consensus:
         consensus = (data.get("home_summary") or {}).get("hourly") or []
+    by_time = {}
+    for model_rows in models.values():
+        for model_row in model_rows:
+            by_time.setdefault(model_row["time"], []).append(model_row)
     compact = []
     for row in consensus:
         if not isinstance(row, dict):
             continue
+        matching = by_time.get(row.get("time"), [])
+        valid_winds = [v for item in matching if (v := valid_number(item.get("wind_kmh"))) is not None]
+        valid_gusts = [v for item in matching if (v := valid_number(item.get("gust_kmh"))) is not None]
         compact.append({
             "time": row.get("time"),
             "model_count": row.get("model_count"),
             **{name: valid_number(row.get(name)) for name in
                ("temperature", "precipitation", "precipitation_min", "precipitation_max",
                 "cloud_cover", "wind_kmh", "gust_kmh")},
+            "wind_direction": wind_consensus_direction(matching),
+            "wind_min": min(valid_winds) if valid_winds else None,
+            "wind_max": max(valid_winds) if valid_winds else None,
+            "gust_min": min(valid_gusts) if valid_gusts else None,
+            "gust_max": max(valid_gusts) if valid_gusts else None,
         })
     return {
         "source": "Consenso multi-modello orario, senza nuove richieste ai modelli",
@@ -102,7 +159,7 @@ def _marine_rows(raw: dict, now: datetime) -> list[dict]:
     output = []
     for i, t in enumerate(times):
         local = parsed_time(t)
-        if local is None or local < now - timedelta(hours=1) or local > now + timedelta(hours=49):
+        if local is None or local < now - timedelta(hours=1) or local > now + timedelta(hours=73):
             continue
         row = {"time": local.isoformat(timespec="minutes")}
         for name in MARINE_VARS:
@@ -110,7 +167,7 @@ def _marine_rows(raw: dict, now: datetime) -> list[dict]:
             row[name] = valid_number(series[i]) if isinstance(series, list) and i < len(series) else None
         if any(row[name] is not None for name in MARINE_VARS):
             output.append(row)
-    return output[:50]
+    return output[:74]
 
 
 def marine(previous: dict | None, now: datetime, fetch=None) -> dict:
@@ -134,7 +191,7 @@ def marine(previous: dict | None, now: datetime, fetch=None) -> dict:
         response = get(MARINE_URL, params={
             "latitude": MARINE_POINT[0], "longitude": MARINE_POINT[1],
             "hourly": ",".join(MARINE_VARS), "timezone": "Europe/Rome",
-            "cell_selection": "sea", "forecast_days": 3,
+            "cell_selection": "sea", "forecast_days": 4,
         }, timeout=18)
         response.raise_for_status()
         raw = response.json()
