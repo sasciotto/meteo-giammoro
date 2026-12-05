@@ -146,20 +146,25 @@
     const [label,key,unit]=METRICS[variable];
     const main=d.hours.slice(0,hours);
     const series=[{name:'Consenso',rows:main}];
-    if(compare) for(const [name,rows] of Object.entries(d.models).slice(0,4))
-      series.push({name,rows:rows.slice(0,hours)});
+    const byModel=Object.entries(d.models).slice(0,4)
+      .map(([name,rows])=>[name,new Map((rows||[]).map(r=>[r.time,r]))]);
+    if(compare) for(const [name,lookup] of byModel)
+      series.push({name,rows:main.map(row=>lookup.get(row.time)||{time:row.time})});
     byId('toolsMeteogramResult').innerHTML=main.length ? [
       d.previous?'<div class="tools-warning">Previsione precedente: consultare l’orario di generazione.</div>':'',
       '<p class="tools-note">'+esc(d.source)+'. Orizzonte mostrato: '+main.length+' ore. Il consenso è una stima modellistica, non un’osservazione.</p>',
       chart(series,key,unit,{label,zeroFloor:variable==='precipitation'}),
-      table(['Ora','Consenso',...(compare?Object.keys(d.models).slice(0,4):[])],
-        main.map((r,i)=>'<tr><td>'+esc(dateLabel(r.time))+'</td><td>'+esc(fmt(r[key]))+' '+esc(unit)+'</td>'+
-          (compare?Object.keys(d.models).slice(0,4).map(name=>'<td>'+esc(fmt(d.models[name]?.[i]?.[key]))+'</td>').join(''):'')+'</tr>'))
+      table(['Ora','Consenso',...(compare?byModel.map(([name])=>name):[])],
+        main.map(r=>'<tr><td>'+esc(dateLabel(r.time))+'</td><td>'+esc(fmt(r[key]))+' '+esc(unit)+'</td>'+
+          (compare?byModel.map(([,lookup])=>'<td>'+esc(fmt(lookup.get(r.time)?.[key]))+'</td>').join(''):'')+'</tr>'))
     ].join(''):'<div class="tools-empty">Meteogramma non disponibile: non vengono creati valori sostitutivi.</div>';
   }
   function stationAge(station) {
     const m=String(station.updated||'').match(/(\d+)\s*min\s*fa/i);
-    return m ? Number(m[1]) : null;
+    const checked=Date.parse(latest?.meta?.last_check_iso||'');
+    if(!m || !Number.isFinite(checked))return null;
+    // Station-age labels refer to the collector check time; account for stale Pages.
+    return Number(m[1])+Math.max(0,Math.floor((Date.now()-checked)/60000));
   }
   function renderStations() {
     const all=latest?.stations||[];
@@ -189,7 +194,7 @@
       fieldRow('Radar SRT1, ultima ora',rain.value,'mm'),
       fieldRow('Consenso prossime 3 ore',forecastRain,'mm'),
       fieldRow('Stazioni con pioggia 1 h',stationRain.length,''),
-      fieldRow('Radar SRI',radar.SRI?.ok?1:null,'disponibile'),
+      '<div class="tools-kpi"><small>Radar SRI</small><b>'+(radar.SRI?.ok?'Disponibile':'Non disponibile')+'</b></div>',
       '</div>',
       '<div class="tools-warning">La cumulata radar SRT1 è una stima areale, non la lettura di un pluviometro a Giammoro. La previsione 3 h è la somma delle mediane orarie modellistiche, non una probabilità.</div>',
       '<p class="tools-note">Fonte ultima ora: '+esc(rain.quality||'non verificata')+'. Radar SRI: '+esc(radar.SRI?.timestamp||'orario non disponibile')+'.</p>',
@@ -260,7 +265,7 @@
       .sort((a,b)=>Date.parse(b.started_at)-Date.parse(a.started_at));
     const days={};
     for (const row of events) {
-      const day=String(row.started_at||'').slice(0,10);
+      const day=new Intl.DateTimeFormat('sv-SE', {year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Europe/Rome'}).format(new Date(row.started_at));
       days[day]=(days[day]||0)+1;
     }
     const daily=Object.entries(days).sort((a,b)=>b[0].localeCompare(a[0]));
