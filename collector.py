@@ -515,8 +515,8 @@ def _bulletin_issued_date(text: str):
     """Require a clearly identified *current* official bulletin, not a cached page."""
     from datetime import date
     match = re.search(
-        r"Bollettino\\s+di\\s+Criticit[àa]\\s+del\\s+(\\d{1,2})\\s+([A-Za-zà]+)\\s+(\\d{4})",
-        re.sub(r"\\s+", " ", text or ""), flags=re.I,
+        r"Bollettino\s+di\s+Criticit[àa]\s+del\s+(\d{1,2})\s+([A-Za-zà]+)\s+(\d{4})",
+        re.sub(r"\s+", " ", text or ""), flags=re.I,
     )
     if not match:
         raise ValueError("data di pubblicazione bollettino DPC assente o non leggibile")
@@ -532,7 +532,7 @@ def _bulletin_issued_date(text: str):
 
 def parse_national_bulletin_text(text: str, target_zone: str = DPC_TARGET_ZONE) -> list[dict[str, str]]:
     """Only explicit color+zone entries are levels; silence is NOT a green alert."""
-    lines = [re.sub(r"\\s+", " ", x).strip() for x in (text or "").splitlines()]
+    lines = [re.sub(r"\s+", " ", x).strip() for x in (text or "").splitlines()]
     lines = [x for x in lines if x]
     day = "non specificato"
     level = None
@@ -546,10 +546,10 @@ def parse_national_bulletin_text(text: str, target_zone: str = DPC_TARGET_ZONE) 
         if low.startswith("per la giornata di domani"):
             day, level, risk = "domani", None, None
             continue
-        hm = re.search(r"ALLERTA\\s+(ROSSA|ARANCIONE|GIALLA)", line, flags=re.I)
+        hm = re.search(r"ALLERTA\s+(ROSSA|ARANCIONE|GIALLA)", line, flags=re.I)
         if hm:
             level = hm.group(1).lower()
-            rm = re.search(r"RISCHIO\\s+([A-ZÀ-Ù ]+?)\\s*/", line, flags=re.I)
+            rm = re.search(r"RISCHIO\s+([A-ZÀ-Ù ]+?)\s*/", line, flags=re.I)
             risk = rm.group(1).strip().lower() if rm else "non specificato"
             continue
         if low.startswith("sicilia:") and target_zone.casefold() in low and level and day in {"oggi", "domani"}:
@@ -567,7 +567,7 @@ def fetch_national_alert_target() -> dict[str, Any]:
     """Get today's valid national DPC bulletin, with explicit temporal attribution."""
     html = fetch_text(DPC_BULLETIN_URL)
     soup = BeautifulSoup(html, "html.parser")
-    text = soup.get_text("\\n", strip=True)
+    text = soup.get_text("\n", strip=True)
     issued = _bulletin_issued_date(text)
     now = now_local()
     today = now.date()
@@ -619,8 +619,8 @@ def fetch_national_alert_target() -> dict[str, Any]:
 def _regional_alert_dates(title: str):
     """Known DRPC title forms; reject regional bulletins outside their dates."""
     from datetime import date
-    compact = re.sub(r"\\s+", " ", title or "")
-    match = re.search(r"(\\d{1,2})\\s*[-–]\\s*(\\d{1,2})/(\\d{1,2})/(\\d{4})", compact)
+    compact = re.sub(r"\s+", " ", title or "")
+    match = re.search(r"(\d{1,2})\s*[-–]\s*(\d{1,2})/(\d{1,2})/(\d{4})", compact)
     if match:
         d1, d2, month, year = map(int, match.groups())
         try:
@@ -628,7 +628,7 @@ def _regional_alert_dates(title: str):
         except ValueError:
             return None
     match = re.search(
-        r"(\\d{1,2})/(\\d{1,2})/(\\d{4})\\s*[-–]\\s*(\\d{1,2})/(\\d{1,2})/(\\d{4})",
+        r"(\d{1,2})/(\d{1,2})/(\d{4})\s*[-–]\s*(\d{1,2})/(\d{1,2})/(\d{4})",
         compact,
     )
     if match:
@@ -681,7 +681,7 @@ def fetch_alert() -> dict[str, Any]:
     """Official alerts fail closed: prefer current DPC verification to stale DRPC.
 
     A regional TLS failure is nonfatal only when the independent national
-    bulletin is dated and can be verified. No `verify=False` or cached color.
+    bulletin is dated and can be verified. No disabled TLS validation or cached alert color.
     """
     regional = None
     regional_error = None
@@ -1113,7 +1113,19 @@ def significant_change(previous: dict[str, Any], current: dict[str, Any]) -> dic
     rank = {"unknown": -1, "low": 0, "verde": 0, "moderato": 1, "gialla": 1, "warning": 1, "orange": 2, "arancione": 2, "elevato": 2, "red": 3, "rossa": 3}
     pa = str(previous.get("alert", {}).get("level_class", "unknown")).lower()
     ca = str(current.get("alert", {}).get("level_class", "unknown")).lower()
-    if ca != "unknown" and rank.get(ca, -1) != rank.get(pa, -1):
+    # Do not announce a false official alert transition from a days-old cached bulletin.
+    previous_alert_stamp = (previous.get("alert", {}) or {}).get("retrieved_at")
+    previous_alert_dt = None
+    try:
+        previous_alert_dt = datetime.fromisoformat(str(previous_alert_stamp)) if previous_alert_stamp else None
+    except (TypeError, ValueError):
+        pass
+    previous_alert_recent = (
+        previous_alert_dt is not None
+        and previous_alert_dt.tzinfo is not None
+        and timedelta(minutes=-5) <= now_local() - previous_alert_dt <= timedelta(hours=2)
+    )
+    if ca != "unknown" and previous_alert_recent and rank.get(ca, -1) != rank.get(pa, -1):
         return {
             "time": now_local().strftime("%d/%m/%Y %H:%M"),
             "title": f"Variazione allerta ufficiale: {previous.get('alert', {}).get('level_label', '—')} → {current['alert']['level_label']}",
@@ -1197,6 +1209,7 @@ def load_previous() -> dict[str, Any]:
 def run(offline: bool = False) -> dict[str, Any]:
     previous = load_previous()
     errors: list[str] = []
+    warnings: list[str] = []
 
     try:
         stations, station_meta = fetch_stations() if not offline else (previous.get("stations", []), {"source": "offline", "rows": 0})
@@ -1228,12 +1241,27 @@ def run(offline: bool = False) -> dict[str, Any]:
 
     try:
         alert = fetch_alert() if not offline else previous.get("alert", {})
+        if not offline:
+            if alert.get("regional_status") == "unavailable":
+                warnings.append(
+                    "allerta regionale non accessibile; " +
+                    ("livello verificato via DPC nazionale" if alert.get("verification_status") == "validated"
+                     else "consultare le fonti ufficiali")
+                )
+            if alert.get("verification_status") not in {"validated", "manual_override"}:
+                errors.append("allerta: livello corrente della zona non verificabile")
     except Exception as exc:
-        errors.append(f"allerta: {exc}")
-        alert = previous.get("alert", {
-            "level_label": "Da verificare", "level_class": "unknown", "title": "Avviso ufficiale non acquisito",
-            "text": "Errore di acquisizione; consultare direttamente DRPC Sicilia.", "validity": "—", "source": "DRPC Sicilia"
-        })
+        errors.append(f"allerta: {type(exc).__name__}")
+        # A failed source cannot make a former official color current.
+        alert = {
+            "level_label": "Da verificare", "level_class": "unknown",
+            "title": "Allerta ufficiale non verificabile",
+            "text": "Errore di acquisizione: livello corrente non disponibile. Consultare direttamente le fonti ufficiali.",
+            "validity": "—", "source": "Fonti ufficiali non disponibili",
+            "url": DPC_BULLETIN_URL, "verification_status": "unavailable",
+            "retrieved_at": now_local().isoformat(timespec="minutes"),
+            "national_validation": {"status": "unavailable", "error": type(exc).__name__},
+        }
 
     ref_model = choose_reference_model(model_summaries)
     territory = territory_from_reference_model(ref_model, dpc_obs) if model_summaries else previous.get("territory", territory_from_reference_model(None, dpc_obs))
@@ -1252,7 +1280,7 @@ def run(offline: bool = False) -> dict[str, Any]:
             "schema_version": "2.1", "last_check": now_local().strftime("%d/%m/%Y %H:%M %Z"),
             "analysis_engine": "collector Python + regole deterministiche", "reference_area": "Giammoro, Pace del Mela (ME)",
             "coordinates": [REF["latitude"], REF["longitude"]], "collector_status": "offline" if offline else ("degraded" if errors else "ok"),
-            "collector_errors": errors
+            "collector_errors": errors, "collector_warnings": warnings
         },
         "primary_station": primary_station_metadata(),
         "nowcast": {"label": now_label, "level": now_level, "note": now_note + ". Fulminazioni non ancora acquisite automaticamente."},
