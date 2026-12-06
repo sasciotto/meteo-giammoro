@@ -313,7 +313,7 @@ def fetch_stations() -> tuple[list[dict[str, Any]], dict[str, Any]]:
             "pressure": st.get("pressure"), "wind": st.get("wind"), "gust": st.get("gust"),
             "wind_direction": st.get("wind_direction"), "rain_1h": None, "rain_24h": None,
             "rain_day": st.get("rain_day"), "altitude_m": st.get("altitude_m"),
-            "excluded_from_analysis": status not in {"online", "test"}, "note": note,
+            "excluded_from_analysis": status != "online", "note": note,
         }
         stations.append(item)
         found[group["label"]] = item
@@ -336,7 +336,7 @@ def fetch_stations() -> tuple[list[dict[str, Any]], dict[str, Any]]:
             "humidity": st.get("humidity"), "pressure": st.get("pressure"), "wind": st.get("wind"),
             "gust": st.get("gust"), "wind_direction": st.get("wind_direction"), "rain_1h": None,
             "rain_24h": None, "rain_day": st.get("rain_day"), "altitude_m": st.get("altitude_m"),
-            "excluded_from_analysis": status not in {"online", "test"},
+            "excluded_from_analysis": status != "online",
             "note": "Stazione aggiuntiva di supporto territoriale."
         })
 

@@ -118,6 +118,7 @@ Il collector usa il database live del Centro Meteorologico Siciliano come aggreg
 - Milazzo;
 - San Filippo del Mela;
 - Santa Lucia del Mela;
+- Gualtieri Sicaminò (DRPC, Protezione Civile; quota riportata dalla fonte 175 m);
 - Merì;
 - Monforte San Giorgio;
 - Barcellona Pozzo di Gotto;
