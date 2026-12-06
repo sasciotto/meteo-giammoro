@@ -15,13 +15,13 @@ from datetime import datetime, timedelta, timezone
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import sys
 
 from playwright.sync_api import sync_playwright
 
-import site_prepare
-
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import site_prepare
 OUT = ROOT / "ui-smoke"
 
 
