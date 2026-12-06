@@ -42,11 +42,13 @@ jobs:
       - name: Dipendenze
         run: pip install -r requirements.txt
       - name: Verifica sintassi AIS e strumenti JavaScript
-        run: node --check ais_ui.js && node --check ais_history_ui.js && node --check tools_ui.js
+        run: node --check ais_ui.js && node --check ais_history_ui.js && node --check ais_meteo_ui.js && node --check tools_ui.js
       - name: Regressione funzionale AIS nel browser simulato
         run: node tests/ais_ui_browser.test.js
       - name: Regressione storico AIS lato browser
         run: node tests/ais_history_browser.test.js
+      - name: Confronto meteo marittimo AIS lato browser
+        run: node tests/ais_meteo_browser.test.js
       - name: Suite completa
         run: python -m pytest -q
       - name: Diagnostica AIS di copertura (non bloccante)

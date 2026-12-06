@@ -100,10 +100,19 @@ def test_no_unsafe_backend_or_ui_changes_in_published_workflow():
     ais_ui = Path("ais_ui.js").read_text(encoding="utf-8")
     initial_history = json.loads(Path("ais_history.json").read_text(encoding="utf-8"))
     assert "window.renderAisHistoryPanel" in build
+    assert "window.renderAisMeteoPanel" in build
+    assert "ais-meteo-chart" in build
     assert "ais-history-chart" in build
     assert "toolsAisHistoryResult" in ais_ui
     assert "python ais_history_update.py --data data.json --history ais_history.json" in workflow
     assert "station_rain_history.json ais_history.json .nojekyll _site/" in workflow
     assert "station_rain_history.json ais_history.json" in workflow
-    assert initial_history["records"] == []
+    assert isinstance(initial_history["records"], list)
+    # The archive has real historical samples now; never demand an empty production file.
+    assert all(
+        isinstance(row, dict)
+        and set(row).issubset({"at", "status", "count", "weather"})
+        and not any(key in row for key in ("mmsi", "latitude", "longitude", "vessels", "name"))
+        for row in initial_history["records"]
+    )
     assert "id=\"themeToggle\"" in build
