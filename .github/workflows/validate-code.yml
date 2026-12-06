@@ -48,33 +48,10 @@ jobs:
         run: |
           python - <<'PY'
           import ais_collector
-          result = ais_collector.collect(seconds=10)
+          result = ais_collector.collect()
           print("AIS status:", result["status"])
-          print("AIS vessels recent:", len(result["vessels"]))
+          print("AIS recent volunteer counts:", result["recent_count"])
           print("AIS coverage:", result["coverage"])
           print("AIS diagnostic error class:", result.get("error_class", "none"))
-          import requests
-          for name, url, params in [
-              ("OpenWaters", "https://ais.openwaters.io/v1/vessels",
-               {"bbox":"38.07,15.07,38.52,15.61","max_age":"30m","kind":"vessel"}),
-              ("OpenSeaFeedHTTP", "https://api.openseafeed.com/v1/coverage", None),
-          ]:
-              try:
-                  response = requests.get(
-                      url, params=params, timeout=9,
-                      headers={"User-Agent":"MeteoGiammoro/1.0 (https://sasciotto.github.io/meteo-giammoro/)"})
-                  print(name, "HTTP:", response.status_code, "bytes:", len(response.content))
-                  if name == "OpenWaters" and response.ok:
-                      data = response.json()
-                      print(name, "fresh features:", len(data.get("features") or []))
-                      if data.get("features"):
-                          print(name, "sample fields:", list((data["features"][0].get("properties") or {}).keys()))
-                      from collections import Counter
-                      sources=Counter((feat.get("properties") or {}).get("source", "unknown") for feat in data.get("features") or [])
-                      print(name, "source counts:", dict(sources))
-                      print(name, "attribution:", data.get("attribution", {}))
-                      print(name, "CORS:", response.headers.get("Access-Control-Allow-Origin", "none"))
-              except Exception as exc:
-                  print(name, "diagnostic:", type(exc).__name__)
+          print("AIS stored raw vessel positions:", 'vessels' in result)
           PY
-
