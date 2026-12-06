@@ -55,14 +55,16 @@
       '.maritime-health-card[data-state="valid"]{border-left:3px solid var(--ok)}',
       '.maritime-health-card[data-state="waiting"]{border-left:3px solid var(--line)}',
       '.maritime-health-detail{margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.55}',
-      '#maritimeAisDock .tools-card{margin-bottom:0}',
+      '#maritimeAisDock .tools-card{margin-bottom:0;min-width:0}',
+      '.maritime-nav-short{display:none}',
       '#maritimeAisDock .tools-card>h3{margin-bottom:13px}',
       '#maritimeAisDock .ais-map{height:460px}',
       '.maritime-footnote{font-size:12px;line-height:1.5;margin:12px 2px;color:var(--muted)}',
       '@media(max-width:980px){.maritime-health{grid-template-columns:repeat(3,minmax(0,1fr))}}',
       '@media(max-width:650px){.maritime-health{grid-template-columns:repeat(2,minmax(0,1fr))}',
       '#maritimeAisDock .ais-map{height:350px}.maritime-title{display:block}',
-      '.maritime-jump{margin-top:12px}.navbar .mode-switch{flex-wrap:wrap;justify-content:center;max-width:100%;border-radius:15px}',
+      '.maritime-jump{margin-top:12px}.maritime-nav-long{display:none}.maritime-nav-short{display:inline}',
+      '.navbar .mode-switch{flex-wrap:wrap;justify-content:center;max-width:100%;border-radius:15px}',
       '.navbar .mode-btn{font-size:12px;padding:8px 10px}}'
     ].join('\n');
     document.head.appendChild(style);
@@ -102,10 +104,11 @@
     const seaHour=nearestHour(marine.hours);
     const seaReady=marine.status==='ok'&&freshness(marine.retrieved_at,180)&&seaHour&&
       (number(seaHour.wave_height)!==null||number(seaHour.wave_period)!==null);
-    const hasArchive=history.loaded===true;
+    const hasArchive=history.loaded===true && history.error!==true;
     const archiveReady=hasArchive&&freshness(history.last_at,35)&&
       history.last_status==='ok';
     const displayLive=liveReady?String(ais.count)+' posizioni recenti':
+      ais.status==='ok'&&!freshness(ais.retrieved_at,35)?'Dataset AIS non recente':
       ais.status==='ok'?'Nessuna posizione recente confermata':trimStatus(ais.status);
     const diagLabel=diagReady?String(diag.recent_count)+' posizioni recenti':
       trimStatus(diag.status);
@@ -123,9 +126,9 @@
         seaReady?fmt(seaHour.wave_height,'m')+' · periodo '+fmt(seaHour.wave_period,'s'):
           'Previsione non recente',seaReady?('Modello: '+timeLabel(marine.retrieved_at)):'Non sostituisce misure di boa')+
       status('Archivio AIS',archiveReady?'valid':hasArchive?'invalid':'waiting',
-        hasArchive?String(history.samples)+' campioni':'Caricamento…',
+        hasArchive?String(history.samples)+' campioni':history.error?'Fonte non disponibile':'Caricamento…',
         archiveReady?('Ultimo '+timeLabel(history.last_at)):
-          hasArchive?'Ultimo dato non recente o non verificabile':'Storico da acquisire')+
+          history.error?'Lettura archivio fallita':hasArchive?'Ultimo dato non recente o non verificabile':'Storico da acquisire')+
       '</div>'+
       '<p class="maritime-health-detail">'+
       'Storico con previsioni meteo abbinate: '+(hasArchive?history.paired:'—')+
@@ -163,8 +166,10 @@
   }
   function scrollToArea(id){
     const node=byId(id);
-    if(!node)return;
-    node.scrollIntoView?.({behavior:'smooth',block:'start'});
+    // Before the AIS request ends, the map/chart may not exist yet:
+    // keep the navigation action meaningful rather than doing nothing.
+    const target=node||byId('maritimeAisDock');
+    target?.scrollIntoView?.({behavior:'smooth',block:'start'});
   }
   function buildView(){
     if(byId('maritimeBtn'))return;
@@ -176,7 +181,10 @@
     maritimeButton.type='button';
     maritimeButton.id='maritimeBtn';
     maritimeButton.className='mode-btn';
-    maritimeButton.textContent='Osservatorio Marittimo';
+    maritimeButton.setAttribute('aria-label','Osservatorio Marittimo');
+    maritimeButton.title='Osservatorio Marittimo';
+    maritimeButton.innerHTML='<span class="maritime-nav-long">Osservatorio Marittimo</span>'+
+      '<span class="maritime-nav-short" aria-hidden="true">Marittimo</span>';
     maritimeButton.setAttribute('aria-controls','maritimeView');
     switcher.appendChild(maritimeButton);
     const view=document.createElement('section');
