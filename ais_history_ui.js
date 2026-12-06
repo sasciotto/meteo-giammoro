@@ -234,6 +234,7 @@
     const last=records.length?records[records.length-1]:null;
     return {
       loaded:archive?.schema_version==='1.0',
+      error,
       samples:records.length,
       valid_samples:valid.length,
       paired:valid.filter(row=>!!row.weather && typeof row.weather==='object').length,
