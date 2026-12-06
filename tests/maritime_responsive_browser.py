@@ -172,11 +172,11 @@ def browser_checks(server: ThreadingHTTPServer):
                 viewport={"width":width,"height":height},
                 device_scale_factor=1,locale="it-IT",color_scheme="light",
             )
+            # General block first; the specific AIS fixture must win precedence.
+            context.route("https://**/*",lambda route:route.abort())
             context.route("https://ais.openwaters.io/**",
                           lambda route: route.fulfill(status=200,content_type="application/json",
                                                       body=json.dumps(ais_fixture())))
-            # Suppress external CSS/assets/iframes; desktop/mobile layout remains real.
-            context.route("https://**/*",lambda route:route.abort())
             page=context.new_page()
             page.add_init_script(LEAFLET_STUB)
             page.goto(f"http://127.0.0.1:{server.server_port}/",wait_until="domcontentloaded")
@@ -190,6 +190,11 @@ def browser_checks(server: ThreadingHTTPServer):
                 "() => document.querySelector('#toolsAisHistoryResult')?.textContent?.includes('Storico')",
                 timeout=20000,
             )
+            page.wait_for_function(
+                "() => window.getMaritimeAisStatus?.().count === 2",
+                timeout=20000,
+            )
+            assert page.locator("#toolsAisResult").inner_text().count("DATI SIMULATI") >= 2
             values=metrics(page,label+"-light")
             assert values["view"]=="mode-maritime"
             assert page.locator("#maritimeAisDock #toolsAisResult").count()==1
