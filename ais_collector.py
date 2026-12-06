@@ -1,32 +1,34 @@
 #!/usr/bin/env python3
-"""Best-effort OpenSeaFeed AIS snapshot for the Gulf of Milazzo.
+"""Read-only, non-redistributing AIS diagnostics for Giammoro / Gulf of Milazzo.
 
-Only real position reports are retained. Empty/failed feeds remain unavailable;
-no historical positions are carried forward or presented as live. The data are
-informational, not a navigation service.
+The site fetches allowed volunteer positions directly from Open Waters AIS in the
+visitor's browser. Public data.json only stores aggregate counts, never positions.
+This avoids republishing raw vessel coordinates in the public Git repository.
 """
 from __future__ import annotations
 
 import json
 import math
-import time
+from collections import Counter
 from datetime import datetime, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from websocket import WebSocketTimeoutException, create_connection
+import requests
 
-SOURCE_URL = "https://openseafeed.com/"
-STREAM_URL = "wss://stream.openseafeed.com/v1/stream"
 TZ = ZoneInfo("Europe/Rome")
-# Southern Tyrrhenian Sea / Gulf of Milazzo. Subscription corners are [lat, lon].
-BOUNDING_BOX = ((38.07, 15.07), (38.52, 15.61))
+URL = "https://ais.openwaters.io/v1/vessels"
+BBOX = (38.07, 15.07, 38.52, 15.61)
 MAX_AGE_MINUTES = 30
-MAX_VESSELS = 150
-MAX_FRAMES = 3500
+POSITION_TYPES = frozenset({
+    "PositionReport", "StandardClassBPositionReport",
+    "ExtendedClassBPositionReport", "LongRangeAisBroadcastMessage",
+})
+USER_AGENT = "MeteoGiammoro/1.0 (https://sasciotto.github.io/meteo-giammoro/)"
 
 
-def _number(value):
-    if value is None or isinstance(value, bool) or value == "":
+def numeric(value):
+    if value is None or value == "" or isinstance(value, bool):
         return None
     try:
         n = float(value)
@@ -35,175 +37,123 @@ def _number(value):
         return None
 
 
-def _timestamp(value):
+def parsed_time(value):
     if not value:
         return None
     try:
-        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return stamp.astimezone(timezone.utc) if stamp.tzinfo else None
+        t = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return t.astimezone(timezone.utc) if t.tzinfo else None
     except (ValueError, TypeError, OverflowError):
         return None
 
 
-def _ship_type(code):
-    n = _number(code)
-    if n is None:
-        return "Tipo non disponibile"
-    n = int(n)
-    if 60 <= n < 70:
-        return "Passeggeri / traghetto"
-    if 70 <= n < 80:
-        return "Mercantile"
-    if 80 <= n < 90:
-        return "Petroliera / cisterna"
-    if n == 30:
-        return "Pesca"
-    if n == 36:
-        return "Vela"
-    if n == 37:
-        return "Diporto"
-    if n == 52:
-        return "Rimorchiatore"
-    return "Altro / non classificato"
+def volunteer_source(value):
+    """Only volunteer receptions, not AISHub or aisstream upstream records."""
+    return isinstance(value, str) and value.startswith(("station:", "udp:", "mmsi:"))
 
 
-def parse_position(payload, now):
-    """Extract fresh valid positions; never infer coordinates from static reports."""
-    if not isinstance(payload, dict) or payload.get("MessageType") not in {
-        "PositionReport", "StandardClassBPositionReport", "ExtendedClassBPositionReport"
-    }:
-        return None
-    metadata = payload.get("MetaData") or {}
-    if not isinstance(metadata, dict):
-        return None
-    mmsi = str(metadata.get("MMSI") or "")
-    if not (mmsi.isdecimal() and len(mmsi) == 9 and mmsi[0] != "0"):
-        return None
-    lat, lon = _number(metadata.get("latitude")), _number(metadata.get("longitude"))
+def valid_volunteer_feature(feature, now):
+    """Check a recent actual position report, not a carried-forward static fix."""
+    if not isinstance(feature, dict) or feature.get("type") != "Feature":
+        return False
+    props = feature.get("properties") or {}
+    geo = feature.get("geometry") or {}
+    if not isinstance(props, dict) or not volunteer_source(props.get("source")):
+        return False
+    if props.get("kind") != "vessel" or props.get("msg_type") not in POSITION_TYPES:
+        return False
+    mmsi = str(props.get("mmsi") or "")
+    if not (len(mmsi) == 9 and mmsi.isdecimal() and mmsi[0] != "0"):
+        return False
+    if not isinstance(geo, dict) or geo.get("type") != "Point":
+        return False
+    coords = geo.get("coordinates")
+    if not isinstance(coords, list) or len(coords) < 2:
+        return False
+    lon, lat = numeric(coords[0]), numeric(coords[1])
     if lat is None or lon is None or not (
-        BOUNDING_BOX[0][0] <= lat <= BOUNDING_BOX[1][0]
-        and BOUNDING_BOX[0][1] <= lon <= BOUNDING_BOX[1][1]
+        BBOX[0] <= lat <= BBOX[2] and BBOX[1] <= lon <= BBOX[3]
     ):
-        return None
-    reported = _timestamp(metadata.get("time_utc"))
-    if reported is None:
-        return None
-    age = (now.astimezone(timezone.utc) - reported).total_seconds() / 60
-    if age < -5 or age > MAX_AGE_MINUTES:
-        return None
-    msg = payload.get("Message") or {}
-    if not isinstance(msg, dict):
-        msg = {}
-    detail = next((msg.get(key) for key in (
-        "PositionReport", "StandardClassBPositionReport", "ExtendedClassBPositionReport"
-    ) if isinstance(msg.get(key), dict)), {})
-    sog, cog = _number(detail.get("Sog")), _number(detail.get("Cog"))
-    if sog is None or not 0 <= sog <= 102.2:
-        sog = None
-    if cog is None or not 0 <= cog < 360:
-        cog = None
-    ship_code = _number(metadata.get("ShipType"))
-    code = int(ship_code) if ship_code is not None and 0 <= ship_code <= 99 else None
-    name = str(metadata.get("ShipName") or "").strip()[:70]
-    if not name or name.upper() in {"UNKNOWN", "N/A", "NONE", "UNDEFINED"}:
-        name = None
-    return {
-        "mmsi": mmsi, "name": name, "ship_type": code,
-        "type_label": _ship_type(code),
-        "latitude": round(lat, 6), "longitude": round(lon, 6),
-        "speed_kn": round(sog, 1) if sog is not None else None,
-        "course_deg": round(cog, 1) if cog is not None else None,
-        "position_time": reported.isoformat(timespec="seconds").replace("+00:00", "Z"),
-    }
+        return False
+    stamp = parsed_time(props.get("seen"))
+    if stamp is None:
+        return False
+    age = (now.astimezone(timezone.utc) - stamp).total_seconds() / 60
+    return -5 <= age <= MAX_AGE_MINUTES
 
 
-def collect(now=None, factory=None, seconds=10):
-    """Collect a bounded snapshot; failures never block the meteorological pipeline."""
+def collect(now=None, get=None):
+    """Return only aggregates. Errors are best-effort and never fatal for meteo."""
     now = now or datetime.now(TZ)
     if now.tzinfo is None:
         raise ValueError("now must be timezone aware")
     result = {
-        "schema_version": "1.0", "source": "OpenSeaFeed",
-        "source_url": SOURCE_URL,
-        "license": "CC BY 4.0",
-        "attribution": "Dati AIS: OpenSeaFeed e contributori, CC BY 4.0",
+        "schema_version": "1.1",
+        "source": "Open Waters AIS — ricevitori volontari",
+        "source_url": "https://openwaters.io/ais/",
+        "license_url": "https://openwaters.io/ais/#license",
+        "attribution": "Open Waters AIS e ricevitori volontari (condizioni ODbL/CC0)",
         "retrieved_at": now.isoformat(timespec="seconds"),
-        "status": "unavailable",
-        "coverage": "unverified",
-        "bounds": [[*BOUNDING_BOX[0]], [*BOUNDING_BOX[1]]],
+        "status": "unavailable", "coverage": "unverified",
+        "bounds": [[BBOX[0], BBOX[1]], [BBOX[2], BBOX[3]]],
         "max_position_age_minutes": MAX_AGE_MINUTES,
-        "vessels": [],
-        "note": "AIS incompleto e potenzialmente ritardato; non usare per navigazione o sicurezza.",
+        "recent_count": None,
+        "excluded_other_sources": None,
+        "note": "Conteggi diagnostici, non posizioni delle navi. Il browser legge direttamente la fonte. Non idoneo alla navigazione.",
     }
-    socket = None
-    ships = {}
     try:
-        connect = factory or create_connection
-        socket = connect(STREAM_URL, timeout=6)
-        socket.settimeout(1.5)
-        socket.send(json.dumps({
-            "BoundingBoxes": [[list(BOUNDING_BOX[0]), list(BOUNDING_BOX[1])]],
-            "InitialState": True,
-        }))
-        deadline = time.monotonic() + max(0, min(seconds, 25))
-        frames = 0
-        while time.monotonic() < deadline and frames < MAX_FRAMES:
-            try:
-                raw = socket.recv()
-            except WebSocketTimeoutException:
+        request = get or requests.get
+        response = request(
+            URL,
+            params={"bbox": ",".join(str(n) for n in BBOX), "max_age": "30m", "kind": "vessel"},
+            headers={"User-Agent": USER_AGENT, "Accept": "application/geo+json, application/json"},
+            timeout=12,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, dict) or payload.get("type") != "FeatureCollection":
+            raise ValueError("Invalid GeoJSON")
+        features = payload.get("features")
+        if not isinstance(features, list):
+            raise ValueError("Missing AIS features")
+        allowed = {}
+        for feat in features:
+            if not valid_volunteer_feature(feat, now):
                 continue
-            if not raw:
-                break
-            frames += 1
-            try:
-                payload = json.loads(raw)
-            except (TypeError, ValueError):
-                continue
-            if isinstance(payload, dict) and (
-                payload.get("MessageType") == "Error"
-                or payload.get("type") == "error"
-            ):
-                raise ValueError("AIS stream returned an error")
-            ship = parse_position(payload, now)
-            if ship is None:
-                continue
-            previous = ships.get(ship["mmsi"])
-            if previous is None or ship["position_time"] > previous["position_time"]:
-                ships[ship["mmsi"]] = ship
-        result["status"] = "ok" if ships else "no_recent_positions"
-        result["vessels"] = sorted(
-            ships.values(), key=lambda row: row["position_time"], reverse=True
-        )[:MAX_VESSELS]
-        result["received_frames"] = frames
-    except Exception as exc:
-        # Never publish partial data after transport or protocol failure.
-        result["status"] = "unavailable"
-        result["vessels"] = []
+            props = feat["properties"]
+            mmsi = str(props["mmsi"])
+            stamp = parsed_time(props["seen"])
+            if mmsi not in allowed or stamp > allowed[mmsi]:
+                allowed[mmsi] = stamp
+        result["recent_count"] = len(allowed)
+        result["excluded_other_sources"] = sum(
+            isinstance(f, dict) and not volunteer_source((f.get("properties") or {}).get("source"))
+            for f in features
+        )
+        result["status"] = "ok" if allowed else "no_recent_positions"
+        result["coverage"] = "observed" if allowed else "unverified"
+    except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
         result["error_class"] = type(exc).__name__
-    finally:
-        if socket is not None:
-            try:
-                socket.close()
-            except Exception:
-                pass
     return result
 
 
-def apply(data, now=None, factory=None, seconds=10):
-    data["tools_ais"] = collect(now=now, factory=factory, seconds=seconds)
+def apply(data, now=None, get=None):
+    data["tools_ais"] = collect(now=now, get=get)
     return data
 
 
-if __name__ == "__main__":
+def main():
     import argparse
-    from pathlib import Path
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", default="data.json")
-    parser.add_argument("--seconds", type=float, default=10)
     args = parser.parse_args()
-    p = Path(args.data)
-    payload = json.loads(p.read_text(encoding="utf-8"))
-    apply(payload, seconds=args.seconds)
-    p.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("AIS:", payload["tools_ais"]["status"],
-          "imbarcazioni:", len(payload["tools_ais"]["vessels"]))
+    path = Path(args.data)
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    apply(payload)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("AIS diagnostic:", payload["tools_ais"]["status"],
+          "posizioni volontarie recenti:", payload["tools_ais"]["recent_count"])
+
+
+if __name__ == "__main__":
+    main()
