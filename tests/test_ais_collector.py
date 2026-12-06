@@ -99,9 +99,12 @@ def test_site_uses_direct_browser_fetch_and_volunteer_allowlist():
     workflow=Path(".github/workflows/update-weather.yml").read_text(encoding="utf-8")
     assert "window.renderAisPanel" in built
     assert "aisStyles" in built
-    assert "['ais','Navi AIS']" in script
-    assert 'id="toolsAisResult"' in script
-    assert "window.renderAisPanel?.(latest)" in script
+    observatory=Path("maritime_observatory_ui.js").read_text(encoding="utf-8")
+    assert "['ais','Navi AIS']" not in script
+    assert 'id="toolsAisResult"' not in script
+    assert "window.renderAisPanel?.(latest)" not in script
+    assert 'id="toolsAisResult"' in observatory
+    assert "window.renderAisPanel?.(lastData||{})" in observatory
     assert "ais.openwaters.io/v1/vessels" in ais_ui
     assert "permittedSource" in ais_ui
     assert "station:" in ais_ui and "aisstream" in ais_ui.lower()
