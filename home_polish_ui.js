@@ -32,7 +32,7 @@
       .weather-description{font-size:clamp(22px,2.6vw,28px);max-width:760px}
       .weather-subline{font-size:14px}
       .quick-grid{margin-top:17px}
-      .home-observation-strip{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:11px;padding:10px 12px;border:1px solid rgba(216,225,230,.88);border-radius:12px;background:rgba(255,255,255,.55);font-size:11px;color:var(--muted);backdrop-filter:blur(8px)}
+      body.mode-home .home-observation-strip{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:11px;padding:10px 12px;border:1px solid rgba(216,225,230,.88);border-radius:12px;background:rgba(255,255,255,.55);font-size:11px;color:var(--muted);backdrop-filter:blur(8px)}
       .home-observation-main{font-weight:700;color:#40505b}
       .home-observation-sources{display:flex;gap:6px;flex-wrap:wrap}
       .home-observation-chip{padding:4px 7px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.72);white-space:nowrap}
@@ -66,7 +66,7 @@
       .home-alert.home-alert-compact .home-alert-text{display:none}
       .home-alert.home-alert-compact .home-alert-link{font-size:11px}
       @media(max-width:700px){
-        .hero{align-items:flex-start}.hero-meta{align-items:flex-start;text-align:left;padding:7px 9px}.weather-main-inner{padding:18px}.home-nowcast-text{font-size:16px;line-height:1.5}.home-nowcast-signals{grid-template-columns:repeat(2,minmax(0,1fr))}.home-nowcast-timeline{grid-template-columns:repeat(2,minmax(0,1fr))}.home-observation-strip{display:block}.home-observation-sources{margin-top:7px}#forecastDetail .section-title{display:block}.home-forecast-actions{margin-top:9px}
+        .hero{align-items:flex-start}.hero-meta{align-items:flex-start;text-align:left;padding:7px 9px}.weather-main-inner{padding:18px}.home-nowcast-text{font-size:16px;line-height:1.5}.home-nowcast-signals{grid-template-columns:repeat(2,minmax(0,1fr))}.home-nowcast-timeline{grid-template-columns:repeat(2,minmax(0,1fr))}body.mode-home .home-observation-strip{display:block}.home-observation-sources{margin-top:7px}#forecastDetail .section-title{display:block}.home-forecast-actions{margin-top:9px}
       }
       @media(max-width:430px){
         .hero h1{font-size:29px}.hero-meta{margin-top:7px}.weather-icon{font-size:49px;min-width:58px}.weather-temp{font-size:55px}.weather-main-inner{padding:16px}.home-nowcast-title{font-size:19px}.home-nowcast-timeline{grid-template-columns:1fr 1fr}.home-nowcast-step-icon{flex-basis:27px;width:27px;height:27px;font-size:22px}
