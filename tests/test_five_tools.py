@@ -102,7 +102,7 @@ def test_five_tools_are_in_build_with_archive_and_view_restoration():
     assert "toolsBtn" in site
     assert 'Meteo mare' in script
     assert 'Qualità dell\'aria' not in script
-    assert 'station_rain_history.json .nojekyll _site/' in workflow
+    assert 'station_rain_history.json ais_history.json .nojekyll _site/' in workflow
     assert 'python tools_dashboard_data.py' in workflow
     assert '"tools_ui.js"' in workflow
     assert "getElementById('toolsBtn')?.click()" in refresh
