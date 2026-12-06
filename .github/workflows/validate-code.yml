@@ -49,6 +49,8 @@ jobs:
         run: node tests/ais_history_browser.test.js
       - name: Confronto meteo marittimo AIS lato browser
         run: node tests/ais_meteo_browser.test.js
+      - name: Verifica sintassi persistenza AIS
+        run: python -m py_compile ais_history_persist.py
       - name: Suite completa
         run: python -m pytest -q
       - name: Diagnostica AIS di copertura (non bloccante)
