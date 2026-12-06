@@ -21,6 +21,7 @@
     return Number.isFinite(ms) ? ms : null;
   };
   let archive=null, error=false, loading=false, checkedAt=0, period='24h';
+  let latestContext=null, latestRemote=null;
 
   function ensureStyles(){
     if(byId('aisHistoryStyles'))return;
@@ -208,7 +209,8 @@
       '<p class="ais-history-note">Ultimo campione: '+(last?esc(dateFormat(last.at,'full')):'non disponibile')+
       (last&&!fresh?' · storico non recente':'')+
       '. Intervalli senza acquisizioni non sono riempiti con zeri; dati precedenti all’attivazione non sono ricostruiti. Fonte: <a href="https://openwaters.io/ais/" target="_blank" rel="noopener noreferrer">Open Waters AIS</a>, soli ricevitori volontari. Archivio limitato a 31 giorni.</p>'+
-      '</section>';
+      '<div id="toolsAisMeteoResult"></div></section>';
+    window.renderAisMeteoPanel?.(archive,latestContext,latestRemote,period);
     byId('aisHistoryPeriod')?.addEventListener('change',event=>{
       if(!Object.prototype.hasOwnProperty.call(periods,event.target.value))return;
       period=event.target.value;render();
@@ -226,7 +228,8 @@
     }catch(_){error=true;}
     finally{loading=false;render();}
   }
-  window.renderAisHistoryPanel=()=>{
+  window.renderAisHistoryPanel=(data,remote)=>{
+    latestContext=data;latestRemote=remote;
     render();void load();
   };
 })();
