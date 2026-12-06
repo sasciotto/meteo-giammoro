@@ -92,10 +92,11 @@
       '.ais-list th,.ais-list td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}',
       '.ais-list th{color:var(--muted);background:var(--surface2)}',
       '.ais-message{padding:14px;background:var(--surface2);border:1px solid var(--line);border-radius:11px;color:var(--muted);font-size:13px}',
-      '.ais-filters input{min-width:150px;max-width:100%}',
+      '.ais-filters label{min-width:0;max-width:100%}',
+      '.ais-filters input,.ais-filters select{box-sizing:border-box;width:100%;min-width:0;max-width:100%}',
       '.ais-attribution{font-size:11px;color:var(--muted);line-height:1.5;margin:12px 0}',
       '.ais-attribution a{color:var(--accent);text-decoration:underline}',
-      '@media(max-width:620px){.ais-map{height:350px}.ais-filters label{flex:1 1 43%}}'
+      '@media(max-width:620px){.ais-map{height:350px}.ais-filters{gap:9px}.ais-filters label{flex:1 1 160px}.ais-filters button{flex:1 1 160px}}'
     ].join('\n');
     document.head.appendChild(el);
   }
