@@ -35,8 +35,15 @@ def test_no_duplicate_map_or_external_ais_request_in_new_module():
     existing = Path("ais_ui.js").read_text(encoding="utf-8")
     assert "window.renderAisPanel?.(lastData||{})" in script
     assert "window.getMaritimeAisStatus" in script
-    assert "getAISCard()" in script
-    assert "originalPanel.appendChild(originalCard)" in script
+    assert "getAISCard()" not in script
+    assert "toolsPanel-ais" not in script
+    assert '<div id="toolsAisResult" aria-live="polite">' in script
+    assert script.count('id="toolsAisResult"') == 1
+    tools_source = Path("tools_ui.js").read_text(encoding="utf-8")
+    assert "['ais','Navi AIS']" not in tools_source
+    assert "toolsPanel-ais" not in tools_source
+    assert "toolsTab-ais" not in tools_source
+    assert "toolsOpenMaritime" not in tools_source
     assert "window.renderMaritimeObservatoryHealth" in script
     assert "mode-maritime" in existing
     assert "fetch(" not in script

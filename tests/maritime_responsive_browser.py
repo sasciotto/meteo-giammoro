@@ -253,11 +253,15 @@ def browser_checks(server: ThreadingHTTPServer):
             page.screenshot(path=str(OUT/f"{label}-dark.png"),full_page=False)
 
             page.locator("#toolsBtn").click()
-            page.locator("#toolsTab-ais").click()
-            assert page.locator("#toolsPanel-ais #toolsAisResult").count()==1
-            assert page.locator("#maritimeAisDock #toolsAisResult").count()==0
+            assert page.locator("#toolsTab-ais").count()==0
+            assert page.locator("#toolsPanel-ais").count()==0
+            assert page.locator("#toolsAisResult").count()==1
+            assert page.locator("#maritimeAisDock #toolsAisResult").count()==1
+            page.locator("#toolsTab-wind").click()
+            assert page.locator("#toolsPanel-wind").is_visible()
             page.locator("#maritimeBtn").click()
             assert page.locator("#maritimeAisDock #toolsAisResult").count()==1
+            assert page.locator("#toolsAisHistoryResult").count()==1
             page.locator("#homeBtn").click()
             assert page.locator("#homeObservationStrip").is_visible()
             context.close()

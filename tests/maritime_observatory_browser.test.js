@@ -1,4 +1,4 @@
-/* Browser regression: one AIS map/card shared by Tools and Maritime Observatory. */
+/* Browser regression: AIS belongs only to Maritime Observatory, not Tools. */
 'use strict';
 const fs=require('node:fs');
 const vm=require('node:vm');
@@ -39,12 +39,6 @@ Object.defineProperty(body,'className',{
     body.classList.contains=x=>c.has(x);},
   get(){return body.classList.contains('mode-maritime')?'mode-maritime':'mode-home';}
 });
-const oldCard=element('aisCard','tools-card');
-const toolsPanel=element('toolsPanel-ais');
-toolsPanel.appendChild(oldCard);
-toolsPanel.querySelector=selector=>
-  selector==='.tools-card'&&oldCard.parentElement===toolsPanel?oldCard:null;
-registry.set('toolsPanel-ais',toolsPanel);
 const homeBtn=element('homeBtn','mode-btn');
 const toolsBtn=element('toolsBtn','mode-btn');
 const modeButtons=[homeBtn,toolsBtn];
@@ -57,8 +51,11 @@ main.insertBefore=view=>{
   registry.set(view.id,view);
   const health=element('maritimeHealth');
   const dock=element('maritimeAisDock');
+  const aisResult=element('toolsAisResult');
+  dock.appendChild(aisResult);
   registry.set(health.id,health);
   registry.set(dock.id,dock);
+  registry.set(aisResult.id,aisResult);
   view.querySelectorAll=()=>[];
 };
 const clickHandlers=[];
@@ -97,11 +94,13 @@ assert.ok(maritimeBtn,'Must add a dedicated navigation button');
 assert.match(registry.get('maritimeView').innerHTML,/Osservatorio Marittimo/);
 assert.match(registry.get('maritimeView').innerHTML,/Mappa AIS/);
 assert.match(registry.get('maritimeView').innerHTML,/Confronto meteo/);
+assert.match(registry.get('maritimeView').innerHTML,/id="toolsAisResult"/);
+assert.equal(registry.has('toolsPanel-ais'),false);
 window.renderForecastDashboard(data);
 assert.equal(previousCalls,1);
 maritimeBtn.trigger('click');
 assert.equal(body.classList.contains('mode-maritime'),true);
-assert.equal(oldCard.parentElement,registry.get('maritimeAisDock'));
+assert.equal(registry.get('toolsAisResult').parentElement,registry.get('maritimeAisDock'));
 assert.equal(renderCalls,1,'Must reuse existing AIS renderer without a second request');
 const status=registry.get('maritimeHealth').innerHTML;
 assert.match(status,/AIS nel browser/);
@@ -120,11 +119,14 @@ assert.match(degraded,/non disponibile/);
 assert.match(degraded,/data-state="invalid"/);
 assert.match(degraded,/Ultimo dato non recente/);
 clickHandlers.forEach(handler=>handler({target:{closest(){return homeBtn;}}}));
-assert.equal(oldCard.parentElement,toolsPanel,'Must restore the exact original AIS card');
+assert.equal(registry.get('toolsAisResult').parentElement,registry.get('maritimeAisDock'),
+  'Leaving Observatory must not move the AIS panel into Tools');
 assert.equal(maritimeBtn.classList.contains('active'),false,'Navigation button must reset');
 maritimeBtn.trigger('click');
-assert.equal(oldCard.parentElement,registry.get('maritimeAisDock'));
+assert.equal(registry.get('toolsAisResult').parentElement,registry.get('maritimeAisDock'));
 assert.equal(renderCalls,2);
 assert.match(auto,/state\.mode === 'maritime'/);
 assert.match(auto,/maritimeBtn/);
-console.log('Maritime Observatory: navigation, shared AIS card, health states, restore and refresh supported');
+assert.equal(registry.get('maritimeAisDock').children.length,1,
+  'Reopening Observatory must not duplicate the AIS panel');
+console.log('Maritime Observatory: dedicated AIS panel, navigation, health and refresh supported');

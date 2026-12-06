@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  // A single AIS map/view is shared between Strumenti and the maritime desk.
-  // Never clone ship data or trigger a second AIS feed.
+  // AIS map, filters, historical observations and forecasts live exclusively
+  // in the maritime observatory; there is no duplicate Tools tab or feed.
   const byId = id => document.getElementById(id);
   const number = value => {
     if (value === null || value === undefined || value === '' ||
@@ -28,8 +28,8 @@
   const trimStatus = s => (s==='ok'?'disponibile':
     s==='stale'?'non recente':s==='no_recent_positions'?'copertura non verificata':
     s==='unavailable'?'non disponibile':'da verificare');
-  let lastData=null, originalCard=null, originalPanel=null, dock=null;
-  let maritimeButton=null, statusView=null, isRestoring=false;
+  let lastData=null;
+  let maritimeButton=null, statusView=null;
 
   function styles(){
     if(byId('maritimeStyles'))return;
@@ -152,27 +152,8 @@
       'I segnali di qualità sono informativi e non costituiscono allerta o supporto alla navigazione.</p>';
   }
 
-  function getAISCard(){
-    const panel=byId('toolsPanel-ais');
-    return panel?.querySelector('.tools-card')||null;
-  }
-  function restore(){
-    if(isRestoring||!originalCard||!originalPanel)return;
-    if(originalCard.parentElement===originalPanel)return;
-    isRestoring=true;
-    originalPanel.appendChild(originalCard);
-    isRestoring=false;
-  }
   function show(){
-    if(!dock||!maritimeButton)return;
-    const card=originalCard||getAISCard();
-    if(!card){
-      dock.textContent='Il pannello Navi AIS non è disponibile.';
-      return;
-    }
-    originalCard=card;
-    originalPanel=originalPanel||byId('toolsPanel-ais');
-    if(card.parentElement!==dock)dock.appendChild(card);
+    if(!maritimeButton||!byId('toolsAisResult'))return;
     document.body.className='mode-maritime';
     document.querySelectorAll('.mode-btn').forEach(button=>button.classList.remove('active'));
     maritimeButton.classList.add('active');
@@ -211,20 +192,18 @@
       '<button type="button" data-maritime-jump="toolsAisHistoryResult">Storico</button>'+
       '<button type="button" data-maritime-jump="toolsAisMeteoResult">Confronto meteo</button></div></header>'+
       '<div class="maritime-monitor" id="maritimeHealth" aria-live="polite"></div>'+
-      '<div id="maritimeAisDock"></div>'+
+      '<div id="maritimeAisDock"><div class="tools-card">'+
+      '<h3>Traffico marittimo AIS — Golfo di Milazzo</h3>'+
+      '<div id="toolsAisResult" aria-live="polite"></div></div></div>'+
       '<p class="maritime-footnote">Le posizioni AIS sono incomplete e potenzialmente ritardate. '+
       'La previsione di vento e mare non rappresenta una misura in prossimità delle navi. '+
       'Questo osservatorio non è idoneo per navigazione, sicurezza o valutazioni operative.</p>';
     navbar.parentNode.insertBefore(view,navbar.nextSibling);
     statusView=byId('maritimeHealth');
-    dock=byId('maritimeAisDock');
     maritimeButton.addEventListener('click',show);
     document.addEventListener('click',event=>{
       const other=event.target?.closest?.('.mode-btn');
-      if(other&&other!==maritimeButton){
-        restore();
-        maritimeButton.classList.remove('active');
-      }
+      if(other&&other!==maritimeButton)maritimeButton.classList.remove('active');
     },true);
     view.querySelectorAll('[data-maritime-jump]').forEach(button=>
       button.addEventListener('click',()=>scrollToArea(button.dataset.maritimeJump)));

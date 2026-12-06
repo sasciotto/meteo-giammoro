@@ -26,7 +26,7 @@
   let rainHistoryLoading = false;
   const TABS = [
     ['meteogram','Meteogramma'],['wind','Vento'],['stations','Stazioni'],['rain','Pioggia'],
-    ['marine','Meteo mare'],['ais','Navi AIS'],['archive','Archivio']
+    ['marine','Meteo mare'],['archive','Archivio']
   ];
   const METRICS = {
     temperature:['Temperatura','temperature','°C'],
@@ -385,7 +385,6 @@
     if(activeTab==='stations')renderStations();
     if(activeTab==='rain')renderRain();
     if(activeTab==='marine')renderMarine();
-    if(activeTab==='ais')window.renderAisPanel?.(latest);
     if(activeTab==='archive')renderArchive();
   }
   function selectTab(tab) {
@@ -440,9 +439,6 @@
           '<div id="toolsStationsResult"></div>':
         id==='rain'?'<h3>Monitor della pioggia</h3><div id="toolsRainResult"></div>':
         id==='marine'?'<h3>Meteo mare — Golfo di Milazzo</h3><div id="toolsMarineResult"></div>':
-        id==='ais'?'<h3>Traffico marittimo AIS — Golfo di Milazzo</h3>'+
-          '<div class="tools-controls"><button type="button" class="tools-tab" id="toolsOpenMaritime">Apri Osservatorio Marittimo</button></div>'+
-          '<div id="toolsAisResult"></div>':
         '<h3>Archivio eventi meteorologici</h3><div class="tools-controls"><label class="tools-control-label">Periodo'+
           '<select class="tools-control" id="toolsArchivePeriod"><option value="7">7 giorni</option>'+
           '<option value="30" selected>30 giorni</option><option value="90">90 giorni</option></select></label></div>'+
@@ -464,7 +460,6 @@
     ['toolsWindHours','toolsWindCompare'].forEach(id=>byId(id)?.addEventListener('change',renderWind));
     byId('toolsStationsFilter')?.addEventListener('change',renderStations);
     byId('toolsArchivePeriod')?.addEventListener('change',renderArchive);
-    byId('toolsOpenMaritime')?.addEventListener('click',()=>window.openMaritimeObservatory?.());
     selectTab('meteogram');
   }
   buildView();
