@@ -43,3 +43,15 @@ jobs:
         run: pip install -r requirements.txt
       - name: Suite completa
         run: python -m pytest -q
+      - name: Diagnostica AIS di copertura (non bloccante)
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'AIS')
+        run: |
+          python - <<'PY'
+          import ais_collector
+          result = ais_collector.collect(seconds=10)
+          print("AIS status:", result["status"])
+          print("AIS vessels recent:", len(result["vessels"]))
+          print("AIS coverage:", result["coverage"])
+          print("AIS diagnostic error class:", result.get("error_class", "none"))
+          PY
+
