@@ -24,6 +24,7 @@ SEISMIC_EVENTS_UI_PATH = Path(__file__).with_name("seismic_events_ui.js")
 SOLAR_MONITORING_UI_PATH = Path(__file__).with_name("solar_monitoring_ui.js")
 SOLAR_HISTORY_UI_PATH = Path(__file__).with_name("solar_history_ui.js")
 AUTO_REFRESH_UI_PATH = Path(__file__).with_name("auto_refresh_ui.js")
+AIS_HISTORY_UI_PATH = Path(__file__).with_name("ais_history_ui.js")
 AIS_UI_PATH = Path(__file__).with_name("ais_ui.js")
 TOOLS_UI_PATH = Path(__file__).with_name("tools_ui.js")
 SEISMIC_DATA_PATH = Path(__file__).with_name("seismic_events.json")
@@ -43,6 +44,7 @@ def _dashboard_scripts() -> str:
         SOLAR_MONITORING_UI_PATH,
         SOLAR_HISTORY_UI_PATH,
         AUTO_REFRESH_UI_PATH,
+        AIS_HISTORY_UI_PATH,
         AIS_UI_PATH,
         TOOLS_UI_PATH,
     ):
