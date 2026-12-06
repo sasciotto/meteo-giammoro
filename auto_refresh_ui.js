@@ -31,7 +31,9 @@
   }
 
   function currentViewState() {
-    const mode = document.body.classList.contains('mode-events')
+    const mode = document.body.classList.contains('mode-maritime')
+      ? 'maritime'
+      : document.body.classList.contains('mode-events')
       ? 'events'
       : document.body.classList.contains('mode-radar')
         ? 'radar'
@@ -71,7 +73,9 @@
     const state = readViewState();
     if (!state) return;
 
-    if (state.mode === 'tools') {
+    if (state.mode === 'maritime') {
+      document.getElementById('maritimeBtn')?.click();
+    } else if (state.mode === 'tools') {
       document.getElementById('toolsBtn')?.click();
     } else if (state.mode === 'events') {
       document.getElementById('eventsBtn')?.click();

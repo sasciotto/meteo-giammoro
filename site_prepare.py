@@ -28,6 +28,7 @@ AIS_METEO_UI_PATH = Path(__file__).with_name("ais_meteo_ui.js")
 AIS_HISTORY_UI_PATH = Path(__file__).with_name("ais_history_ui.js")
 AIS_UI_PATH = Path(__file__).with_name("ais_ui.js")
 TOOLS_UI_PATH = Path(__file__).with_name("tools_ui.js")
+MARITIME_OBSERVATORY_UI_PATH = Path(__file__).with_name("maritime_observatory_ui.js")
 SEISMIC_DATA_PATH = Path(__file__).with_name("seismic_events.json")
 RADAR_APP_URL = "https://radar.protezionecivile.it/#/pages/dashboard?zoom=6"
 
@@ -49,6 +50,7 @@ def _dashboard_scripts() -> str:
         AIS_HISTORY_UI_PATH,
         AIS_UI_PATH,
         TOOLS_UI_PATH,
+        MARITIME_OBSERVATORY_UI_PATH,
     ):
         if path.exists():
             scripts.append("<script>\n" + path.read_text(encoding="utf-8").strip() + "\n</script>")
