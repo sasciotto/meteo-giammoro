@@ -55,7 +55,7 @@ def test_source_freshness_guards_and_non_navigation_disclaimer():
         "freshness(history.last_at,35)",
         "wind.is_previous_forecast!==true",
         "marine.status==='ok'",
-        "non idoneo per navigazione",
+        "non è idoneo per navigazione",
         "copertura completa",
     ]:
         assert needle in script
