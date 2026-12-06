@@ -61,11 +61,12 @@ def summarize(data: dict, archive: dict, *, now: datetime | None = None) -> dict
         if stamp - previous > GAP
     ]
     last_at = entries[-1][0] if entries else None
+    last_status = entries[-1][1] if entries else None
     archived_recent = (
         last_at is not None and -timedelta(minutes=5) <= now - last_at <= STALE
     )
     status = (
-        "healthy" if current_status == "ok" and recent and archived_recent
+        "healthy" if current_status == "ok" and recent and archived_recent and last_status == "ok"
         else "attention"
     )
     # This report intentionally has no per-vessel fields and no historical
@@ -77,6 +78,7 @@ def summarize(data: dict, archive: dict, *, now: datetime | None = None) -> dict
         "diagnostic_recent": recent,
         "diagnostic_at": at.isoformat(timespec="seconds").replace("+00:00", "Z") if at else None,
         "archive_recent": archived_recent,
+        "archive_last_status": last_status,
         "archive_at": last_at.isoformat(timespec="minutes").replace("+00:00", "Z") if last_at else None,
         "logged_attempts_24h": len(entries),
         "valid_samples_24h": valid,
