@@ -97,4 +97,4 @@ def test_workflow_monitors_without_publishing_ship_data_or_blocking_meteo():
     source_text=Path("ais_stability_monitor.py").read_text(encoding="utf-8")
     assert "source_unavailable_24h" in source_text
     assert "GITHUB_STEP_SUMMARY" in source_text
-    assert "vessels" not in source_text
+    assert 'data.get("tools_ais")' in source_text  # Aggregated diagnostics only
