@@ -121,6 +121,7 @@ assert.match(degraded,/data-state="invalid"/);
 assert.match(degraded,/Ultimo dato non recente/);
 clickHandlers.forEach(handler=>handler({target:{closest(){return homeBtn;}}}));
 assert.equal(oldCard.parentElement,toolsPanel,'Must restore the exact original AIS card');
+assert.equal(maritimeBtn.classList.contains('active'),false,'Navigation button must reset');
 maritimeBtn.trigger('click');
 assert.equal(oldCard.parentElement,registry.get('maritimeAisDock'));
 assert.equal(renderCalls,2);
