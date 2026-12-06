@@ -36,7 +36,7 @@
     const lat=number(coords[1]),lon=number(coords[0]),seen=Date.parse(p.seen||'');
     const mmsi=String(p.mmsi??'');
     if(!permittedSource(p.source)||p.kind!=='vessel'||!VALID_POSITIONS.has(p.msg_type)||
-      !/^\\d{9}$/.test(mmsi)||lat===null||lon===null||!Number.isFinite(seen)||
+      !/^\d{9}$/.test(mmsi)||lat===null||lon===null||!Number.isFinite(seen)||
       lat<BOUNDS[0][0]||lat>BOUNDS[1][0]||lon<BOUNDS[0][1]||lon>BOUNDS[1][1]||
       Date.now()-seen>VALID_AGE_MS||seen-Date.now()>5*60000)return null;
     const type=number(p.type);
