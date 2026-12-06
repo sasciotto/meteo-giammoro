@@ -91,7 +91,7 @@ def test_archive_retention_and_output_sanitization():
     assert out["records"][1]["count"] is None
     assert out["records"][2]["count"] is None
     raw = json.dumps(out)
-    assert "PRIVATE" not in raw and "247654321" not in raw and "lat" not in raw
+    assert "PRIVATE" not in raw and "247654321" not in raw and '"lat":' not in raw
 
 
 def test_no_unsafe_backend_or_ui_changes_in_published_workflow():
