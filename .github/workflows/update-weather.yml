@@ -256,7 +256,7 @@ jobs:
 
       - name: Raccogli posizioni AIS (isolato, senza dati sintetici)
         if: steps.freshness.outputs.should_run == 'true'
-        run: python ais_collector.py --data data.json --seconds 10
+        run: python ais_collector.py --data data.json
 
       - name: Normalizza qualità runtime, allerte e pioggia locale
         if: steps.freshness.outputs.should_run == 'true'
