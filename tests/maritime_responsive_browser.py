@@ -119,6 +119,25 @@ def metrics(page, label):
         dock:rect(q('#maritimeAisDock')),
         theme:document.documentElement.getAttribute('data-theme')||'light',
         view:document.body.className,
+        boxes: ['.wrap','#maritimeView','.maritime-title','.maritime-jump','#maritimeHealth',
+          '#maritimeAisDock','.tools-card','#toolsAisResult','#toolsAisHistoryResult',
+          '#toolsAisMeteoResult','.ais-history','.ais-meteo','.ais-meteo-grid',
+          '.ais-history-chartwrap','.ais-meteo-chartbox','.ais-list'].map(sel=>{
+            const el=document.querySelector(sel);
+            if(!el)return {sel,missing:true};
+            const r=el.getBoundingClientRect();
+            return {sel,width:Math.round(r.width),scrollWidth:el.scrollWidth,
+              clientWidth:el.clientWidth,overflowX:getComputedStyle(el).overflowX};
+          }),
+        overruns: [...document.querySelectorAll('body *')].filter(el=>{
+          const s=getComputedStyle(el);
+          return el.scrollWidth>el.clientWidth+8&&s.overflowX==='visible'
+            &&s.display!=='none'&&el.clientWidth>0;
+        }).slice(-30).map(el=>({
+          id:el.id,cls:String(el.className).slice(0,70),
+          tag:el.tagName,client:el.clientWidth,scroll:el.scrollWidth,
+          parent:el.parentElement?.id||String(el.parentElement?.className).slice(0,60)
+        })),
         beyond: [...document.querySelectorAll('body *')].filter(el=>{
           const r=el.getBoundingClientRect(),s=getComputedStyle(el);
           return r.width>0&&r.right>innerWidth+3&&s.display!=='none'&&s.visibility!=='hidden';
