@@ -78,6 +78,14 @@
       availability:rows.length?Math.round(valid.length*1000/rows.length)/10:null,
     };
   }
+  function recordedGaps(rows){
+    let gaps=0,longest=null;
+    for(let i=1;i<rows.length;i++){
+      const minutes=(rows[i].at-rows[i-1].at)/60000;
+      if(minutes>35){gaps++;longest=Math.max(longest||0,Math.round(minutes));}
+    }
+    return {gaps,longest};
+  }
   function kpi(label,value,unit=''){
     return '<div class="ais-history-kpi"><small>'+esc(label)+'</small><strong>'+
       esc(value===null?'—':it(value))+(value===null?'':esc(unit))+'</strong></div>';
@@ -182,6 +190,7 @@
     const now=Date.now(),cutoff=now-periods[period];
     const records=cleanRecords(now),rows=records.filter(row=>row.at>=cutoff&&row.at<=now);
     const totals=summary(rows);
+    const gaps=recordedGaps(rows);
     const last=records.length?records[records.length-1]:null;
     const fresh=last&&now-last.at<=35*60000;
     node.innerHTML='<section class="ais-history"><div class="ais-history-head"><div>'+
@@ -202,7 +211,10 @@
           '<p class="ais-history-note">Tentativi nel periodo: '+totals.attempted+
           '; fonte non disponibile: '+totals.failed+
           '; nessuna posizione fresca verificabile: '+totals.unknown+
-          '. Le percentuali si riferiscono ai tentativi registrati, non al tempo di copertura AIS.</p>':
+          '; intervalli oltre 35 minuti fra campioni registrati: '+gaps.gaps+
+          (gaps.longest!==null?' (massimo '+gaps.longest+' min)':'')+
+          '. Le lacune non identificano la causa e non vengono colmate con zeri. '+
+          'Le percentuali si riferiscono ai tentativi registrati, non al tempo di copertura AIS.</p>':
           '<div class="ais-history-message">Nessun campione AIS raccolto nel periodo selezionato. Lo storico inizia dalla prima acquisizione successiva all’attivazione.</div>') :
         '<div class="ais-history-message">'+(loading?'Caricamento storico AIS…':
           error?'Storico AIS temporaneamente non disponibile.':'Lo storico AIS non è ancora stato pubblicato.')+'</div>')+
