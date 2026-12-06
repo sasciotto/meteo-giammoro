@@ -106,7 +106,7 @@
     const archiveReady=hasArchive&&freshness(history.last_at,35)&&
       history.last_status==='ok';
     const displayLive=liveReady?String(ais.count)+' posizioni recenti':
-      trimStatus(ais.status);
+      ais.status==='ok'?'Nessuna posizione recente confermata':trimStatus(ais.status);
     const diagLabel=diagReady?String(diag.recent_count)+' posizioni recenti':
       trimStatus(diag.status);
     statusView.innerHTML='<h3>Affidabilità delle fonti</h3>'+
