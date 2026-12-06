@@ -203,8 +203,10 @@
           (number(v.course_deg)===null?'—':esc(v.course_deg)+'°')+'</td><td>'+esc(timeLabel(v.position_time))+'</td></tr>').join('')+
         '</tbody></table></div>':'<div class="ais-message">Nessuna nave corrisponde ai filtri selezionati.</div>'):
         '<div class="ais-message">'+esc(emptyMessage)+'</div>',
+      '<div id="toolsAisHistoryResult" aria-live="polite"></div>',
       '<p class="ais-attribution"><strong>Fonte:</strong> <a href="https://openwaters.io/ais/" target="_blank" rel="noopener noreferrer">Open Waters AIS</a>, stazioni volontarie (condizioni <a href="https://openwaters.io/ais/#license" target="_blank" rel="noopener noreferrer">ODbL / CC0</a>). Sono esclusi i record AISHub, AISStream e delle fonti non autorizzate. <strong>Non utilizzare questa mappa per navigazione o sicurezza.</strong> I dati di vento e onde sono previsioni modellistiche del territorio, non misure in prossimità delle singole navi.</p>'
     ].join('');
+    window.renderAisHistoryPanel?.();
     byId('toolsAisType')?.addEventListener('change',e=>{typeFilter=e.target.value;render(latest)});
     byId('toolsAisSearch')?.addEventListener('change',e=>{nameFilter=e.target.value;render(latest)});
     byId('toolsAisRefresh')?.addEventListener('click',()=>loadRemote(true));
