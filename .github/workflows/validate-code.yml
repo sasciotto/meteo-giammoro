@@ -43,6 +43,8 @@ jobs:
         run: pip install -r requirements.txt
       - name: Verifica sintassi AIS e strumenti JavaScript
         run: node --check ais_ui.js && node --check tools_ui.js
+      - name: Regressione funzionale AIS nel browser simulato
+        run: node tests/ais_ui_browser.test.js
       - name: Suite completa
         run: python -m pytest -q
       - name: Diagnostica AIS di copertura (non bloccante)
