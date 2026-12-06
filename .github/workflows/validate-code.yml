@@ -70,6 +70,8 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
+      - name: Monitor AIS - sintassi e report
+        run: python -m py_compile ais_stability_monitor.py
       - name: Suite completa
         run: python -m pytest -q
       - name: Diagnostica AIS di copertura (non bloccante)
