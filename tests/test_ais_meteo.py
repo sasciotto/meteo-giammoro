@@ -88,8 +88,7 @@ def test_marine_stale_status_excluded_even_when_recent():
 
 def test_forecast_hour_outside_hour_window_not_matched():
     out=h.update({},observation(),now=AT,data=model_data(wind_hour_offset=3))
-    assert "wind" not in out["records"][0]["weather"]
-    assert "sea" not in out["records"][0]["weather"]
+    assert "weather" not in out["records"][0]  # Both model hours are out of range.
 
 
 def test_invalid_or_missing_weather_stays_missing_not_zero():
