@@ -185,14 +185,33 @@
       ds.status==='unavailable'?'Collegamento AIS non disponibile: copertura non verificabile.':
       ds.status==='no_recent_positions'?'Nessuna posizione recente acquisita nel periodo osservato: copertura non verificata.':
       !ds.status?(loading?'Lettura AIS in corso…':'Modulo AIS non ancora acquisito.'):'Nessuna posizione AIS recente verificabile.';
-    const wind=data?.tools_meteogram?.hours?.[0]||{},sea=data?.tools_marine?.hours?.[0]||{};
+    const now=Date.now();
+    const isRecent=(value,minutes)=>{
+      const stamp=Date.parse(value||'');
+      return Number.isFinite(stamp)&&stamp<=now+5*60000&&now-stamp<=minutes*60000;
+    };
+    const closest=rows=>{
+      if(!Array.isArray(rows))return null;
+      const candidates=rows.filter(row=>{
+        const t=Date.parse(row?.time||'');
+        return Number.isFinite(t)&&Math.abs(now-t)<=3600000;
+      });
+      return candidates.sort((a,b)=>Math.abs(Date.parse(a.time)-now)-
+        Math.abs(Date.parse(b.time)-now))[0]||null;
+    };
+    const windData=data?.tools_meteogram||{},marineData=data?.tools_marine||{};
+    const wind=windData.available===true && windData.is_previous_forecast!==true &&
+      isRecent(windData.generated_at,45)?closest(windData.hours)||{}:{};
+    const sea=marineData.status==='ok'&&isRecent(marineData.retrieved_at,180)?
+      closest(marineData.hours)||{}:{};
+
     root.innerHTML=[
       '<p class="ais-status">Rilevazioni AIS ricevute dalla rete volontaria Open Waters nella zona di Milazzo e Giammoro. Lettura: <strong>'+esc(timeLabel(ds.retrieved_at))+'</strong>. Connessione diretta alla fonte: le posizioni non sono conservate nel repository. La copertura non rappresenta tutte le navi presenti.</p>',
       '<div class="tools-kpis">',
       '<div class="tools-kpi"><small>Navi con posizione recente</small><b>'+(available?all.length:'—')+'</b></div>',
       '<div class="tools-kpi"><small>Finestra massimo dato</small><b>30 min</b></div>',
       '<div class="tools-kpi"><small>Vento previsto Giammoro</small><b>'+(number(wind.wind_kmh)===null?'—':esc(wind.wind_kmh)+' km/h')+'</b></div>',
-      '<div class="tools-kpi"><small>Onde previste Golfo</small><b>'+(data?.tools_marine?.status==='ok'&&number(sea.wave_height)!==null?esc(sea.wave_height)+' m':'—')+'</b></div>',
+      '<div class="tools-kpi"><small>Onde previste Golfo</small><b>'+(number(sea.wave_height)!==null?esc(sea.wave_height)+' m':'—')+'</b></div>',
       '</div>',
       '<div class="ais-filters"><label class="tools-control-label">Tipologia<select class="tools-control" id="toolsAisType">'+
       [['all','Tutte'],['passenger','Passeggeri / traghetti'],['cargo','Mercantili'],['tanker','Petroliere'],['small','Pesca, vela, diporto'],['other','Altre / non classificate']]
