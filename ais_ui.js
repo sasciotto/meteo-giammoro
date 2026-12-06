@@ -180,7 +180,7 @@
     const retrieved=Date.parse(ds.retrieved_at||'');
     const pageFresh=Number.isFinite(retrieved)&&retrieved<=Date.now()+5*60000&&Date.now()-retrieved<=PAGE_AGE_MS;
     const available=ds.status==='ok'&&pageFresh;
-    const showMap=document.body.classList.contains('mode-maritime')||available;
+    const showMap=!!document.body?.classList?.contains?.('mode-maritime')||available;
     const emptyMessage=(!pageFresh&&ds.status==='ok')?'Dataset AIS non recente: posizioni nascoste.':
       ds.status==='unavailable'?'Collegamento AIS non disponibile: copertura non verificabile.':
       ds.status==='no_recent_positions'?'Nessuna posizione recente acquisita nel periodo osservato: copertura non verificata.':
