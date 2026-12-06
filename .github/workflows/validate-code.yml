@@ -69,6 +69,11 @@ jobs:
                       print(name, "fresh features:", len(data.get("features") or []))
                       if data.get("features"):
                           print(name, "sample fields:", list((data["features"][0].get("properties") or {}).keys()))
+                      from collections import Counter
+                      sources=Counter((feat.get("properties") or {}).get("source", "unknown") for feat in data.get("features") or [])
+                      print(name, "source counts:", dict(sources))
+                      print(name, "attribution:", data.get("attribution", {}))
+                      print(name, "CORS:", response.headers.get("Access-Control-Allow-Origin", "none"))
               except Exception as exc:
                   print(name, "diagnostic:", type(exc).__name__)
           PY
