@@ -226,8 +226,21 @@
       if(data?.schema_version!=='1.0'||!Array.isArray(data.records))throw Error('Invalid AIS history');
       archive=data;error=false;
     }catch(_){error=true;}
-    finally{loading=false;render();}
+    finally{loading=false;render();window.renderMaritimeObservatoryHealth?.();}
   }
+  window.getMaritimeHistoryStatus=()=>{
+    const records=Array.isArray(archive?.records)?archive.records:[];
+    const valid=records.filter(row=>row?.status==='ok' && Number.isInteger(row.count) && row.count>0);
+    const last=records.length?records[records.length-1]:null;
+    return {
+      loaded:archive?.schema_version==='1.0',
+      samples:records.length,
+      valid_samples:valid.length,
+      paired:valid.filter(row=>!!row.weather && typeof row.weather==='object').length,
+      last_at:last?.at||null,
+      last_status:last?.status||null,
+    };
+  };
   window.renderAisHistoryPanel=(data,remote)=>{
     latestContext=data;latestRemote=remote;
     render();void load();
