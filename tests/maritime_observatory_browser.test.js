@@ -123,7 +123,7 @@ assert.equal(registry.get('toolsAisResult').parentElement,registry.get('maritime
   'Leaving Observatory must not move the AIS panel into Tools');
 assert.equal(maritimeBtn.classList.contains('active'),false,'Navigation button must reset');
 maritimeBtn.trigger('click');
-assert.equal(oldCard.parentElement,registry.get('maritimeAisDock'));
+assert.equal(registry.get('toolsAisResult').parentElement,registry.get('maritimeAisDock'));
 assert.equal(renderCalls,2);
 assert.match(auto,/state\.mode === 'maritime'/);
 assert.match(auto,/maritimeBtn/);
