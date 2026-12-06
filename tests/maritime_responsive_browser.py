@@ -224,6 +224,9 @@ def browser_checks(server: ThreadingHTTPServer):
                 timeout=20000,
             )
             assert page.locator("#toolsAisResult").inner_text().count("DATI SIMULATI") >= 2
+            assert page.locator("#homeObservationStrip").is_hidden(), (
+                "The home-only observation strip must not leak into Maritime view"
+            )
             values=metrics(page,label+"-light")
             assert values["view"]=="mode-maritime"
             assert page.locator("#maritimeAisDock #toolsAisResult").count()==1
@@ -247,6 +250,8 @@ def browser_checks(server: ThreadingHTTPServer):
             assert page.locator("#maritimeAisDock #toolsAisResult").count()==0
             page.locator("#maritimeBtn").click()
             assert page.locator("#maritimeAisDock #toolsAisResult").count()==1
+            page.locator("#homeBtn").click()
+            assert page.locator("#homeObservationStrip").is_visible()
             context.close()
         browser.close()
 
