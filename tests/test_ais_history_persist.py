@@ -10,7 +10,7 @@ NOW=datetime(2026,12,6,18,40,tzinfo=timezone.utc)
 
 
 def archive(count, when, context=False):
-    row={"at":when.isoformat(), "status":"ok","count":count}
+    row={"at":when.isoformat(timespec="minutes").replace("+00:00","Z"), "status":"ok","count":count}
     if context:
         row["weather"]={
             "wind":{"issued_at":(when-timedelta(minutes=2)).isoformat(),
