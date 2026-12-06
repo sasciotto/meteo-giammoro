@@ -41,6 +41,8 @@ jobs:
           cache: pip
       - name: Dipendenze
         run: pip install -r requirements.txt
+      - name: Verifica sintassi AIS e strumenti JavaScript
+        run: node --check ais_ui.js && node --check tools_ui.js
       - name: Suite completa
         run: python -m pytest -q
       - name: Diagnostica AIS di copertura (non bloccante)
