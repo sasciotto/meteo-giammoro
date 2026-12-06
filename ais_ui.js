@@ -23,6 +23,62 @@
   const JS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
   let leafletPromise=null, map=null;
   let latest=null, typeFilter='all', nameFilter='';
+  let remoteSnapshot=null, requestedAt=0, loading=false;
+  const REMOTE_URL='https://ais.openwaters.io/v1/vessels?bbox=38.07%2C15.07%2C38.52%2C15.61&max_age=30m&kind=vessel';
+  const VALID_POSITIONS=new Set(['PositionReport','StandardClassBPositionReport',
+    'ExtendedClassBPositionReport','LongRangeAisBroadcastMessage']);
+  function permittedSource(value){
+    return typeof value==='string' && ['station:','udp:','mmsi:'].some(prefix=>value.startsWith(prefix));
+  }
+  function remoteFeature(feature){
+    const p=feature?.properties||{},g=feature?.geometry||{};
+    const coords=g.type==='Point'&&Array.isArray(g.coordinates)?g.coordinates:[];
+    const lat=number(coords[1]),lon=number(coords[0]),seen=Date.parse(p.seen||'');
+    const mmsi=String(p.mmsi??'');
+    if(!permittedSource(p.source)||p.kind!=='vessel'||!VALID_POSITIONS.has(p.msg_type)||
+      !/^\\d{9}$/.test(mmsi)||lat===null||lon===null||!Number.isFinite(seen)||
+      lat<BOUNDS[0][0]||lat>BOUNDS[1][0]||lon<BOUNDS[0][1]||lon>BOUNDS[1][1]||
+      Date.now()-seen>VALID_AGE_MS||seen-Date.now()>5*60000)return null;
+    const type=number(p.type);
+    const typeCode=type!==null&&type>=0&&type<=99?Math.trunc(type):null;
+    let typeLabel='Altro / non classificato';
+    if(typeCode!==null&&typeCode>=60&&typeCode<70)typeLabel='Passeggeri / traghetto';
+    else if(typeCode!==null&&typeCode>=70&&typeCode<80)typeLabel='Mercantile';
+    else if(typeCode!==null&&typeCode>=80&&typeCode<90)typeLabel='Petroliera / cisterna';
+    else if(typeCode===30)typeLabel='Pesca';
+    else if(typeCode===36)typeLabel='Vela';
+    else if(typeCode===37)typeLabel='Diporto';
+    const sog=number(p.sog),cog=number(p.cog);
+    return {mmsi,name:String(p.name||'').trim().slice(0,70)||null,
+      ship_type:typeCode,type_label:typeLabel,latitude:lat,longitude:lon,
+      speed_kn:sog!==null&&sog>=0&&sog<=102.2?sog:null,
+      course_deg:cog!==null&&cog>=0&&cog<360?cog:null,
+      position_time:p.seen,source:p.source};
+  }
+  async function loadRemote(force=false){
+    if(loading || (!force&&Date.now()-requestedAt<120000))return;
+    loading=true;requestedAt=Date.now();
+    try{
+      const response=await fetch(REMOTE_URL,{cache:'no-store',mode:'cors'});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const data=await response.json();
+      if(data?.type!=='FeatureCollection'||!Array.isArray(data.features))throw new Error('Invalid GeoJSON');
+      const ships=new Map();
+      for(const feature of data.features){
+        const ship=remoteFeature(feature);
+        if(!ship)continue;
+        const old=ships.get(ship.mmsi);
+        if(!old||Date.parse(ship.position_time)>Date.parse(old.position_time))ships.set(ship.mmsi,ship);
+      }
+      remoteSnapshot={status:ships.size?'ok':'no_recent_positions',
+        retrieved_at:new Date().toISOString(),vessels:[...ships.values()],
+        total_provider_features:data.features.length};
+    }catch(_){
+      remoteSnapshot={status:'unavailable',retrieved_at:new Date().toISOString(),vessels:[]};
+    }finally{
+      loading=false;if(latest)render(latest);
+    }
+  }
 
   function ensureStyles(){
     if(byId('aisStyles'))return;
@@ -64,16 +120,14 @@
     if(type!==null && [30,36,37].includes(type))return 'small';
     return 'other';
   }
-  function currentVessels(data){
-    const ds=data?.tools_ais||{};
+  function currentVessels(_data){
+    const ds=remoteSnapshot||{};
     const retrieved=Date.parse(ds.retrieved_at||'');
     if(ds.status!=='ok'||!Number.isFinite(retrieved)||
        retrieved>Date.now()+5*60000||Date.now()-retrieved>PAGE_AGE_MS)return [];
     return (Array.isArray(ds.vessels)?ds.vessels:[]).filter(v=>{
-      const lat=number(v.latitude),lon=number(v.longitude),stamp=Date.parse(v.position_time||'');
-      return lat!==null&&lon!==null&&
-        lat>=BOUNDS[0][0]&&lat<=BOUNDS[1][0]&&lon>=BOUNDS[0][1]&&lon<=BOUNDS[1][1]&&
-        Number.isFinite(stamp)&&stamp<=Date.now()+5*60000&&Date.now()-stamp<=VALID_AGE_MS;
+      const stamp=Date.parse(v.position_time||'');
+      return Number.isFinite(stamp)&&stamp<=Date.now()+5*60000&&Date.now()-stamp<=VALID_AGE_MS;
     });
   }
   function filteredVessels(data){
@@ -121,17 +175,17 @@
     if(!root)return;
     ensureStyles();
     if(map){map.remove();map=null}
-    const ds=data?.tools_ais||{},vessels=filteredVessels(data),all=currentVessels(data);
+    const ds=remoteSnapshot||{},vessels=filteredVessels(data),all=currentVessels(data);
     const retrieved=Date.parse(ds.retrieved_at||'');
     const pageFresh=Number.isFinite(retrieved)&&retrieved<=Date.now()+5*60000&&Date.now()-retrieved<=PAGE_AGE_MS;
     const available=ds.status==='ok'&&pageFresh;
     const emptyMessage=(!pageFresh&&ds.status==='ok')?'Dataset AIS non recente: posizioni nascoste.':
       ds.status==='unavailable'?'Collegamento AIS non disponibile: copertura non verificabile.':
       ds.status==='no_recent_positions'?'Nessuna posizione recente acquisita nel periodo osservato: copertura non verificata.':
-      !ds.status?'Modulo AIS non ancora acquisito.':'Nessuna posizione AIS recente verificabile.';
+      !ds.status?(loading?'Lettura AIS in corso…':'Modulo AIS non ancora acquisito.'):'Nessuna posizione AIS recente verificabile.';
     const wind=data?.tools_meteogram?.hours?.[0]||{},sea=data?.tools_marine?.hours?.[0]||{};
     root.innerHTML=[
-      '<p class="ais-status">Rilevazioni AIS della zona di Milazzo e Giammoro; non sono un elenco completo delle navi presenti. Snapshot acquisito: <strong>'+esc(timeLabel(ds.retrieved_at))+'</strong>. Il dato viene aggiornato dal ciclo GitHub, non in tempo reale.</p>',
+      '<p class="ais-status">Rilevazioni AIS ricevute dalla rete volontaria Open Waters nella zona di Milazzo e Giammoro. Lettura: <strong>'+esc(timeLabel(ds.retrieved_at))+'</strong>. Connessione diretta alla fonte: le posizioni non sono conservate nel repository. La copertura non rappresenta tutte le navi presenti.</p>',
       '<div class="tools-kpis">',
       '<div class="tools-kpi"><small>Navi con posizione recente</small><b>'+(available?all.length:'—')+'</b></div>',
       '<div class="tools-kpi"><small>Finestra massimo dato</small><b>30 min</b></div>',
@@ -141,7 +195,7 @@
       '<div class="ais-filters"><label class="tools-control-label">Tipologia<select class="tools-control" id="toolsAisType">'+
       [['all','Tutte'],['passenger','Passeggeri / traghetti'],['cargo','Mercantili'],['tanker','Petroliere'],['small','Pesca, vela, diporto'],['other','Altre / non classificate']]
         .map(([value,label])=>'<option value="'+value+'"'+(typeFilter===value?' selected':'')+'>'+label+'</option>').join('')+
-      '</select></label><label class="tools-control-label">Cerca nome o MMSI<input class="tools-control" id="toolsAisSearch" type="search" value="'+esc(nameFilter)+'" placeholder="Nome nave o MMSI"/></label></div>',
+      '</select></label><label class="tools-control-label">Cerca nome o MMSI<input class="tools-control" id="toolsAisSearch" type="search" value="'+esc(nameFilter)+'" placeholder="Nome nave o MMSI"/></label><button type="button" class="tools-tab" id="toolsAisRefresh">Aggiorna AIS</button></div>',
       available?(vessels.length?'<div id="toolsAisMap" class="ais-map" role="region" aria-label="Mappa delle posizioni AIS recenti"></div>'+
         '<div class="ais-list"><table><thead><tr><th>Nave</th><th>Tipo</th><th>Velocità</th><th>Rotta</th><th>Ultima posizione</th></tr></thead><tbody>'+
         vessels.map(v=>'<tr><td><strong>'+esc(v.name||'Nave senza nome')+'</strong><small style="display:block">MMSI '+esc(v.mmsi)+'</small></td><td>'+
@@ -149,11 +203,22 @@
           (number(v.course_deg)===null?'—':esc(v.course_deg)+'°')+'</td><td>'+esc(timeLabel(v.position_time))+'</td></tr>').join('')+
         '</tbody></table></div>':'<div class="ais-message">Nessuna nave corrisponde ai filtri selezionati.</div>'):
         '<div class="ais-message">'+esc(emptyMessage)+'</div>',
-      '<p class="ais-attribution"><strong>Fonte:</strong> <a href="https://openseafeed.com/" target="_blank" rel="noopener noreferrer">OpenSeaFeed</a> e contributori, dati CC BY 4.0. Posizioni e nomi possono essere assenti o ritardati. <strong>Non utilizzare questa mappa per navigazione o sicurezza.</strong> Vento e onde sono previsioni modellistiche riferite ai rispettivi punti di Giammoro e Golfo di Milazzo, non misure in prossimità delle singole navi.</p>'
+      '<p class="ais-attribution"><strong>Fonte:</strong> <a href="https://openwaters.io/ais/" target="_blank" rel="noopener noreferrer">Open Waters AIS</a>, stazioni volontarie (condizioni <a href="https://openwaters.io/ais/#license" target="_blank" rel="noopener noreferrer">ODbL / CC0</a>). Sono esclusi i record AISHub, AISStream e delle fonti non autorizzate. <strong>Non utilizzare questa mappa per navigazione o sicurezza.</strong> I dati di vento e onde sono previsioni modellistiche del territorio, non misure in prossimità delle singole navi.</p>'
     ].join('');
     byId('toolsAisType')?.addEventListener('change',e=>{typeFilter=e.target.value;render(latest)});
     byId('toolsAisSearch')?.addEventListener('change',e=>{nameFilter=e.target.value;render(latest)});
+    byId('toolsAisRefresh')?.addEventListener('click',()=>loadRemote(true));
     if(available && vessels.length)renderMap(vessels);
   }
-  window.renderAisPanel=render;
+  window.renderAisPanel=data=>{
+    latest=data;
+    render(data);
+    void loadRemote(false);
+  };
+  window.setInterval(()=>{
+    if(document.body.classList.contains('mode-tools') &&
+       document.querySelector('.tools-tab.active')?.dataset.toolTab==='ais'){
+      void loadRemote(false);
+    }
+  },60000);
 })();
