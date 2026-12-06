@@ -198,7 +198,10 @@
     maritimeButton.addEventListener('click',show);
     document.addEventListener('click',event=>{
       const other=event.target?.closest?.('.mode-btn');
-      if(other&&other!==maritimeButton)restore();
+      if(other&&other!==maritimeButton){
+        restore();
+        maritimeButton.classList.remove('active');
+      }
     },true);
     view.querySelectorAll('[data-maritime-jump]').forEach(button=>
       button.addEventListener('click',()=>scrollToArea(button.dataset.maritimeJump)));
