@@ -104,7 +104,7 @@ def test_site_uses_direct_browser_fetch_and_volunteer_allowlist():
     assert "window.renderAisPanel?.(latest)" in script
     assert "ais.openwaters.io/v1/vessels" in ais_ui
     assert "permittedSource" in ais_ui
-    assert "station:" in ais_ui and "aisstream" in ais_ui
+    assert "station:" in ais_ui and "aisstream" in ais_ui.lower()
     assert "python ais_collector.py --data data.json" in workflow
     assert '"ais_collector.py"' in workflow
     assert '"ais_ui.js"' in workflow
