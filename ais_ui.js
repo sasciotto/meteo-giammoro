@@ -152,7 +152,7 @@
       '<p class="ais-attribution"><strong>Fonte:</strong> <a href="https://openseafeed.com/" target="_blank" rel="noopener noreferrer">OpenSeaFeed</a> e contributori, dati CC BY 4.0. Posizioni e nomi possono essere assenti o ritardati. <strong>Non utilizzare questa mappa per navigazione o sicurezza.</strong> Vento e onde sono previsioni modellistiche riferite ai rispettivi punti di Giammoro e Golfo di Milazzo, non misure in prossimità delle singole navi.</p>'
     ].join('');
     byId('toolsAisType')?.addEventListener('change',e=>{typeFilter=e.target.value;render(latest)});
-    byId('toolsAisSearch')?.addEventListener('input',e=>{nameFilter=e.target.value;render(latest)});
+    byId('toolsAisSearch')?.addEventListener('change',e=>{nameFilter=e.target.value;render(latest)});
     if(available && vessels.length)renderMap(vessels);
   }
   window.renderAisPanel=render;
