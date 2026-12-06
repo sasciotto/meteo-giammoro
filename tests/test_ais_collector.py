@@ -1,11 +1,9 @@
-"""AIS integration: safe freshness, deduplication and frontend build wiring."""
-import json
+"""AIS quality and license-safe architecture tests (no external network required)."""
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from websocket import WebSocketTimeoutException
-
+import requests
 import ais_collector as ais
 import site_prepare
 
@@ -13,94 +11,88 @@ import site_prepare
 NOW = datetime(2026, 12, 6, 1, 15, tzinfo=ZoneInfo("Europe/Rome"))
 
 
-def position(*, mmsi=247123456, lat=38.25, lon=15.3, age=2,
-             name="NAVE TEST", message_type="PositionReport", speed=8.5):
+def vessel(mmsi=247123456, lat=38.25, lon=15.3, age=2,
+           source="station:receiver", kind="vessel", msg_type="PositionReport"):
     return {
-        "MessageType": message_type,
-        "MetaData": {
-            "MMSI": mmsi, "latitude": lat, "longitude": lon, "ShipName": name,
-            "ShipType": 60,
-            "time_utc": (NOW.astimezone(timezone.utc)-timedelta(minutes=age)).isoformat(),
-        },
-        "Message": {message_type: {"Sog": speed, "Cog": 74.4}},
+        "type":"Feature", "id":mmsi,
+        "geometry":{"type":"Point","coordinates":[lon,lat]},
+        "properties":{
+            "mmsi":mmsi, "kind":kind, "msg_type":msg_type,
+            "source":source,
+            "seen":(NOW.astimezone(timezone.utc)-timedelta(minutes=age)).isoformat(),
+            "name":"Test AIS",
+        }
     }
 
 
-def test_valid_position_preserves_time_type_and_speed():
-    vessel = ais.parse_position(position(), NOW)
-    assert vessel["mmsi"] == "247123456"
-    assert vessel["name"] == "NAVE TEST"
-    assert vessel["type_label"] == "Passeggeri / traghetto"
-    assert vessel["speed_kn"] == 8.5
-    assert vessel["course_deg"] == 74.4
-    assert vessel["position_time"].endswith("Z")
+def test_recent_volunteer_positions_only():
+    assert ais.valid_volunteer_feature(vessel(), NOW)
+    assert ais.volunteer_source("station:abc")
+    assert ais.volunteer_source("udp:abc")
+    assert not ais.volunteer_source("aishub")
+    assert not ais.volunteer_source("aisstream")
 
 
-def test_rejects_missing_stale_future_or_out_of_area_position():
-    assert ais.parse_position(position(age=31), NOW) is None
-    assert ais.parse_position(position(age=-6), NOW) is None
-    assert ais.parse_position(position(lat=40), NOW) is None
-    assert ais.parse_position(position(mmsi=1234), NOW) is None
-    assert ais.parse_position(position(message_type="ShipStaticData"), NOW) is None
-    no_time = position()
-    del no_time["MetaData"]["time_utc"]
-    assert ais.parse_position(no_time, NOW) is None
+def test_stale_future_wrong_kind_static_or_other_area_are_withheld():
+    assert not ais.valid_volunteer_feature(vessel(age=31), NOW)
+    assert not ais.valid_volunteer_feature(vessel(age=-6), NOW)
+    assert not ais.valid_volunteer_feature(vessel(lat=41), NOW)
+    assert not ais.valid_volunteer_feature(vessel(source="aishub"), NOW)
+    assert not ais.valid_volunteer_feature(vessel(source="aisstream"), NOW)
+    assert not ais.valid_volunteer_feature(vessel(kind="aton"), NOW)
+    assert not ais.valid_volunteer_feature(vessel(msg_type="StaticDataReport"), NOW)
+    assert not ais.valid_volunteer_feature(vessel(mmsi=1234), NOW)
+    no_time=vessel()
+    del no_time["properties"]["seen"]
+    assert not ais.valid_volunteer_feature(no_time, NOW)
 
 
-def test_missing_speed_does_not_become_zero():
-    row = position(speed=1023)
-    del row["Message"]["PositionReport"]["Cog"]
-    ship = ais.parse_position(row, NOW)
-    assert ship["speed_kn"] is None
-    assert ship["course_deg"] is None
+def test_collection_counts_only_volunteers_without_publishing_raw_coordinates():
+    class Response:
+        def raise_for_status(self): pass
+        def json(self):
+            return {"type":"FeatureCollection","features":[
+                vessel(), vessel(age=1), vessel(mmsi=247333888),
+                vessel(mmsi=247333999,source="aishub"),
+                vessel(mmsi=247444888,source="aisstream"),
+                vessel(mmsi=247555888,age=50),
+            ]}
+    def get(url,params,headers,timeout):
+        assert url == ais.URL
+        assert params["max_age"]=="30m"
+        assert params["bbox"] == "38.07,15.07,38.52,15.61"
+        assert "MeteoGiammoro" in headers["User-Agent"]
+        return Response()
+    result=ais.collect(now=NOW,get=get)
+    assert result["status"]=="ok"
+    assert result["coverage"]=="observed"
+    assert result["recent_count"]==2
+    assert result["excluded_other_sources"]==2
+    assert "vessels" not in result
+    assert "latitude" not in str(result) and "longitude" not in str(result)
 
 
-def test_only_newest_report_for_each_mmsi_is_kept():
-    class FakeSocket:
-        def __init__(self):
-            self.messages = [json.dumps(position(age=5)), json.dumps(position(age=1))]
-            self.sent = []
-        def settimeout(self, value): self.timeout = value
-        def send(self, raw): self.sent.append(json.loads(raw))
-        def recv(self):
-            if self.messages:
-                return self.messages.pop(0)
-            raise WebSocketTimeoutException("idle")
-        def close(self): pass
-    fake=FakeSocket()
-    result=ais.collect(now=NOW, factory=lambda url, timeout: fake, seconds=.015)
-    assert result["status"] == "ok"
-    assert len(result["vessels"]) == 1
-    assert result["vessels"][0]["position_time"] == ais.parse_position(position(age=1), NOW)["position_time"]
-    assert fake.sent[0]["InitialState"] is True
-    assert fake.sent[0]["BoundingBoxes"] == [[[38.07,15.07],[38.52,15.61]]]
+def test_empty_feed_is_not_proof_of_no_vessels():
+    class Response:
+        def raise_for_status(self): pass
+        def json(self): return {"type":"FeatureCollection","features":[]}
+    result=ais.collect(now=NOW,get=lambda *a,**k:Response())
+    assert result["status"]=="no_recent_positions"
+    assert result["coverage"]=="unverified"
+    assert result["recent_count"] == 0
 
 
-def test_transport_failure_hides_partial_ship_data():
-    class BrokenSocket:
-        def settimeout(self, _): pass
-        def send(self, _): pass
-        def recv(self): raise ConnectionError("broken")
-        def close(self): pass
-    result=ais.collect(now=NOW,factory=lambda *a,**k: BrokenSocket(),seconds=.01)
-    assert result["status"] == "unavailable"
-    assert result["vessels"] == []
-    assert result["coverage"] == "unverified"
+def test_transport_errors_are_isolated():
+    def failed(*args,**kwargs): raise requests.Timeout("unreachable")
+    data={"meta":{"schema_version":"2.1"}}
+    ais.apply(data,now=NOW,get=failed)
+    assert data["meta"]["schema_version"]=="2.1"
+    assert data["tools_ais"]["status"]=="unavailable"
+    assert data["tools_ais"]["recent_count"] is None
+    assert "vessels" not in data["tools_ais"]
 
 
-def test_an_empty_feed_is_not_counted_as_confirmed_no_traffic():
-    class Empty:
-        def settimeout(self, _): pass
-        def send(self, _): pass
-        def recv(self): raise WebSocketTimeoutException("no new reports")
-        def close(self): pass
-    result=ais.collect(now=NOW,factory=lambda *a,**k: Empty(),seconds=.01)
-    assert result["status"] == "no_recent_positions"
-    assert result["coverage"] == "unverified"
-    assert result["vessels"] == []
-
-
-def test_ais_integrates_without_replacing_existing_modules():
+def test_site_uses_direct_browser_fetch_and_volunteer_allowlist():
     built=site_prepare.transform(Path("index.html").read_text(encoding="utf-8"))
     script=Path("tools_ui.js").read_text(encoding="utf-8")
     ais_ui=Path("ais_ui.js").read_text(encoding="utf-8")
@@ -109,9 +101,11 @@ def test_ais_integrates_without_replacing_existing_modules():
     assert "aisStyles" in built
     assert "['ais','Navi AIS']" in script
     assert 'id="toolsAisResult"' in script
-    assert "CC BY 4.0" in ais_ui
     assert "window.renderAisPanel?.(latest)" in script
+    assert "ais.openwaters.io/v1/vessels" in ais_ui
+    assert "permittedSource" in ais_ui
+    assert "station:" in ais_ui and "aisstream" in ais_ui
     assert "python ais_collector.py --data data.json" in workflow
     assert '"ais_collector.py"' in workflow
     assert '"ais_ui.js"' in workflow
-    assert "id=\"themeToggle\"" in built
+    assert 'id="themeToggle"' in built
