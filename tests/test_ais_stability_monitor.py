@@ -87,7 +87,7 @@ def test_only_logged_attempts_in_previous_day_and_invalid_excluded():
     out=monitor.summarize(source(),data,now=NOW)
     assert out["logged_attempts_24h"] == 2
     assert out["source_unavailable_24h"] == 1
-    assert out["status"] == "healthy" # latest archived attempt is recent, even if unavailable
+    assert out["status"] == "attention" # a recent failed attempt is not healthy
 
 
 def test_workflow_monitors_without_publishing_ship_data_or_blocking_meteo():
