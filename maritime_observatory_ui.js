@@ -93,6 +93,16 @@
     const diag=data.tools_ais||{};
     const marine=data.tools_marine||{},wind=data.tools_meteogram||{};
     const history=window.getMaritimeHistoryStatus?.()||{};
+    const cartography=window.getMaritimeMapStatus?.()||{};
+    const mapLabels={
+      idle:'Mappa non inizializzata',
+      loading:'Caricamento cartografia…',
+      initialized:'Mappa avviata · tasselli da verificare',
+      ready:'Cartografia caricata',
+      tiles_error:'Sfondo cartografico parziale o non disponibile',
+      unavailable:'Mappa non caricabile · riprova con Aggiorna AIS',
+    };
+    const mapLabel=mapLabels[cartography.status]||'Stato mappa non verificabile';
     const liveReady=ais.status==='ok'&&freshness(ais.retrieved_at,35)&&
       Number.isInteger(ais.count)&&ais.count>0;
     const diagReady=diag.status==='ok'&&freshness(diag.retrieved_at,35)&&
@@ -130,6 +140,11 @@
         archiveReady?('Ultimo '+timeLabel(history.last_at)):
           history.error?'Lettura archivio fallita':hasArchive?'Ultimo dato non recente o non verificabile':'Storico da acquisire')+
       '</div>'+
+      '<p class="maritime-health-detail" data-ais-map-status="'+
+      (['idle','loading','initialized','ready','tiles_error','unavailable'].includes(cartography.status)
+        ?cartography.status:'unknown')+'">'+
+      '<strong>Caricamento mappa AIS:</strong> '+mapLabel+
+      '. Il caricamento dei tasselli OpenStreetMap è distinto dalla disponibilità delle posizioni AIS.</p>'+
       '<p class="maritime-health-detail">'+
       'Storico con previsioni meteo abbinate: '+(hasArchive?history.paired:'—')+
       ' campioni. Le previsioni modellistiche riguardano Giammoro e un punto del Golfo, '+

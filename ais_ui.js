@@ -21,7 +21,14 @@
   const TILE='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
   const CSS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
   const JS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-  let leafletPromise=null, map=null;
+  let leafletPromise=null, map=null, mapGeneration=0;
+  let mapStatus={status:'idle',checked_at:null};
+  function updateMapStatus(status) {
+    if(mapStatus.status===status)return;
+    mapStatus={status,checked_at:new Date().toISOString()};
+    window.renderMaritimeObservatoryHealth?.();
+  }
+  window.getMaritimeMapStatus=()=>({...mapStatus});
   let latest=null, typeFilter='all', nameFilter='';
   let remoteSnapshot=null, requestedAt=0, loading=false;
   const REMOTE_URL='https://ais.openwaters.io/v1/vessels?bbox=38.07%2C15.07%2C38.52%2C15.61&max_age=30m&kind=vessel';
@@ -104,12 +111,19 @@
     if(window.L?.map)return Promise.resolve();
     if(leafletPromise)return leafletPromise;
     leafletPromise=new Promise((resolve,reject)=>{
+      let finished=false;
+      const timer=setTimeout(()=>complete(new Error('Leaflet: timeout')),12000);
+      function complete(error){
+        if(finished)return;
+        finished=true;clearTimeout(timer);
+        if(error)reject(error);else resolve();
+      }
       if(!byId('aisLeafletCss')){
         const css=document.createElement('link');css.id='aisLeafletCss';css.rel='stylesheet';css.href=CSS;document.head.appendChild(css);
       }
       const script=document.createElement('script');script.src=JS;script.async=true;
-      script.onload=()=>window.L?.map?resolve():reject(new Error('Leaflet non disponibile'));
-      script.onerror=()=>reject(new Error('Impossibile caricare la mappa'));
+      script.onload=()=>window.L?.map?complete():complete(new Error('Leaflet non disponibile'));
+      script.onerror=()=>complete(new Error('Impossibile caricare la mappa'));
       document.head.appendChild(script);
     }).catch(err=>{leafletPromise=null;throw err});
     return leafletPromise;
@@ -148,13 +162,28 @@
   }
   async function renderMap(vessels){
     const node=byId('toolsAisMap');
-    if(!node)return;
+    if(!node||!node.isConnected||!node.getClientRects().length)return;
+    const generation=++mapGeneration;
+    updateMapStatus('loading');
     try{
       await ensureLeaflet();
-      if(!node.isConnected || !node.getClientRects().length)return;
+      if(generation!==mapGeneration || !node.isConnected || !node.getClientRects().length)return;
       if(map){map.remove();map=null}
       map=window.L.map(node,{scrollWheelZoom:false,preferCanvas:true}).setView([38.26,15.32],10);
-      window.L.tileLayer(TILE,{maxZoom:17,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+      let tileErrors=0;
+      const tiles=window.L.tileLayer(TILE,{
+        maxZoom:17,attribution:'&copy; OpenStreetMap contributors'
+      }).addTo(map);
+      // A Leaflet instance can initialize while map tiles are unavailable.
+      updateMapStatus('initialized');
+      tiles.on?.('tileerror',()=>{
+        if(generation!==mapGeneration)return;
+        tileErrors++;
+        updateMapStatus('tiles_error');
+      });
+      tiles.on?.('load',()=>{
+        if(generation===mapGeneration && tileErrors===0)updateMapStatus('ready');
+      });
       window.L.circleMarker(CENTER,{radius:6,color:'#fff',weight:2,fillColor:'#166d87',fillOpacity:1})
         .addTo(map).bindPopup('Giammoro — riferimento meteorologico');
       window.L.rectangle(BOUNDS,{color:'#188aa4',weight:1,dashArray:'4 4',fill:false}).addTo(map);
@@ -166,9 +195,12 @@
         }).addTo(map).bindPopup(vesselPopup(v));
       });
       map.fitBounds(BOUNDS,{padding:[10,10]});
-      window.setTimeout(()=>map?.invalidateSize(),0);
+      window.setTimeout(()=>{if(generation===mapGeneration)map?.invalidateSize()},0);
     }catch(_){
-      if(node.isConnected)node.innerHTML='<div class="ais-message">Mappa non caricabile. Le posizioni AIS restano consultabili nella tabella.</div>';
+      if(generation!==mapGeneration)return;
+      if(map){try{map.remove()}catch(_){}map=null}
+      updateMapStatus('unavailable');
+      if(node.isConnected)node.innerHTML='<div class="ais-message">Mappa non caricabile. Le posizioni AIS restano consultabili nella tabella. Usa “Aggiorna AIS” per riprovare.</div>';
     }
   }
   function render(data){
@@ -176,6 +208,7 @@
     const root=byId('toolsAisResult');
     if(!root)return;
     ensureStyles();
+    mapGeneration++;
     if(map){map.remove();map=null}
     const ds=remoteSnapshot||{},vessels=filteredVessels(data),all=currentVessels(data);
     const retrieved=Date.parse(ds.retrieved_at||'');
@@ -234,6 +267,7 @@
     byId('toolsAisSearch')?.addEventListener('change',e=>{nameFilter=e.target.value;render(latest)});
     byId('toolsAisRefresh')?.addEventListener('click',()=>loadRemote(true));
     if(showMap)renderMap(vessels);
+    else updateMapStatus('idle');
     window.renderMaritimeObservatoryHealth?.();
   }
   window.getMaritimeAisStatus=()=>({

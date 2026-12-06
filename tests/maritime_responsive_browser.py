@@ -224,6 +224,14 @@ def browser_checks(server: ThreadingHTTPServer):
                 timeout=20000,
             )
             assert page.locator("#toolsAisResult").inner_text().count("DATI SIMULATI") >= 2
+            page.wait_for_function(
+                "() => ['initialized','ready'].includes(window.getMaritimeMapStatus?.().status)",
+                timeout=20000,
+            )
+            assert page.locator(
+                '#maritimeHealth [data-ais-map-status="initialized"]'
+            ).count()==1, "The stub Leaflet map must not assert that tiles are loaded"
+
             assert page.locator("#homeObservationStrip").is_hidden(), (
                 "The home-only observation strip must not leak into Maritime view"
             )
