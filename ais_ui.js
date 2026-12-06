@@ -281,10 +281,6 @@
     void loadRemote(false);
   };
   window.setInterval(()=>{
-    if(document.body.classList.contains('mode-maritime') ||
-      (document.body.classList.contains('mode-tools') &&
-       document.querySelector('.tools-tab.active')?.dataset.toolTab==='ais')){
-      void loadRemote(false);
-    }
+    if(document.body.classList.contains('mode-maritime'))void loadRemote(false);
   },60000);
 })();
