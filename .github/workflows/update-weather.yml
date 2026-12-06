@@ -17,6 +17,7 @@ on:
       - "ais_collector.py"
       - "ais_history_update.py"
       - "ais_history_persist.py"
+      - "ais_stability_monitor.py"
       - "ais_history_ui.js"
       - "ais_meteo_ui.js"
       - "maritime_observatory_ui.js"
@@ -135,7 +136,7 @@ jobs:
       # non deve bloccare il nowcast durante gli aggiornamenti programmati.
       - name: Verifica sintassi backend operativo
         if: steps.freshness.outputs.should_run == 'true'
-        run: python -m py_compile collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py
+        run: python -m py_compile collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
 
       - name: Conserva ciclo precedente
         if: steps.freshness.outputs.should_run == 'true'
@@ -427,6 +428,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python ais_history_persist.py --history ais_history.json
+
+      - name: Monitor AIS (freschezza, errori, lacune; non bloccante)
+        if: always() && steps.weather_data_ready.outcome == 'success'
+        run: python ais_stability_monitor.py --data data.json --history ais_history.json
 
 # Heartbeat auto-rilanciante: richiama workflow_dispatch ogni 15 minuti senza dipendere dal cron GitHub.
 # Scheduler GitHub di backup: ogni 15 minuti ai minuti :07, :22, :37 e :52.
