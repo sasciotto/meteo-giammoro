@@ -13,6 +13,8 @@ on:
       - "home_polish_ui.js"
       - "auto_refresh_ui.js"
       - "tools_ui.js"
+      - "ais_ui.js"
+      - "ais_collector.py"
       - "tools_dashboard_data.py"
       - "home_hourly_consensus.py"
       - "approaching_cells_ui.js"
@@ -128,7 +130,7 @@ jobs:
       # non deve bloccare il nowcast durante gli aggiornamenti programmati.
       - name: Verifica sintassi backend operativo
         if: steps.freshness.outputs.should_run == 'true'
-        run: python -m py_compile collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py
+        run: python -m py_compile collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py
 
       - name: Conserva ciclo precedente
         if: steps.freshness.outputs.should_run == 'true'
@@ -251,6 +253,10 @@ jobs:
         if: steps.freshness.outputs.should_run == 'true'
         run: |
           python tools_dashboard_data.py --data data.json --previous /tmp/data-previous.json --cache /tmp/open-meteo-model-cache.json
+
+      - name: Raccogli posizioni AIS (isolato, senza dati sintetici)
+        if: steps.freshness.outputs.should_run == 'true'
+        run: python ais_collector.py --data data.json
 
       - name: Normalizza qualità runtime, allerte e pioggia locale
         if: steps.freshness.outputs.should_run == 'true'

@@ -41,5 +41,19 @@ jobs:
           cache: pip
       - name: Dipendenze
         run: pip install -r requirements.txt
+      - name: Verifica sintassi AIS e strumenti JavaScript
+        run: node --check ais_ui.js && node --check tools_ui.js
       - name: Suite completa
         run: python -m pytest -q
+      - name: Diagnostica AIS di copertura (non bloccante)
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'AIS')
+        run: |
+          python - <<'PY'
+          import ais_collector
+          result = ais_collector.collect()
+          print("AIS status:", result["status"])
+          print("AIS recent volunteer counts:", result["recent_count"])
+          print("AIS coverage:", result["coverage"])
+          print("AIS diagnostic error class:", result.get("error_class", "none"))
+          print("AIS stored raw vessel positions:", 'vessels' in result)
+          PY
