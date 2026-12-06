@@ -7,9 +7,11 @@
   const periods = {'24h':24*3600000, '7d':7*86400000, '30d':30*86400000};
   const it = n => Number.isFinite(n) ? n.toLocaleString('it-IT',{maximumFractionDigits:1}) : '—';
   const dateFormat = (ms,kind) => new Intl.DateTimeFormat('it-IT', {
-    timeZone:'Europe/Rome',day:kind==='full'?'2-digit':undefined,
-    month:'2-digit',year:kind==='full'?'numeric':undefined,
-    hour:kind==='hour'?'2-digit':undefined,minute:kind==='hour'?'2-digit':undefined
+    timeZone:'Europe/Rome', day:kind==='hour'?undefined:'2-digit',
+    month:kind==='hour'?undefined:'2-digit',
+    year:kind==='full'?'numeric':undefined,
+    hour:kind==='hour'||kind==='full'?'2-digit':undefined,
+    minute:kind==='hour'||kind==='full'?'2-digit':undefined
   }).format(new Date(ms));
   const dayKey = ms => new Intl.DateTimeFormat('sv-SE',{
     timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'
@@ -177,7 +179,7 @@
     const node=byId('toolsAisHistoryResult');if(!node)return;
     ensureStyles();
     const now=Date.now(),cutoff=now-periods[period];
-    const records=cleanRecords(now),rows=records.filter(row=>row.at>=cutoff&&row.at<=now+5*60000);
+    const records=cleanRecords(now),rows=records.filter(row=>row.at>=cutoff&&row.at<=now);
     const totals=summary(rows);
     const last=records.length?records[records.length-1]:null;
     const fresh=last&&now-last.at<=35*60000;
