@@ -118,7 +118,17 @@ def metrics(page, label):
         map:rect(q('#toolsAisMap')),
         dock:rect(q('#maritimeAisDock')),
         theme:document.documentElement.getAttribute('data-theme')||'light',
-        view:document.body.className
+        view:document.body.className,
+        beyond: [...document.querySelectorAll('body *')].filter(el=>{
+          const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+          return r.width>0&&r.right>innerWidth+3&&s.display!=='none'&&s.visibility!=='hidden';
+        }).slice(0,40).map(el=>{
+          const r=el.getBoundingClientRect(),p=el.parentElement;
+          return {id:el.id,tag:el.tagName,cls:String(el.className).slice(0,80),
+            x:Math.round(r.x),right:Math.round(r.right),width:Math.round(r.width),
+            parent:p?.id||String(p?.className).slice(0,60),
+            overflowX:getComputedStyle(el).overflowX};
+        })
       };
     }""")
     print("BROWSER", label, json.dumps(result, ensure_ascii=False))
