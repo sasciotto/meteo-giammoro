@@ -180,3 +180,14 @@ def test_product_change_starts_new_track_even_with_matching_centroid():
     assert out["association"]["status"]=="new_track"
     assert out["track_id"]!=prev["track_id"]
     assert out["motion"]["status"]=="new_cell"
+
+
+
+def test_short_interval_impossible_jump_cannot_continue_identity():
+    prev=previous_track()
+    candidate={"lat":38.2,"lon":15.31,"pixels":20,"peak_value":20,
+        "relevance":20,"bearing":"W","distance_km":1}
+    selected,assoc=choose_candidate([candidate],prev,"2026-10-10T12:10+00:00")
+    assert selected==candidate
+    assert assoc["status"]=="new_track"
+    assert assoc["reason"]=="nessuna associazione fisicamente plausibile"
