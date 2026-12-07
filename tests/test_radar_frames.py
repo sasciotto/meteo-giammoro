@@ -56,11 +56,14 @@ def test_api_key_must_match_exact_requested_utc_time_and_trusted_host():
     key="SRI/07-12-2026-01-55.tif"
     good={"key":key,"url":"https://dpc-radar.s3.eu-south-1.amazonaws.com/SRI/"+key.rsplit("/",1)[1]+"?signature=irrelevant"}
     assert radar_frames.verify_api_response(good,stamp)==good["url"]
+    official_live={"key":key,"url":"https://s3-prod-dpc-radar.s3.eu-south-1.amazonaws.com/"+key+"?signature=test"}
+    assert radar_frames.verify_api_response(official_live,stamp)==official_live["url"]
     for malformed in [
         {"key":"SRI/07-12-2026-01-50.tif","url":good["url"]},
         {"key":key,"url":"https://evil.example.com/sri.tif"},
         {"key":"VMI/07-12-2026-01-55.tif","url":good["url"]},
         {"key":key,"url":"http://dpc-radar.s3.eu-south-1.amazonaws.com/SRI/test.tif"},
+        {"key":key,"url":"https://s3-prod-dpc-radar.s3.eu-south-1.amazonaws.com/SRI/wrong.tif"},
         {"url":good["url"]},
     ]:
         with pytest.raises(ValueError):

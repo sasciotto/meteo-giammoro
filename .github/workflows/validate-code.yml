@@ -77,6 +77,9 @@ jobs:
 
       - name: Monitor AIS - sintassi e report
         run: python -m py_compile ais_stability_monitor.py
+      - name: Radar-DPC SRI end-to-end live (solo nelle PR radar)
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'Radar-DPC')
+        run: python tests/radar_dpc_origin_probe.py
       - name: Suite completa
         run: python -m pytest -q
       - name: Diagnostica AIS di copertura (non bloccante)

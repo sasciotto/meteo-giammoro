@@ -17,7 +17,7 @@ import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, unquote
 
 import numpy as np
 from PIL import Image
@@ -72,7 +72,13 @@ def verify_api_response(payload: dict, requested_ms: int) -> str:
     if key != f"SRI/{expected}.tif":
         raise ValueError(f"Fotogramma DPC inatteso: {key}, richiesta {expected}")
     parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.hostname != "dpc-radar.s3.eu-south-1.amazonaws.com":
+    allowed_hosts = {
+        "dpc-radar.s3.eu-south-1.amazonaws.com",  # Host nelle specifiche pubbliche
+        "s3-prod-dpc-radar.s3.eu-south-1.amazonaws.com",  # Host osservato nel REST 2026-12-07
+    }
+    if (parsed.scheme != "https" or parsed.hostname not in allowed_hosts
+            or parsed.port not in {None, 443} or parsed.username or parsed.password
+            or unquote(parsed.path).lstrip("/") != key):
         raise ValueError("URL file radar fuori dall'archivio ufficiale previsto")
     return url
 
