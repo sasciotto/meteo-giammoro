@@ -122,7 +122,16 @@ def run():
                     result=page.evaluate("""() => ({
                       viewport:innerWidth, scroll:document.documentElement.scrollWidth,
                       panel:document.querySelector('#trajectoryNucleiSection').getBoundingClientRect().toJSON(),
-                      svg:document.querySelector('.trajectory-svg').getBoundingClientRect().toJSON()
+                      svg:document.querySelector('.trajectory-svg').getBoundingClientRect().toJSON(),
+                      offenders:[...document.querySelectorAll('body *')].filter(el=>{
+                        const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+                        return r.width>0&&r.right>innerWidth+3&&s.display!=='none'&&
+                          s.visibility!=='hidden';
+                      }).slice(0,20).map(el=>{
+                        const r=el.getBoundingClientRect();
+                        return {node:el.tagName,cls:String(el.className).slice(0,50),
+                          x:r.x,right:r.right,width:r.width,parent:el.parentElement?.id};
+                      })
                     })""")
                     print("TRAJECTORY",label,json.dumps(result,ensure_ascii=False))
                     assert result["scroll"] <= result["viewport"]+3
