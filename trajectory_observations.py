@@ -118,6 +118,7 @@ def build(current, existing, now=None, commits=None, loader=None):
     rows = sorted(records.values(), key=lambda x:x["timestamp"])[-MAX_RECORDS:]
     return {
         "schema_version": "1.0",
+        "backfill_completed": True,
         "status": "available" if rows else "empty",
         "generated_at": now.isoformat(timespec="seconds"),
         "source": "Meteo Giammoro: osservazioni radar da data.json e cronologia Git",
@@ -142,7 +143,7 @@ def main():
         existing = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
     except (OSError, ValueError):
         existing = {}
-    archive = build(current, existing, commits=[] if args.no_git_backfill else None)
+    archive = build(current, existing, commits=([] if args.no_git_backfill or existing.get("backfill_completed") else None))
     target.write_text(json.dumps(archive, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print("Real radar observations archived:", len(archive["observations"]), archive["status"])
 
