@@ -65,6 +65,8 @@ def run():
                     )
                     context.route("https://**/*",lambda route:route.abort())
                     page=context.new_page()
+                    page_errors=[]
+                    page.on("pageerror",lambda error:page_errors.append(str(error)))
                     page.goto(f"http://127.0.0.1:{server.server_port}/",
                               wait_until="domcontentloaded")
                     page.wait_for_selector("#trajectoryNucleiSection",state="attached")
@@ -81,7 +83,10 @@ def run():
                     assert box.locator(".trajectory-demo-banner").count()==0
 
                     box.locator("#trajectoryDemoToggle").click()
-                    assert box.locator(".trajectory-demo-banner").is_visible()
+                    assert box.locator(".trajectory-demo-banner").is_visible(), (
+                        "Demo state/render error: "+str(page_errors)+
+                        " / text="+box.inner_text()[:1000]
+                    )
                     assert "DATI INVENTATI" in box.inner_text()
                     assert box.locator(".trajectory-vector").count()==1
                     assert "verso NE" in page.locator("#trajectoryMovement").inner_text()
