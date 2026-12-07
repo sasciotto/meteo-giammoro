@@ -252,13 +252,14 @@
     if(node)return node;
     // Keep trajectory immediately after the four overview indicators in Analisi.
     // The radar viewer remains independent and retains its original position.
-    const expert=document.querySelector('.expert-only');
-    const overview=expert?.firstElementChild;
-    if(!overview)return null;
+    // Select the Analisi content root, not the .expert-only metadata in the header.
+    const expert=document.querySelector('main.wrap > .expert-only');
+    if(!expert)return null;
     node=document.createElement('section');
     node.id='trajectoryNucleiSection';
     node.className='section card trajectory-panel';
-    expert.insertBefore(node,overview.nextSibling);
+    // First panel of Analisi: immediately below the navigation menu (home view hidden).
+    expert.insertBefore(node,expert.firstElementChild);
     return node;
   }
   function render() {
