@@ -28,7 +28,7 @@ def test_georeferenced_sri_retains_actual_area_and_transparency():
             ds.write(raw,1)
         raster=mem.read()
     png,stats=radar_frames.render_png(raster)
-    assert png[:8]==b"\\x89PNG\\r\\n\\x1a\\n".decode('unicode_escape').encode('latin1')
+    assert png.startswith(bytes([137,80,78,71,13,10,26,10]))
     im=Image.open(io.BytesIO(png)).convert("RGBA")
     assert im.size==(radar_frames.WIDTH,radar_frames.HEIGHT)
     pix=np.asarray(im)
