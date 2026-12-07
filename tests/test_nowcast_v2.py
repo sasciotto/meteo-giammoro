@@ -1,4 +1,4 @@
-from nowcast_v2 import choose_candidate, build_tracking, regression_motion, _raster_values, significant_lightning_change, lightning_summary
+from nowcast_v2 import choose_candidate, build_tracking, regression_motion, extract_candidates, _raster_values, significant_lightning_change, lightning_summary
 import numpy as np
 from rasterio.io import MemoryFile
 from rasterio.transform import from_bounds
@@ -191,3 +191,36 @@ def test_short_interval_impossible_jump_cannot_continue_identity():
     assert selected==candidate
     assert assoc["status"]=="new_track"
     assert assoc["reason"]=="nessuna associazione fisicamente plausibile"
+
+
+
+def test_eolie_weak_echo_is_observed_but_not_invented_as_tracked_nucleus():
+    # Authentic raster geometry; synthetic test values are never published as weather.
+    arr=np.zeros((100,100),dtype="float32")
+    transform=from_bounds(14.1,37.4,16.6,39.3,100,100)
+    # Eolian sector around 38.55 N / 14.95 E, beyond former 45-km scan.
+    arr[39:43,33:37]=0.8
+    with MemoryFile() as mem:
+        with mem.open(driver="GTiff",height=100,width=100,count=1,
+                      dtype="float32",crs="EPSG:4326",transform=transform) as ds:
+            ds.write(arr,1)
+        result=extract_candidates(mem.read(),38.2018,15.31816,"SRI")
+    assert result["status"]=="no_cell"
+    assert result["scan_radius_km"]==105
+    assert result["weak_echoes"]
+    assert any(e["distance_km"]>45 and e["status"]=="unconfirmed_echo"
+               for e in result["weak_echoes"])
+    assert not result["candidates"]
+
+
+def test_eolie_strong_nucleus_is_included_in_extended_sri_scan():
+    arr=np.zeros((100,100),dtype="float32")
+    transform=from_bounds(14.1,37.4,16.6,39.3,100,100)
+    arr[39:43,33:37]=5.0
+    with MemoryFile() as mem:
+        with mem.open(driver="GTiff",height=100,width=100,count=1,
+                      dtype="float32",crs="EPSG:4326",transform=transform) as ds:
+            ds.write(arr,1)
+        result=extract_candidates(mem.read(),38.2018,15.31816,"SRI")
+    assert result["status"]=="detected"
+    assert any(45 < c["distance_km"] < 105 for c in result["candidates"])
