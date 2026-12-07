@@ -304,3 +304,19 @@ def test_trajectory_reliability_descriptive_only_after_three_tracks_and_ten_samp
     assert h["p90_error_km"] == 9.0
     assert h["mean_error_km"] == 5.5
     assert data["nowcast_tracking"]["trajectory_verification"]["metric_version"] == "centroid-position-v1"
+
+
+
+def test_far_eolian_nucleus_is_surveilled_not_misclassified_as_local_hazard():
+    data={"nowcast_tracking":{
+        "status":"detected","product":"SRI",
+        "cell":{"lat":38.55,"lon":14.95,"distance_km":52.0,
+                "peak_value":8.0,"pixels":16},
+        "candidates":[{"lat":38.55,"lon":14.95,"distance_km":52.0,
+                       "peak_value":8.0,"pixels":16}],
+    }}
+    nowcast_v4.attach_hazard_cells(data)
+    tr=data["nowcast_tracking"]
+    assert tr["tracked_cell"]["distance_km"]==52.0
+    assert tr["hazard_cell"]=={}
+    assert "oltre 45 km" in tr["hazard_note"]
