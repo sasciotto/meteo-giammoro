@@ -61,3 +61,17 @@ def test_original_home_theme_and_maritime_sections_remain_unchanged():
     assert "maritimeButton.id='maritimeBtn'" in page
     assert "radarBtn.id='radarBtn'" in page
     assert page.count('id="themeToggle"') == 1
+
+
+
+def test_real_replay_uses_geographic_basemap_not_abstract_schematic():
+    js=Path("trajectory_history_ui.js").read_text(encoding="utf-8")
+    assert "tile.openstreetmap.org" in js
+    assert "trajectoryHistoryMap" in js
+    assert "L.tileLayer(OSM" in js
+    assert "L.polyline(positions" in js
+    assert "group.rows.slice(0,index+1)" in js
+    assert "Punto di riferimento" in js
+    assert "Centro osservato a " in js
+    assert "function chart(group,index)" not in js
+    assert "Nessuna interpolazione" in js
