@@ -28,13 +28,19 @@ try {
 
 /* Expert tracking metrics stay inside mobile cards; no content is clipped. */
 @media(max-width:650px){
+  body.mode-expert .grid{min-width:0}
+  body.mode-expert .grid>*{min-width:0;max-width:100%}
   body.mode-expert .grid.two{grid-template-columns:minmax(0,1fr)}
+  body.mode-expert .grid.four,body.mode-expert .grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}
   body.mode-expert .grid.two>.card{min-width:0}
   body.mode-expert .tracking-grid,body.mode-expert .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   body.mode-expert .tracking-grid>.metric,body.mode-expert .metric-grid>.metric{min-width:0;overflow-wrap:anywhere}
   body.mode-expert .section-title{flex-wrap:wrap}
   body.mode-expert .section-title>*{min-width:0}
   body.mode-expert .tracking-note{overflow-wrap:anywhere}
+}
+@media(max-width:430px){
+  body.mode-expert .grid.four,body.mode-expert .grid.three{grid-template-columns:minmax(0,1fr)}
 }
 
 /* Light/dark switch. The original white appearance is the permanent default. */
