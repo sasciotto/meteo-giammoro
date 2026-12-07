@@ -197,3 +197,64 @@ def test_ambiguous_association_is_suspect_and_suppresses_eta():
     assert motion["closest_approach_km"] is None
     assert motion["closest_approach_minutes"] is None
     assert "non univoca" in data["nowcast_evidence"]["tracking_quality"]
+
+
+def _radar_track(timestamp, lon=15.10, track_id="SRI-track", association="matched", quality="good"):
+    return {
+        "status": "detected", "timestamp": timestamp, "age_minutes": 5,
+        "product": "SRI", "track_id": track_id,
+        "cell": {"lat": 38.2, "lon": lon},
+        "association": {"status": association},
+        "track_quality": {"status": quality},
+        "motion": {"status": "tracked", "speed_kmh": 24, "direction_deg": 90},
+    }
+
+
+def test_trajectory_verification_only_uses_same_track_with_matching_horizon():
+    first = {"nowcast_tracking": _radar_track("2026-12-07T10:00:00+00:00")}
+    nowcast_v4.update_trajectory_verification(first, {})
+    start = first["nowcast_tracking"]["trajectory_verification"]
+    assert {p["horizon_minutes"] for p in start["pending"]} == {15, 30}
+    assert start["horizons"]["15"]["samples"] == 0
+
+    second = {"nowcast_tracking": _radar_track("2026-12-07T10:15:00+00:00", lon=15.17)}
+    nowcast_v4.update_trajectory_verification(second, first)
+    current = second["nowcast_tracking"]["trajectory_verification"]
+    assert current["horizons"]["15"]["samples"] == 1
+    assert current["horizons"]["30"]["samples"] == 0
+    assert current["results"][0]["error_km"] >= 0
+    assert current["results"][0]["metric_version"] == "centroid-position-v1"
+
+    third = {"nowcast_tracking": _radar_track("2026-12-07T10:30:00+00:00", lon=15.24)}
+    nowcast_v4.update_trajectory_verification(third, second)
+    latest = third["nowcast_tracking"]["trajectory_verification"]
+    assert latest["horizons"]["30"]["samples"] == 1
+    assert latest["horizons"]["15"]["samples"] == 2
+
+
+def test_trajectory_verification_rejects_identity_change_and_ambiguity():
+    first = {"nowcast_tracking": _radar_track("2026-12-07T10:00:00+00:00")}
+    nowcast_v4.update_trajectory_verification(first, {})
+    changed = {"nowcast_tracking": _radar_track("2026-12-07T10:15:00+00:00", track_id="different")}
+    nowcast_v4.update_trajectory_verification(changed, first)
+    assert changed["nowcast_tracking"]["trajectory_verification"]["horizons"]["15"]["samples"] == 0
+
+    ambiguous = {"nowcast_tracking": _radar_track("2026-12-07T10:15:00+00:00",
+                                                    association="ambiguous", quality="suspect")}
+    nowcast_v4.update_trajectory_verification(ambiguous, first)
+    verification = ambiguous["nowcast_tracking"]["trajectory_verification"]
+    assert verification["horizons"]["15"]["samples"] == 0
+    assert verification["pending"] == []
+
+
+def test_trajectory_verification_skips_stale_observations_and_missing_radar():
+    first = {"nowcast_tracking": _radar_track("2026-12-07T10:00:00+00:00")}
+    nowcast_v4.update_trajectory_verification(first, {})
+    stale = {"nowcast_tracking": _radar_track("2026-12-07T10:15:00+00:00")}
+    stale["nowcast_tracking"]["age_minutes"] = 75
+    nowcast_v4.update_trajectory_verification(stale, first)
+    assert stale["nowcast_tracking"]["trajectory_verification"]["horizons"]["15"]["samples"] == 0
+    unavailable = {"nowcast_tracking": {"status": "no_data", "motion": {"status": "unavailable"}}}
+    nowcast_v4.update_trajectory_verification(unavailable, first)
+    assert unavailable["nowcast_tracking"]["trajectory_verification"]["horizons"]["15"]["samples"] == 0
+    assert len(unavailable["nowcast_tracking"]["trajectory_verification"]["pending"]) == 2
