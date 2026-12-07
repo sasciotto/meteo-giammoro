@@ -338,7 +338,7 @@
           : 'Campione insufficiente ('+count+'/10 confronti · '+tracks+'/3 nuclei)';
         return '<div><small>Coerenza traiettoria +'+h+' min</small><strong>'+
           esc(description)+'</strong><small>'+
-          esc(count>0&&err!==null?'Errore medio '+fmt(err,2)+' km · metrica descrittiva':'Nessuna valutazione di affidabilità')+
+          esc(ready&&err!==null?'Errore medio '+fmt(err,2)+' km · metrica descrittiva':'Nessuna valutazione di affidabilità')+
           '</small></div>';
       }).join('')+
       '<div><small>Metodo</small><strong>Solo medesimo track · ±5 min</strong>'+
