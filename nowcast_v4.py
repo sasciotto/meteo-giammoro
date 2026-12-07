@@ -313,9 +313,25 @@ def update_trajectory_verification(data: dict, previous: dict) -> None:
         errors = [finite(r.get("error_km")) for r in results
                   if r.get("horizon_minutes") == horizon and r.get("metric_version") == "centroid-position-v1"]
         errors = [e for e in errors if e is not None]
+        # Repeated observations of one storm are correlated: require multiple distinct tracks.
+        selected = [r for r in results if r.get("horizon_minutes") == horizon
+                    and r.get("metric_version") == "centroid-position-v1"
+                    and finite(r.get("error_km")) is not None]
+        track_count = len({str(r.get("track_id")) for r in selected if r.get("track_id")})
+        ordered = sorted(errors)
+        median = ((ordered[(len(ordered) - 1) // 2] + ordered[len(ordered) // 2]) / 2
+                  if ordered else None)
+        p90 = ordered[max(0, math.ceil(len(ordered) * 0.9) - 1)] if ordered else None
+        evaluable = len(errors) >= 10 and track_count >= 3
         summaries[str(horizon)] = {
             "samples": len(errors),
+            "distinct_tracks": track_count,
+            "minimum_samples": 10,
+            "minimum_tracks": 3,
+            "assessment": "descriptive" if evaluable else "insufficient_sample",
             "mean_error_km": round(sum(errors) / len(errors), 2) if errors else None,
+            "median_error_km": round(median, 2) if median is not None else None,
+            "p90_error_km": round(p90, 2) if p90 is not None else None,
         }
     tr["trajectory_verification"] = {
         "metric_version": "centroid-position-v1",
