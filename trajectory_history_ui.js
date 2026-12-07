@@ -15,16 +15,23 @@
   function groups(){
     if(!archive||!Array.isArray(archive.observations))return [];
     const rows=archive.observations.filter(valid).sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp));
-    const groups=[];
+    const groups=[],lastByIdentity=new Map();
     for(const row of rows){
-      const last=groups[groups.length-1];
-      const same=last&&row.track_id&&row.track_id===last.track_id&&
-        row.product===last.product&&
-        (Date.parse(row.timestamp)-Date.parse(last.rows[last.rows.length-1].timestamp))<=45*60000;
+      const key=row.product+'|'+(row.track_id||'');
+      const last=row.track_id?lastByIdentity.get(key):null;
+      const gap=last?Date.parse(row.timestamp)-
+        Date.parse(last.rows[last.rows.length-1].timestamp):Infinity;
+      const same=last&&gap>0&&gap<=45*60000;
       if(same)last.rows.push(row);
-      else groups.push({track_id:row.track_id||'',product:row.product,rows:[row]});
+      else{
+        const group={track_id:row.track_id||'',product:row.product,rows:[row]};
+        groups.push(group);
+        if(row.track_id)lastByIdentity.set(key,group);
+      }
     }
-    return groups.filter(g=>g.rows.length>0).reverse().slice(0,100);
+    return groups.filter(g=>g.rows.length>0)
+      .sort((a,b)=>Date.parse(b.rows[b.rows.length-1].timestamp)-
+        Date.parse(a.rows[a.rows.length-1].timestamp)).slice(0,100);
   }
   function chart(group,index){
     const rows=group.rows.slice(0,index+1);
