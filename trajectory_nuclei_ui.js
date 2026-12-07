@@ -325,6 +325,16 @@
       '<div><small>Direzione di spostamento</small><strong>'+
       esc(m.validated?'Verso '+bearingName(m.motion.direction_deg)+' · '+fmt(m.motion.speed_kmh,1)+' km/h':'Non verificata')+'</strong></div>'+
       '<div><small>Tendenza rispetto a Giammoro</small><strong>'+esc(radialLabel(m))+'</strong></div></div>'+
+      '<div class="trajectory-reading" aria-label="Verifica retrospettiva della traiettoria">'+
+      [15,30].map(h=>{
+        const row=m.tr.trajectory_verification?.horizons?.[String(h)]||{};
+        const count=number(row.samples)||0;
+        const err=number(row.mean_error_km);
+        return '<div><small>Verifica posizione +'+h+' min</small><strong>'+
+          esc(count>0&&err!==null?fmt(err,2)+' km · '+count+' confronti':'In raccolta · 0 confronti')+
+          '</strong></div>';
+      }).join('')+
+      '<div><small>Metodo</small><strong>Solo medesimo track · ±5 min</strong></div></div>'+
       '<div class="trajectory-layout"><div class="trajectory-map">'+
       '<div class="trajectory-geographic-head"><strong>Mappa geografica · Giammoro e Golfo di Milazzo</strong>'+
       '<span>Base OpenStreetMap · SRI Radar-DPC (quando disponibile)</span></div>'+
