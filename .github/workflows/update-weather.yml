@@ -34,6 +34,8 @@ on:
       - "station_rain_history.py"
       - "radar_ui.js"
       - "trajectory_nuclei_ui.js"
+      - "trajectory_map_ui.js"
+      - "radar_frames.py"
       - "site_prepare.py"
       - "solar_monitoring.py"
       - "solar_history.py"
@@ -137,7 +139,7 @@ jobs:
       # non deve bloccare il nowcast durante gli aggiornamenti programmati.
       - name: Verifica sintassi backend operativo
         if: steps.freshness.outputs.should_run == 'true'
-        run: python -m py_compile collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
+        run: python -m py_compile radar_frames.py collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
 
       - name: Conserva ciclo precedente
         if: steps.freshness.outputs.should_run == 'true'
@@ -325,6 +327,7 @@ jobs:
           mkdir _site
           cp forecast_dashboard.js data.json history.json solar_history.json verification.json events.json station_rain_history.json ais_history.json .nojekyll _site/
           python site_prepare.py --source index.html --dest _site/index.html
+          python radar_frames.py --output _site/radar_frames
 
       - name: Configura GitHub Pages
         if: steps.freshness.outputs.should_run == 'true'
