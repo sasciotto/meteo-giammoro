@@ -38,27 +38,40 @@
     y: 220 - (p.lat-CENTER.lat)*111.32*3.65
   });
   const pointDistance = (a,b) => Math.hypot(project(a).x-project(b).x,project(a).y-project(b).y)/3.65;
-  const state = {data:null,demo:false,selected:0,frame:-1};
+  const state = {data:null,demo:false,scenario:'approach',selected:0,frame:-1};
   const demoTime = ago => new Date(Date.now()-ago*60000).toISOString();
+  const SCENARIOS = {
+    approach:{label:'In avvicinamento',positions:[[38.076,15.107],[38.121,15.170],[38.166,15.233]],
+      direction:45,speed:33,approaching:true,rate:24,eta:12,closest:1.9,quality:'good'},
+    away:{label:'In allontanamento',positions:[[38.166,15.233],[38.121,15.170],[38.076,15.107]],
+      direction:225,speed:33,approaching:false,rate:-24,quality:'good'},
+    lateral:{label:'Transito laterale',positions:[[38.320,15.170],[38.320,15.220],[38.320,15.270]],
+      direction:90,speed:18,approaching:false,rate:0,quality:'good'},
+    uncertain:{label:'Tracking incerto',positions:[[38.076,15.107],[38.121,15.170],[38.166,15.233]],
+      direction:45,speed:33,approaching:true,rate:24,quality:'suspect'}
+  };
   function demoData() {
+    const scenario=SCENARIOS[state.scenario]||SCENARIOS.approach;
     const trackId='ESEMPIO-NON-REALE';
-    const history=[
-      {track_id:trackId,timestamp:demoTime(30),lat:38.076,lon:15.107,peak_value:3.2,pixels:23},
-      {track_id:trackId,timestamp:demoTime(15),lat:38.121,lon:15.170,peak_value:5.7,pixels:32},
-      {track_id:trackId,timestamp:demoTime(0),lat:38.166,lon:15.233,peak_value:8.1,pixels:42},
-    ];
-    const cell={...history[2],distance_km:8.4,bearing:'OSO',bearing_deg:245,mean_value:6.1};
+    const history=scenario.positions.map(([lat,lon],i)=>({
+      track_id:trackId,timestamp:demoTime(30-i*15),lat,lon,
+      peak_value:[3.2,5.7,8.1][i],pixels:[23,32,42][i]
+    }));
+    const last=history[2];
+    const cell={...last,peak_value:last.peak_value,mean_value:6.1};
     return {
       meta:{last_check_iso:demoTime(0)},
       nowcast_tracking:{
-        status:'detected',product:'SRI',unit:'mm/h',timestamp:history[2].timestamp,
+        status:'detected',product:'SRI',unit:'mm/h',timestamp:last.timestamp,
         track_id:trackId,tracked_cell:cell,cell,
-        candidates:[cell,{lat:38.325,lon:15.405,peak_value:2.4,pixels:12,distance_km:15.7,bearing:'NE'}],
-        track_history:history,association:{status:'matched'},
-        track_quality:{status:'good'},
-        motion:{status:'tracked',direction_deg:45,direction:'NE',speed_kmh:33,
-          approaching:true,closest_approach_km:1.9,closest_approach_minutes:18,
-          eta_minutes:12,frames:3}
+        candidates:[cell,{lat:38.325,lon:15.405,peak_value:2.4,pixels:12}],
+        track_history:history,association:{status:scenario.quality==='good'?'matched':'suspect'},
+        track_quality:{status:scenario.quality},
+        motion:{status:scenario.quality==='good'?'tracked':'suspect_association',
+          direction_deg:scenario.direction,speed_kmh:scenario.speed,
+          approach_rate_kmh:scenario.rate,approaching:scenario.approaching,
+          closest_approach_km:scenario.closest??null,
+          eta_minutes:scenario.eta??null,frames:3}
       }
     };
   }
@@ -239,6 +252,7 @@
       '.trajectory-timeline{display:flex;gap:9px;align-items:center;margin-top:8px;flex-wrap:wrap}',
       '.trajectory-timeline input{flex:1;min-width:100px;accent-color:var(--accent)}',
       '.trajectory-demo-banner{border:2px solid #b56d31;border-radius:12px;padding:12px;margin:10px 0;background:var(--surface2);font-weight:770;font-size:13px}',
+      '.trajectory-scenarios{margin:0 0 12px}',
       '.trajectory-fallback{margin:16px;color:var(--muted);font-size:13px;text-align:center}',
       '.trajectory-foot{margin-top:10px;color:var(--muted);font-size:11px;line-height:1.5}',
       '@media(max-width:850px){.trajectory-layout{grid-template-columns:minmax(0,1fr)}}',
@@ -250,8 +264,6 @@
     css();
     let node=byId('trajectoryNucleiSection');
     if(node)return node;
-    // Keep trajectory immediately after the four overview indicators in Analisi.
-    // The radar viewer remains independent and retains its original position.
     // Select the Analisi content root, not the .expert-only metadata in the header.
     const expert=document.querySelector('main.wrap > .expert-only');
     if(!expert)return null;
@@ -279,12 +291,17 @@
     const history=m.history;
     const rangeMax=Math.max(0,history.length-1);
     const disabled=history.length<2?' disabled':'';
-    const sim=state.demo?'<div class="trajectory-demo-banner">SIMULAZIONE DIDATTICA · DATI INVENTATI PER PROVARE LA MAPPA. NON È UN EVENTO METEOROLOGICO REALE.</div>':'';
+    const sim=state.demo?'<div class="trajectory-demo-banner">SIMULAZIONE DIDATTICA · DATI INVENTATI, NON SONO OSSERVAZIONI REALI. Nessun dato di prova è inviato al motore di allerta.</div>'+
+      '<div class="trajectory-choices trajectory-scenarios" role="group" aria-label="Scenario didattico">'+
+      Object.entries(SCENARIOS).map(([key,config])=>'<button type="button" class="trajectory-control'+
+      (state.scenario===key?' active':'')+'" data-trajectory-scenario="'+key+
+      '" aria-pressed="'+(state.scenario===key)+'">'+esc(config.label)+'</button>').join('')+
+      '</div>':'';
     const headline=available?movementLabel(m):
       m.tr.status==='no_cell'?'Nessun nucleo definito nel prodotto analizzato':
       'Posizione dei nuclei non verificabile in questo ciclo';
     target.innerHTML=
-      '<header class="trajectory-head"><div><h2>Traiettoria nuclei · prova interattiva</h2>'+
+      '<header class="trajectory-head"><div><h2>Traiettoria nuclei</h2>'+
       '<p>Mappa con fotogrammi SRI Radar-DPC realmente acquisiti (quando disponibili) '+
       'e schema separato dei centri del tracking; le proiezioni non sono previsioni autonome.</p></div>'+
       '<div class="trajectory-choices"><button type="button" id="trajectoryDemoToggle" class="trajectory-control">'+
@@ -343,6 +360,12 @@
       'Non utilizzare per emergenze o decisioni di sicurezza.</p>';
     byId('trajectoryDemoToggle')?.addEventListener('click',()=>{
       state.demo=!state.demo;state.selected=0;state.frame=-1;render();
+    });
+    target.querySelectorAll('[data-trajectory-scenario]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        state.scenario=button.dataset.trajectoryScenario;
+        state.selected=0;state.frame=-1;render();
+      });
     });
     target.querySelectorAll('[data-trajectory-select]').forEach(button=>{
       button.addEventListener('click',()=>{state.selected=Number(button.dataset.trajectorySelect);state.frame=-1;render();});
