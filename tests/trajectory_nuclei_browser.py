@@ -119,6 +119,33 @@ def run():
                     assert box.locator(".trajectory-vector").count()==0
                     assert "non verificabile" in box.inner_text().lower()
                     assert page.locator("#radarViewerSection").count()==1
+                    # A second, real-mode synthetic fixture tests a *verified*
+                    # movement away from Giammoro with no false impact ETA.
+                    page.evaluate("""() => {
+                      const now=new Date();
+                      const ts=offset=>new Date(now.getTime()-offset*60000).toISOString();
+                      const id='TEST-ALLONTANAMENTO';
+                      const history=[
+                        {track_id:id,timestamp:ts(30),lat:38.106,lon:15.413,peak_value:2.7},
+                        {track_id:id,timestamp:ts(15),lat:38.099,lon:15.470,peak_value:2.5},
+                        {track_id:id,timestamp:ts(0),lat:38.087,lon:15.507,peak_value:3.1}
+                      ];
+                      const current={...history[2],distance_km:20.9,bearing:'SE'};
+                      window.renderTrajectoryNuclei({
+                        meta:{last_check_iso:ts(0)},
+                        nowcast_tracking:{status:'detected',product:'SRI',unit:'mm/h',
+                          timestamp:ts(0),track_id:id,tracked_cell:current,candidates:[current],
+                          track_history:history,association:{status:'matched'},
+                          track_quality:{status:'good'},
+                          motion:{status:'tracked',direction_deg:105,speed_kmh:17,
+                            approach_rate_kmh:-16,approaching:false,eta_minutes:null}
+                        }
+                      });
+                    }""")
+                    assert "In allontanamento" in page.locator("#trajectoryMovement").inner_text()
+                    assert "Tendenza verso Giammoro" in box.inner_text()
+                    assert "Non stimabile" in box.inner_text()
+                    assert box.locator(".trajectory-vector").count()==1
                     result=page.evaluate("""() => ({
                       viewport:innerWidth, scroll:document.documentElement.scrollWidth,
                       panel:document.querySelector('#trajectoryNucleiSection').getBoundingClientRect().toJSON(),

@@ -9,6 +9,7 @@ Rispondere, senza confondere misure e previsioni, a:
 - **Dove si trova?** Coordinate del centro del nucleo radar, con punto di riferimento Giammoro e cerchi concentrici di distanza.
 - **Da quale direzione arriva?** Posizione osservata rispetto a Giammoro, in settori cardinali.
 - **Dove si sta muovendo?** Freccia indicativa del movimento solo se il backend ha associato almeno due centri con intervallo coerente, qualità buona e movimento validato.
+- **Si avvicina o si allontana da Giammoro?** Tendenza radiale esplicita basata sul segno della velocità di avvicinamento, senza confonderla con la direzione geografica (es. "verso ESE" non equivale a "verso Giammoro").
 - **Ci interesserà?** Eventuale *ETA di ingresso entro 5 km dal centro* calcolata dal backend, mai promessa di precipitazione reale sulla località; altre traiettorie possono sfiorare o non avvicinarsi.
 - **Si rafforza?** Solo variazione *indicativa del picco radar*, non prova di intensificazione dinamica del temporale.
 

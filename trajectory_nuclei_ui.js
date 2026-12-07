@@ -98,6 +98,14 @@
     return {data,tr,cells,p,history,selectedFrame,onLast,motion,validated,sourceFresh,historyValid,
       point:(!onLast && p?.isTracked && history[selectedFrame])?history[selectedFrame]:p};
   }
+  function radialLabel(m) {
+    if(!m.validated) return 'Non verificabile';
+    if(m.motion.approaching===true) return 'In avvicinamento';
+    const rate=number(m.motion.approach_rate_kmh);
+    if(rate!==null && rate<=-3) return 'In allontanamento';
+    if(rate!==null && rate>=3) return 'Si avvicina, ma rotta non diretta';
+    return 'Transito laterale o non diretto';
+  }
   function movementLabel(m) {
     if (!m.p) return 'Nessun nucleo localizzabile';
     if (!m.sourceFresh) return 'Osservazione non recente: traiettoria disattivata';
@@ -107,7 +115,7 @@
         m.motion.status==='suspect_association') return 'Associazione incerta: traiettoria non valida';
     if (!m.validated) return 'Movimento non verificabile: servono fotogrammi coerenti';
     return 'Movimento stimato verso '+bearingName(m.motion.direction_deg)+
-      ' · '+fmt(m.motion.speed_kmh,1)+' km/h';
+      ' · '+fmt(m.motion.speed_kmh,1)+' km/h · '+radialLabel(m);
   }
   function trend(m) {
     if (!m.p?.isTracked || !m.historyValid || m.tr.track_quality?.status!=='good')
@@ -273,6 +281,8 @@
       '<div><small>Provenienza</small><b>'+esc(bearing===null?'—':bearingName(bearing)+' di Giammoro')+'</b></div>'+
       '<div><small>Distanza dal centro</small><b>'+esc(fmt(dist,1))+' km</b></div>'+
       '<div><small>Movimento</small><b>'+esc(m.validated?bearingName(m.motion.direction_deg):'Non verificato')+'</b></div>'+
+      '<div><small>Tendenza verso Giammoro</small><b>'+esc(radialLabel(m))+'</b></div>'+
+      '<div><small>Picco radar</small><b>'+esc(fmt(observed?.peak_value,1))+' '+esc(m.tr.unit||'')+'</b></div>'+
       '<div><small>Ingresso entro 5 km</small><b>'+esc(eta)+'</b></div>'+
       '</div><p class="trajectory-caption">'+esc(trend(m))+'</p>'+
       '<p class="trajectory-caption">Osservazione radar '+esc(latestTime)+' · '+esc(m.tr.product||'prodotto non disponibile')+

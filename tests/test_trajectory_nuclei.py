@@ -25,6 +25,9 @@ def test_motion_not_assumed_from_one_frame_or_unreliable_tracking():
     assert "recent(tr.timestamp)" in js
     assert "validated?" in js
     assert "m.motion.approaching===true" in js
+    assert "Tendenza verso Giammoro" in js
+    assert "In allontanamento" in js
+    assert "Si avvicina, ma rotta non diretta" in js
     assert "m.motion.eta_minutes<=180" in js
 
 
