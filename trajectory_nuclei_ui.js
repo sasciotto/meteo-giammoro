@@ -330,11 +330,19 @@
         const row=m.tr.trajectory_verification?.horizons?.[String(h)]||{};
         const count=number(row.samples)||0;
         const err=number(row.mean_error_km);
-        return '<div><small>Verifica posizione +'+h+' min</small><strong>'+
-          esc(count>0&&err!==null?fmt(err,2)+' km · '+count+' confronti':'In raccolta · 0 confronti')+
-          '</strong></div>';
+        const tracks=number(row.distinct_tracks)||0;
+        const median=number(row.median_error_km), p90=number(row.p90_error_km);
+        const ready=row.assessment==='descriptive'&&count>=10&&tracks>=3;
+        const description=ready&&median!==null&&p90!==null
+          ? 'Mediana '+fmt(median,2)+' km · P90 '+fmt(p90,2)+' km'
+          : 'Campione insufficiente ('+count+'/10 confronti · '+tracks+'/3 nuclei)';
+        return '<div><small>Coerenza traiettoria +'+h+' min</small><strong>'+
+          esc(description)+'</strong><small>'+
+          esc(count>0&&err!==null?'Errore medio '+fmt(err,2)+' km · metrica descrittiva':'Nessuna valutazione di affidabilità')+
+          '</small></div>';
       }).join('')+
-      '<div><small>Metodo</small><strong>Solo medesimo track · ±5 min</strong></div></div>'+
+      '<div><small>Metodo</small><strong>Solo medesimo track · ±5 min</strong>'+
+      '<small>Campione minimo 10 confronti su 3 nuclei distinti. Non è una probabilità di pioggia.</small></div></div>'+
       '<div class="trajectory-layout"><div class="trajectory-map">'+
       '<div class="trajectory-geographic-head"><strong>Mappa geografica · Giammoro e Golfo di Milazzo</strong>'+
       '<span>Base OpenStreetMap · SRI Radar-DPC (quando disponibile)</span></div>'+
