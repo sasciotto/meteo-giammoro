@@ -60,6 +60,9 @@ jobs:
           python -m pip install 'playwright>=1.55,<2'
           python -m playwright install chromium
 
+      - name: Verifica Traiettoria nuclei con Chromium
+        run: python tests/trajectory_nuclei_browser.py
+
       - name: Verifica responsive con browser reale
         run: python tests/maritime_responsive_browser.py
 
@@ -74,9 +77,6 @@ jobs:
 
       - name: Monitor AIS - sintassi e report
         run: python -m py_compile ais_stability_monitor.py
-      - name: Verifica Traiettoria nuclei con Chromium
-        run: python tests/trajectory_nuclei_browser.py
-
       - name: Suite completa
         run: python -m pytest -q
       - name: Diagnostica AIS di copertura (non bloccante)
