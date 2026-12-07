@@ -263,7 +263,16 @@ def browser_checks(server: ThreadingHTTPServer):
             assert page.locator("#maritimeAisDock #toolsAisResult").count()==1
             assert page.locator("#toolsAisHistoryResult").count()==1
             page.locator("#homeBtn").click()
-            assert page.locator("#homeObservationStrip").is_visible()
+            homeinfo=page.evaluate("""() => {
+              const x=document.getElementById('homeObservationStrip');
+              const css=getComputedStyle(x);
+              return {mode:document.body.className,display:css.display,
+                visibility:css.visibility,html:x.innerHTML.slice(0,200),
+                ancestor:x.parentElement?.className,rect:x.getBoundingClientRect().toJSON()};
+            }""")
+            assert page.locator("#homeObservationStrip").is_visible(), (
+                "Home observation strip hidden after Maritime navigation: "+str(homeinfo)
+            )
             context.close()
         browser.close()
 

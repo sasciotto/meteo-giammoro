@@ -42,7 +42,7 @@ jobs:
       - name: Dipendenze
         run: pip install -r requirements.txt
       - name: Verifica sintassi AIS e strumenti JavaScript
-        run: node --check ais_ui.js && node --check ais_history_ui.js && node --check ais_meteo_ui.js && node --check maritime_observatory_ui.js && node --check tools_ui.js
+        run: node --check trajectory_nuclei_ui.js && node --check ais_ui.js && node --check ais_history_ui.js && node --check ais_meteo_ui.js && node --check maritime_observatory_ui.js && node --check tools_ui.js
       - name: Regressione funzionale AIS nel browser simulato
         run: node tests/ais_ui_browser.test.js
       - name: Regressione storico AIS lato browser
@@ -59,6 +59,9 @@ jobs:
         run: |
           python -m pip install 'playwright>=1.55,<2'
           python -m playwright install chromium
+
+      - name: Verifica Traiettoria nuclei con Chromium
+        run: python tests/trajectory_nuclei_browser.py
 
       - name: Verifica responsive con browser reale
         run: python tests/maritime_responsive_browser.py

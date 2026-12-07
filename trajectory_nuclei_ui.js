@@ -1,0 +1,335 @@
+(() => {
+  'use strict';
+  // Schematic geographic model: NO radar imagery, NO extrapolation from one frame.
+  const previousRender = window.renderForecastDashboard;
+  const byId = id => document.getElementById(id);
+  const CENTER = {lat: 38.2018, lon: 15.31816};
+  const RADAR_URL = 'https://radar.protezionecivile.it/#/pages/dashboard?zoom=6';
+  const COMPASS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const number = value => {
+    if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  };
+  const safePoint = p => p && number(p.lat) !== null && number(p.lon) !== null &&
+    p.lat >= 35 && p.lat <= 41 && p.lon >= 12 && p.lon <= 19;
+  const stamp = value => {
+    const n = Date.parse(value || '');
+    return Number.isFinite(n) ? n : null;
+  };
+  const recent = (value, limit = 35) => {
+    const t = stamp(value);
+    return t !== null && Date.now() - t >= -5*60000 && Date.now() - t <= limit*60000;
+  };
+  const fmt = (n, decimals = 0) => number(n) === null ? '—' :
+    number(n).toLocaleString('it-IT', {maximumFractionDigits:decimals});
+  const time = value => {
+    const t = stamp(value);
+    return t === null ? 'orario non verificato' : new Intl.DateTimeFormat('it-IT',{
+      timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit'
+    }).format(new Date(t));
+  };
+  const bearingName = deg => number(deg) === null ? '—' :
+    COMPASS[Math.round(((number(deg)%360)+360)%360/22.5)%16];
+  const project = p => ({
+    x: 320 + (p.lon-CENTER.lon)*111.32*Math.cos((p.lat+CENTER.lat)*Math.PI/360)*3.65,
+    y: 220 - (p.lat-CENTER.lat)*111.32*3.65
+  });
+  const pointDistance = (a,b) => Math.hypot(project(a).x-project(b).x,project(a).y-project(b).y)/3.65;
+  const state = {data:null,demo:false,selected:0,frame:-1};
+  const demoTime = ago => new Date(Date.now()-ago*60000).toISOString();
+  function demoData() {
+    const trackId='ESEMPIO-NON-REALE';
+    const history=[
+      {track_id:trackId,timestamp:demoTime(30),lat:38.076,lon:15.107,peak_value:3.2,pixels:23},
+      {track_id:trackId,timestamp:demoTime(15),lat:38.121,lon:15.170,peak_value:5.7,pixels:32},
+      {track_id:trackId,timestamp:demoTime(0),lat:38.166,lon:15.233,peak_value:8.1,pixels:42},
+    ];
+    const cell={...history[2],distance_km:8.4,bearing:'OSO',bearing_deg:245,mean_value:6.1};
+    return {
+      meta:{last_check_iso:demoTime(0)},
+      nowcast_tracking:{
+        status:'detected',product:'SRI',unit:'mm/h',timestamp:history[2].timestamp,
+        track_id:trackId,tracked_cell:cell,cell,
+        candidates:[cell,{lat:38.325,lon:15.405,peak_value:2.4,pixels:12,distance_km:15.7,bearing:'NE'}],
+        track_history:history,association:{status:'matched'},
+        track_quality:{status:'good'},
+        motion:{status:'tracked',direction_deg:45,direction:'NE',speed_kmh:33,
+          approaching:true,closest_approach_km:1.9,closest_approach_minutes:18,
+          eta_minutes:12,frames:3}
+      }
+    };
+  }
+  function model() {
+    const data = state.demo ? demoData() : (state.data||{});
+    const tr = data.nowcast_tracking||{};
+    const primary = tr.tracked_cell||tr.cell;
+    const cells = [];
+    if (tr.status==='detected'&&safePoint(primary)) cells.push({...primary,isTracked:true});
+    for (const candidate of (Array.isArray(tr.candidates)?tr.candidates:[])) {
+      if (!safePoint(candidate) || cells.some(c => pointDistance(c,candidate)<0.6)) continue;
+      cells.push({...candidate,isTracked:false});
+      if (cells.length>=6) break;
+    }
+    const p = cells[state.selected] || cells[0] || null;
+    const sourceFresh = recent(data.meta?.last_check_iso) && recent(tr.timestamp);
+    const history = (Array.isArray(tr.track_history)?tr.track_history:[])
+      .filter(row => safePoint(row) && stamp(row.timestamp) !== null &&
+        stamp(row.timestamp) <= stamp(tr.timestamp)+5*60000 &&
+        stamp(row.timestamp) >= stamp(tr.timestamp)-90*60000 &&
+        (tr.track_id ? row.track_id === tr.track_id : true))
+      .sort((a,b) => stamp(a.timestamp)-stamp(b.timestamp))
+      .slice(-10);
+    const selectedFrame = state.frame>=0 && state.frame<history.length ? state.frame : history.length-1;
+    const onLast = selectedFrame===history.length-1;
+    const motion=tr.motion||{};
+    const quality=tr.track_quality?.status;
+    const coherentInterval=history.length>=2 &&
+      stamp(history[history.length-1].timestamp)-stamp(history[history.length-2].timestamp)>=2*60000 &&
+      stamp(history[history.length-1].timestamp)-stamp(history[history.length-2].timestamp)<=45*60000;
+    const validated = !!(state.demo || sourceFresh) && !!p?.isTracked && onLast &&
+      tr.status==='detected' && tr.association?.status==='matched' &&
+      quality==='good' && motion.status==='tracked' &&
+      history.length>=2 && coherentInterval && number(motion.speed_kmh)!==null &&
+      number(motion.direction_deg)!==null && motion.speed_kmh>0 && motion.speed_kmh<=90;
+    const historyValid=history.length>=2 && coherentInterval && sourceFresh;
+    return {data,tr,cells,p,history,selectedFrame,onLast,motion,validated,sourceFresh,historyValid,
+      point:(!onLast && p?.isTracked && history[selectedFrame])?history[selectedFrame]:p};
+  }
+  function movementLabel(m) {
+    if (!m.p) return 'Nessun nucleo localizzabile';
+    if (!m.sourceFresh) return 'Osservazione non recente: traiettoria disattivata';
+    if (!m.p.isTracked) return 'Nucleo secondario: direzione non stimabile';
+    if (!m.onLast) return 'Osservazione passata: nessuna proiezione';
+    if (m.tr.track_quality?.status==='suspect' ||
+        m.motion.status==='suspect_association') return 'Associazione incerta: traiettoria non valida';
+    if (!m.validated) return 'Movimento non verificabile: servono fotogrammi coerenti';
+    return 'Movimento stimato verso '+bearingName(m.motion.direction_deg)+
+      ' · '+fmt(m.motion.speed_kmh,1)+' km/h';
+  }
+  function trend(m) {
+    if (!m.p?.isTracked || !m.historyValid || m.tr.track_quality?.status!=='good')
+      return 'Tendenza d’intensità non determinabile';
+    const points = m.history.slice(-3);
+    const first = number(points[0]?.peak_value), last = number(points[points.length-1]?.peak_value);
+    if (first===null || last===null || points.length<2) return 'Tendenza d’intensità non determinabile';
+    const threshold=m.tr.product==='VMI'?3:Math.max(0.8,Math.abs(first)*0.25);
+    return last-first>threshold ? 'Segnale radar in aumento (indicativo)' :
+      first-last>threshold ? 'Segnale radar in diminuzione (indicativo)' :
+      'Segnale radar sostanzialmente stabile (indicativo)';
+  }
+  function projected(p,m,minutes) {
+    const km=number(m.motion.speed_kmh)*(minutes/60),r=m.motion.direction_deg*Math.PI/180;
+    return {lat:p.lat+km*Math.cos(r)/111.32,
+      lon:p.lon+km*Math.sin(r)/(111.32*Math.cos(p.lat*Math.PI/180))};
+  }
+  function svg(m) {
+    const base=project(CENTER),circles=[10,20,30,40,50].map(km=>
+      '<circle class="trajectory-distance" cx="'+base.x+'" cy="'+base.y+'" r="'+km*3.65+'"/>'+
+      '<text class="trajectory-ring-label" x="'+(base.x+km*3.65+3)+'" y="'+(base.y-4)+'">'+km+' km</text>').join('');
+    let path='';
+    if(m.p?.isTracked && m.history.length>1) {
+      path='<polyline class="trajectory-history-line" points="'+
+        m.history.map(p=>{const c=project(p);return c.x+','+c.y}).join(' ')+'"/>';
+      path+=m.history.map((p,i)=>{
+        const c=project(p);
+        return '<circle class="trajectory-history-point'+(i===m.selectedFrame?' trajectory-history-current':'')+
+          '" cx="'+c.x+'" cy="'+c.y+'" r="'+(i===m.selectedFrame?6:3.5)+'"/>';
+      }).join('');
+    }
+    let prediction='';
+    if(m.validated && m.point) {
+      const start=project(m.point),end=project(projected(m.point,m,30));
+      prediction='<line class="trajectory-vector" x1="'+start.x+'" y1="'+start.y+
+        '" x2="'+end.x+'" y2="'+end.y+'" marker-end="url(#trajectoryArrow)"/>'+
+        '<text class="trajectory-projection-label" x="'+(end.x+8)+'" y="'+(end.y-7)+'">+30 min · ipotesi</text>';
+    }
+    const dots=m.cells.map((c,i)=>{
+      const p=project(c),active=i===state.selected;
+      return '<g data-trajectory-cell="'+i+'" role="button" tabindex="0" aria-label="Seleziona nucleo '+(i+1)+'">'+
+        '<circle class="trajectory-cell-halo'+(active?' selected':'')+'" cx="'+p.x+'" cy="'+p.y+'" r="'+(active?13:10)+'"/>'+
+        '<circle class="trajectory-cell-marker'+(active?' selected':'')+'" cx="'+p.x+'" cy="'+p.y+'" r="6"/>'+
+        '<text class="trajectory-cell-label" x="'+(p.x+12)+'" y="'+(p.y+4)+'">'+(i+1)+'</text></g>';
+    }).join('');
+    const cursor=m.point && m.p?.isTracked && !m.onLast ? (()=> {
+      const p=project(m.point);
+      return '<circle class="trajectory-selected-frame" cx="'+p.x+'" cy="'+p.y+'" r="9"/>';
+    })():'';
+    return '<svg class="trajectory-svg" viewBox="0 0 640 440" role="img" aria-label="Schema geografico dei nuclei rispetto a Giammoro; non è una mappa radar">'+
+      '<defs><marker id="trajectoryArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#146d94"/></marker></defs>'+
+      '<rect class="trajectory-background" width="640" height="440"/>'+
+      '<line class="trajectory-axis" x1="320" y1="8" x2="320" y2="432"/>'+
+      '<line class="trajectory-axis" x1="8" y1="220" x2="632" y2="220"/>'+
+      circles+
+      '<text class="trajectory-compass" x="320" y="24" text-anchor="middle">N</text>'+
+      '<text class="trajectory-compass" x="624" y="215" text-anchor="end">E</text>'+
+      '<text class="trajectory-compass" x="320" y="430" text-anchor="middle">S</text>'+
+      '<text class="trajectory-compass" x="16" y="215">O</text>'+
+      path+prediction+dots+cursor+
+      '<circle class="trajectory-reference" cx="320" cy="220" r="7"/>'+
+      '<text class="trajectory-reference-label" x="331" y="214">Giammoro</text>'+
+      '</svg>';
+  }
+  function css() {
+    if(byId('trajectoryStyles'))return;
+    const style=document.createElement('style');style.id='trajectoryStyles';
+    style.textContent=[
+      '.trajectory-panel{margin-top:16px;min-width:0;overflow:hidden;overflow-wrap:anywhere}',
+      '.trajectory-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;min-width:0}',
+      '.trajectory-head>div{min-width:0;max-width:100%}',
+      '.trajectory-head h2{margin:0 0 5px;font-size:21px}',
+      '.trajectory-head p,.trajectory-notice{margin:0;color:var(--muted);font-size:12px;line-height:1.55}',
+      '.trajectory-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);gap:13px}',
+      '.trajectory-map{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--surface2)}',
+      '.trajectory-svg{display:block;width:100%;height:auto;max-height:440px}',
+      '.trajectory-background{fill:var(--surface2)}',
+      '.trajectory-distance{fill:none;stroke:var(--line);stroke-width:1}',
+      '.trajectory-axis{stroke:var(--line);stroke-dasharray:3 6;opacity:.7}',
+      '.trajectory-ring-label,.trajectory-compass{fill:var(--muted);font-size:12px;font-weight:650}',
+      '.trajectory-reference{fill:#108263;stroke:var(--surface);stroke-width:3}',
+      '.trajectory-reference-label{fill:var(--text);font-size:14px;font-weight:750}',
+      '.trajectory-cell-halo{fill:rgba(37,131,166,.18);stroke:#167f9e;stroke-width:2}',
+      '.trajectory-cell-halo.selected{fill:rgba(37,131,166,.27);stroke-width:3}',
+      '.trajectory-cell-marker{fill:#298da7;stroke:var(--surface);stroke-width:1.5}',
+      '.trajectory-cell-marker.selected{fill:#065a7c}',
+      '.trajectory-cell-label{fill:var(--text);font-size:14px;font-weight:800;paint-order:stroke;stroke:var(--surface2);stroke-width:3}',
+      '.trajectory-history-line{fill:none;stroke:#8c659a;stroke-width:3;stroke-linecap:round;stroke-dasharray:5 5}',
+      '.trajectory-history-point{fill:#916baa;stroke:var(--surface2);stroke-width:2}',
+      '.trajectory-history-current{fill:#693b84}',
+      '.trajectory-selected-frame{fill:none;stroke:#693b84;stroke-width:3}',
+      '.trajectory-vector{stroke:#146d94;stroke-width:4;stroke-dasharray:10 6}',
+      '.trajectory-projection-label{font-size:12px;font-weight:700;fill:var(--text);paint-order:stroke;stroke:var(--surface2);stroke-width:3}',
+      '.trajectory-side{display:grid;gap:10px;align-content:start;min-width:0}',
+      '.trajectory-box{border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:12px;min-width:0}',
+      '.trajectory-box h3{margin:0 0 8px;font-size:15px}',
+      '.trajectory-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}',
+      '.trajectory-details small{color:var(--muted);font-size:11px;display:block}',
+      '.trajectory-details b{font-size:14px;overflow-wrap:anywhere}',
+      '.trajectory-status{font-size:14px;font-weight:740;line-height:1.45;margin:4px 0 7px}',
+      '.trajectory-caption{font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0 0}',
+      '.trajectory-choices{display:flex;flex-wrap:wrap;gap:7px}',
+      '.trajectory-control{border:1px solid var(--line);border-radius:10px;min-height:40px;padding:7px 10px;background:var(--surface);color:var(--text);font:inherit;font-weight:670;font-size:12px;cursor:pointer;max-width:100%;white-space:normal}',
+      '.trajectory-control.active{background:var(--accent);color:var(--surface);border-color:var(--accent)}',
+      '.trajectory-control:disabled{opacity:.5;cursor:default}',
+      '.trajectory-timeline{display:flex;gap:9px;align-items:center;margin-top:8px;flex-wrap:wrap}',
+      '.trajectory-timeline input{flex:1;min-width:100px;accent-color:var(--accent)}',
+      '.trajectory-demo-banner{border:2px solid #b56d31;border-radius:12px;padding:12px;margin:10px 0;background:var(--surface2);font-weight:770;font-size:13px}',
+      '.trajectory-fallback{margin:16px;color:var(--muted);font-size:13px;text-align:center}',
+      '.trajectory-foot{margin-top:10px;color:var(--muted);font-size:11px;line-height:1.5}',
+      '@media(max-width:850px){.trajectory-layout{grid-template-columns:minmax(0,1fr)}}',
+      '@media(max-width:420px){.trajectory-details{grid-template-columns:repeat(2,minmax(0,1fr))}.trajectory-head h2{font-size:19px}}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+  function section() {
+    css();
+    let node=byId('trajectoryNucleiSection');
+    if(node)return node;
+    const radar=byId('radarViewerSection');
+    if(!radar?.parentNode)return null;
+    node=document.createElement('section');
+    node.id='trajectoryNucleiSection';
+    node.className='section card trajectory-panel';
+    radar.parentNode.insertBefore(node,radar.nextSibling);
+    return node;
+  }
+  function render() {
+    const target=section();if(!target)return;
+    const m=model();
+    const available=m.tr.status==='detected'&&m.cells.length>0;
+    const main=m.p, observed=m.point||main;
+    const delta=main&&observed ? project(observed) : null;
+    const dist=delta ? Math.hypot(delta.x-320,delta.y-220)/3.65 : null;
+    const bearing=delta ? (Math.atan2(delta.x-320,220-delta.y)*180/Math.PI+360)%360 : null;
+    const eta=m.validated && m.motion.approaching===true && number(m.motion.eta_minutes)!==null &&
+      m.motion.eta_minutes>=0 && m.motion.eta_minutes<=180 ? fmt(m.motion.eta_minutes)+' min':'Non stimabile';
+    const latestTime=m.tr.timestamp?time(m.tr.timestamp):'non disponibile';
+    const choices=m.cells.map((c,i)=>'<button type="button" class="trajectory-control'+
+      (i===state.selected?' active':'')+'" data-trajectory-select="'+i+
+      '" aria-pressed="'+(i===state.selected)+'">Nucleo '+(i+1)+(c.isTracked?' · principale':'')+'</button>').join('');
+    const history=m.history;
+    const rangeMax=Math.max(0,history.length-1);
+    const disabled=history.length<2?' disabled':'';
+    const sim=state.demo?'<div class="trajectory-demo-banner">SIMULAZIONE DIDATTICA · DATI INVENTATI PER PROVARE LA MAPPA. NON È UN EVENTO METEOROLOGICO REALE.</div>':'';
+    const headline=available?movementLabel(m):
+      m.tr.status==='no_cell'?'Nessun nucleo definito nel prodotto analizzato':
+      'Posizione dei nuclei non verificabile in questo ciclo';
+    target.innerHTML=
+      '<header class="trajectory-head"><div><h2>Traiettoria nuclei · prova interattiva</h2>'+
+      '<p>Schema orientato su Giammoro. Coordinate dei nuclei ricavate dal tracking Radar-DPC; '+
+      'non è un’immagine radar né una previsione meteorologica autonoma.</p></div>'+
+      '<div class="trajectory-choices"><button type="button" id="trajectoryDemoToggle" class="trajectory-control">'+
+      (state.demo?'Torna ai dati reali':'Prova simulazione')+'</button>'+
+      '<a class="source-link trajectory-control" href="'+RADAR_URL+
+      '" target="_blank" rel="noopener noreferrer">Radar ufficiale</a></div></header>'+
+      sim+
+      '<div class="trajectory-layout"><div class="trajectory-map">'+
+      (available?svg(m):'<div class="trajectory-fallback">Nessun nucleo cartografabile verificato. Il radar può avere copertura incompleta.</div>')+
+      '</div><div class="trajectory-side"><div class="trajectory-box"><h3>Situazione per Giammoro</h3>'+
+      '<p class="trajectory-status" id="trajectoryMovement">'+esc(headline)+'</p>'+
+      '<div class="trajectory-details">'+
+      '<div><small>Provenienza</small><b>'+esc(bearing===null?'—':bearingName(bearing)+' di Giammoro')+'</b></div>'+
+      '<div><small>Distanza dal centro</small><b>'+esc(fmt(dist,1))+' km</b></div>'+
+      '<div><small>Movimento</small><b>'+esc(m.validated?bearingName(m.motion.direction_deg):'Non verificato')+'</b></div>'+
+      '<div><small>Ingresso entro 5 km</small><b>'+esc(eta)+'</b></div>'+
+      '</div><p class="trajectory-caption">'+esc(trend(m))+'</p>'+
+      '<p class="trajectory-caption">Osservazione radar '+esc(latestTime)+' · '+esc(m.tr.product||'prodotto non disponibile')+
+      (m.sourceFresh?' · recente':' · dati non recenti/non verificati')+'</p>'+
+      '</div><div class="trajectory-box"><h3>Seleziona il nucleo</h3>'+
+      '<div class="trajectory-choices" id="trajectoryChoices">'+(choices||'<span class="trajectory-caption">Nessuna cella selezionabile</span>')+'</div>'+
+      '<p class="trajectory-caption">Gli altri nuclei sono mostrati come posizioni, senza traiettorie attribuite.</p></div>'+
+      '<div class="trajectory-box"><h3>Percorso osservato</h3>'+
+      '<p class="trajectory-caption">Scorri soltanto i punti realmente acquisiti. Non è un’animazione dei fotogrammi radar.</p>'+
+      '<div class="trajectory-timeline"><button id="trajectoryPrev" type="button" class="trajectory-control"'+disabled+'>Precedente</button>'+
+      '<input type="range" id="trajectoryFrame" min="0" max="'+rangeMax+'" value="'+Math.max(0,m.selectedFrame)+'"'+disabled+
+      ' aria-label="Osservazione radar nella cronologia">'+
+      '<button id="trajectoryNext" type="button" class="trajectory-control"'+disabled+'>Successiva</button></div>'+
+      '<p id="trajectoryFrameTime" class="trajectory-caption">'+
+      (history.length?esc('Punto '+(m.selectedFrame+1)+'/'+history.length+' · '+time(history[m.selectedFrame]?.timestamp)):'Cronologia insufficiente')+
+      '</p></div></div></div>'+
+      '<p class="trajectory-foot">Cerchi: distanza approssimata dal centro di Giammoro. Linea viola: centri osservati dello stesso track. '+
+      'Freccia blu tratteggiata: semplice estrapolazione a 30 minuti del movimento già validato dal backend, NON previsione di impatto. '+
+      'ETA soltanto per un possibile ingresso entro 5 km e non per l’arrivo di pioggia a Giammoro. '+
+      'Le intensità sono valori radar puntuali; le variazioni non dimostrano un rafforzamento del temporale. '+
+      'Non utilizzare per emergenze o decisioni di sicurezza.</p>';
+    byId('trajectoryDemoToggle')?.addEventListener('click',()=>{
+      state.demo=!state.demo;state.selected=0;state.frame=-1;render();
+    });
+    target.querySelectorAll('[data-trajectory-select]').forEach(button=>{
+      button.addEventListener('click',()=>{state.selected=Number(button.dataset.trajectorySelect);state.frame=-1;render();});
+    });
+    const slider=byId('trajectoryFrame');
+    slider?.addEventListener('change',()=>{
+      state.frame=Number(slider.value);
+      render();
+    });
+    byId('trajectoryPrev')?.addEventListener('click',()=>{
+      state.frame=Math.max(0,m.selectedFrame-1);render();
+    });
+    byId('trajectoryNext')?.addEventListener('click',()=>{
+      state.frame=Math.min(history.length-1,m.selectedFrame+1);render();
+    });
+    target.querySelectorAll('[data-trajectory-cell]').forEach(node=>{
+      const select=()=>{
+        state.selected=Number(node.getAttribute('data-trajectory-cell'));state.frame=-1;render();
+      };
+      node.addEventListener('click',select);
+      node.addEventListener('keydown',event=>{
+        if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}
+      });
+    });
+  }
+  window.renderTrajectoryNuclei = data => {
+    const next=String(data?.meta?.last_check_iso||'');
+    const old=String(state.data?.meta?.last_check_iso||'');
+    if(next!==old){state.selected=0;state.frame=-1;}
+    state.data=data;
+    render();
+  };
+  window.renderForecastDashboard = data => {
+    if(typeof previousRender==='function')previousRender(data);
+    window.renderTrajectoryNuclei(data||{});
+  };
+})();

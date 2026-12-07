@@ -1,0 +1,59 @@
+"""Nowcast trajectory prototype: provenance, temporal truth and accessibility."""
+from pathlib import Path
+import site_prepare
+
+
+def test_trajectory_script_in_build_after_verified_radar_view():
+    scripts=site_prepare._dashboard_scripts()
+    assert scripts.index("radarViewerSection") < scripts.index("trajectoryNucleiSection")
+    assert scripts.index("trajectoryNucleiSection") < scripts.index("radarSourcesView")
+    page=site_prepare.transform(Path("index.html").read_text(encoding="utf-8"))
+    assert "Traiettoria nuclei · prova interattiva" in page
+    assert "SIMULAZIONE DIDATTICA" in page
+    assert "Radar-DPC ufficiale" in page
+    assert "trajectoryDemoToggle" in page
+    assert "trajectoryFrame" in page
+
+
+def test_motion_not_assumed_from_one_frame_or_unreliable_tracking():
+    js=Path("trajectory_nuclei_ui.js").read_text(encoding="utf-8")
+    assert "motion.status==='tracked'" in js
+    assert "tr.association?.status==='matched'" in js
+    assert "quality==='good'" in js
+    assert "history.length>=2" in js
+    assert "sourceFresh" in js
+    assert "recent(tr.timestamp)" in js
+    assert "validated?" in js
+    assert "m.motion.approaching===true" in js
+    assert "m.motion.eta_minutes<=180" in js
+
+
+def test_no_fabricated_radar_frames_new_provider_or_navigation_color():
+    js=Path("trajectory_nuclei_ui.js").read_text(encoding="utf-8")
+    assert "Non è un’animazione dei fotogrammi radar" in js
+    assert "non è un’immagine radar" in js
+    assert "DATI INVENTATI" in js
+    assert "né una previsione meteorologica autonoma" in js
+    assert "window.renderTrajectoryNuclei" in js
+    assert "fetch(" not in js
+    assert "setInterval" not in js
+    assert "OpenStreetMap" not in js
+    assert "mmsi" not in js.lower()
+    assert "document.body.className" not in js
+
+
+def test_refresh_workflow_and_ci_include_new_module():
+    run=Path(".github/workflows/update-weather.yml").read_text(encoding="utf-8")
+    ci=Path(".github/workflows/validate-code.yml").read_text(encoding="utf-8")
+    assert '      - "trajectory_nuclei_ui.js"' in run
+    assert "node --check trajectory_nuclei_ui.js" in ci
+    assert "python tests/trajectory_nuclei_browser.py" in ci
+
+
+def test_original_home_theme_and_maritime_sections_remain_unchanged():
+    page=site_prepare.transform(Path("index.html").read_text(encoding="utf-8"))
+    assert 'id="homeBtn"' in page
+    assert 'id="themeToggle"' in page
+    assert "maritimeButton.id='maritimeBtn'" in page
+    assert "radarBtn.id='radarBtn'" in page
+    assert page.count('id="themeToggle"') == 1

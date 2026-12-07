@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Real Chromium tests for the honest nowcast trajectory prototype.
+
+All positions in this test are simulated and never published as observations.
+The live-mode fixture deliberately includes only one radar frame; a motion
+arrow or ETA would be a scientific-data integrity regression.
+"""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import threading
+from datetime import datetime, timezone
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from maritime_responsive_browser import QuietHandler, fixture, OUT
+
+
+def prepare(root: Path) -> None:
+    fixture(root)
+    file=root/"data.json"
+    data=json.loads(file.read_text(encoding="utf-8"))
+    stamp=datetime.now(timezone.utc).isoformat()
+    single={"track_id":"SRI-TEST-1","timestamp":stamp,"lat":38.13,"lon":15.24,
+            "peak_value":2.5,"pixels":28,"distance_km":10.2,"bearing":"SO"}
+    data["nowcast_tracking"]={
+        "status":"detected","product":"SRI","unit":"mm/h",
+        "timestamp":stamp,"track_id":single["track_id"],
+        "tracked_cell":single,"cell":single,
+        "candidates":[single,{"lat":38.31,"lon":15.44,"peak_value":1.8,"pixels":8}],
+        "track_history":[single],
+        "association":{"status":"new_track"},
+        "track_quality":{"status":"good"},
+        "motion":{"status":"new_cell"},
+    }
+    file.write_text(json.dumps(data,ensure_ascii=False),encoding="utf-8")
+
+
+def run():
+    OUT.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="meteo-traj-") as tmp:
+        root=Path(tmp)
+        prepare(root)
+        server=ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root)))
+        thread=threading.Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        try:
+            with sync_playwright() as pw:
+                browser=pw.chromium.launch(headless=True)
+                for label,width,height in [
+                    ("desktop",1440,900),
+                    ("phone",390,844),
+                    ("compact",320,720),
+                ]:
+                    context=browser.new_context(
+                        viewport={"width":width,"height":height},
+                        device_scale_factor=1,locale="it-IT",color_scheme="light",
+                    )
+                    context.route("https://**/*",lambda route:route.abort())
+                    page=context.new_page()
+                    page_errors=[]
+                    page.on("pageerror",lambda error:page_errors.append(str(error)))
+                    page.goto(f"http://127.0.0.1:{server.server_port}/",
+                              wait_until="domcontentloaded")
+                    page.wait_for_selector("#trajectoryNucleiSection",state="attached")
+                    page.locator("#expertBtn").click()
+                    box=page.locator("#trajectoryNucleiSection")
+                    assert box.is_visible()
+                    assert page.locator("#trajectoryMovement").inner_text().startswith(
+                        "Movimento non verificabile"
+                    ), "One-frame real observation must not claim validated motion"
+                    assert box.locator(".trajectory-cell-marker").count()==2
+                    assert box.locator(".trajectory-vector").count()==0
+                    assert "Non stimabile" in box.inner_text()
+                    assert box.locator("#trajectoryFrame").is_disabled()
+                    assert box.locator(".trajectory-demo-banner").count()==0
+
+                    box.locator("#trajectoryDemoToggle").click()
+                    assert box.locator(".trajectory-demo-banner").is_visible(), (
+                        "Demo state/render error: "+str(page_errors)+
+                        " / text="+box.inner_text()[:1000]
+                    )
+                    assert "DATI INVENTATI" in box.inner_text()
+                    assert box.locator(".trajectory-vector").count()==1
+                    assert "verso NE" in page.locator("#trajectoryMovement").inner_text()
+                    assert "12 min" in box.inner_text()
+                    assert box.locator(".trajectory-history-point").count()==3
+                    assert box.locator("#trajectoryFrame").is_enabled()
+
+                    box.locator("#trajectoryPrev").click()
+                    assert box.locator(".trajectory-vector").count()==0, (
+                        "Past frames cannot have a projection arrow")
+                    assert "Osservazione passata" in box.inner_text()
+                    box.locator("#trajectoryNext").click()
+                    assert box.locator(".trajectory-vector").count()==1
+
+                    box.locator('[data-trajectory-select="1"]').click()
+                    assert box.locator(".trajectory-vector").count()==0
+                    assert "Nucleo secondario" in box.inner_text()
+                    box.locator('[data-trajectory-select="0"]').click()
+                    assert box.locator(".trajectory-vector").count()==1
+
+                    page.screenshot(path=str(OUT/f"trajectory-{label}-light.png"),full_page=True)
+                    page.locator("#themeToggle").click()
+                    page.wait_for_function(
+                        "() => document.documentElement.dataset.theme === 'dark'")
+                    assert box.locator(".trajectory-svg").is_visible()
+                    page.screenshot(path=str(OUT/f"trajectory-{label}-dark.png"),full_page=False)
+
+                    box.locator("#trajectoryDemoToggle").click()
+                    assert box.locator(".trajectory-demo-banner").count()==0
+                    assert box.locator(".trajectory-vector").count()==0
+                    assert "non verificabile" in box.inner_text().lower()
+                    assert page.locator("#radarViewerSection").count()==1
+                    result=page.evaluate("""() => ({
+                      viewport:innerWidth, scroll:document.documentElement.scrollWidth,
+                      panel:document.querySelector('#trajectoryNucleiSection').getBoundingClientRect().toJSON(),
+                      svg:document.querySelector('.trajectory-svg').getBoundingClientRect().toJSON(),
+                      offenders:[...document.querySelectorAll('body *')].filter(el=>{
+                        const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+                        return r.width>0&&r.right>innerWidth+3&&s.display!=='none'&&
+                          s.visibility!=='hidden';
+                      }).slice(0,20).map(el=>{
+                        const r=el.getBoundingClientRect();
+                        return {node:el.tagName,cls:String(el.className).slice(0,50),
+                          x:r.x,right:r.right,width:r.width,parent:el.parentElement?.id};
+                      })
+                    })""")
+                    print("TRAJECTORY",label,json.dumps(result,ensure_ascii=False))
+                    assert result["scroll"] <= result["viewport"]+3
+                    assert result["panel"]["right"] <= result["viewport"]+2
+                    assert result["svg"]["width"] > 170
+                    context.close()
+                browser.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+    print("Trajectory nuclei: real data no extrapolation; simulation-only arrow/ETA; historical controls; 1440/390/320 px, light/dark passed")
+
+
+if __name__=="__main__":
+    run()
