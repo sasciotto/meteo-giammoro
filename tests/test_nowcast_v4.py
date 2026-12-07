@@ -173,3 +173,27 @@ def test_valid_mtg_li_is_used_only_when_dpc_lightning_unavailable(monkeypatch):
     stale = {"lightning": {"status": "unavailable"}}
     assert not nowcast_v4.use_validated_satellite_lightning(stale, {"status": "stale"})
     assert stale["lightning"]["status"] == "unavailable"
+
+
+
+def test_ambiguous_association_is_suspect_and_suppresses_eta():
+    data = {"nowcast_tracking": {
+        "status": "detected",
+        "association": {"status": "ambiguous"},
+        "motion": {
+            "status": "ambiguous_association", "approaching": True,
+            "eta_minutes": 9, "closest_approach_km": 1.5,
+            "closest_approach_minutes": 12,
+        },
+        "track_history": [],
+    }}
+    quality = nowcast_v4.assess_tracking_quality(data)
+    assert quality["status"] == "suspect"
+    assert quality["penalty_points"] > 0
+    motion = data["nowcast_tracking"]["motion"]
+    assert motion["status"] == "ambiguous_association"
+    assert motion["approaching"] is False
+    assert motion["eta_minutes"] is None
+    assert motion["closest_approach_km"] is None
+    assert motion["closest_approach_minutes"] is None
+    assert "non univoca" in data["nowcast_evidence"]["tracking_quality"]
