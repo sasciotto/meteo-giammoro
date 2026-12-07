@@ -172,8 +172,10 @@
     if(!map||!vectors||!lastModel)return;
     vectors.clearLayers();
     const L=window.L,m=lastModel;
+    L.circleMarker(CENTER,{radius:17,color:'#147f62',weight:0,
+      fillColor:'#147f62',fillOpacity:.22,interactive:false}).addTo(vectors);
     const reference=L.circleMarker(CENTER,{
-      radius:7,color:'#fff',weight:2,fillColor:'#147f62',fillOpacity:1
+      radius:8,color:'#fff',weight:3,fillColor:'#147f62',fillOpacity:1
     }).addTo(vectors);
     reference.bindPopup('<strong>Giammoro</strong><br>Punto di riferimento, non osservazione di pioggia');
     const frame=currentFrame();
@@ -196,13 +198,13 @@
     // Historical radar frames never receive future centroid positions.
     if(history.length>1 && m.p?.isTracked){
       L.polyline(history.map(p=>[p.lat,p.lon]),{
-        color:'#874a9e',weight:4,dashArray:'6 5',opacity:.9
+        color:'#7742a4',weight:5,dashArray:'8 6',opacity:.95
       }).addTo(vectors).bindPopup('Percorso osservato: centri del medesimo track, non area del nucleo.');
       history.forEach((point,i)=>{
         const isCurrent=i===history.length-1;
         L.circleMarker([point.lat,point.lon],{
-          radius:isCurrent?6:4,weight:2,color:'#fff',
-          fillColor:isCurrent?'#6c2d8d':'#a781b8',fillOpacity:1
+          radius:isCurrent?7:5,weight:2,color:'#fff',
+          fillColor:isCurrent?'#7742a4':'#9b76b7',fillOpacity:1
         }).addTo(vectors).bindPopup(
           (m.demo?'SIMULAZIONE · ':'')+'Posizione '+(i+1)+'/'+history.length+
           ' · '+clock(point.timestamp)+' · centro del nucleo');
@@ -217,9 +219,9 @@
       (Array.isArray(m.weakEchoes)?m.weakEchoes:[]).filter(validPoint).slice(0,20)
         .forEach((p)=>{
           L.circleMarker([Number(p.lat),Number(p.lon)],{
-            radius:Math.min(11,Math.max(5,Math.sqrt(Number(p.pixels)||3))),
-            color:'#bd6a20',weight:2,dashArray:'3 4',
-            fillColor:'#f6c26c',fillOpacity:.15,
+            radius:Math.min(13,Math.max(7,Math.sqrt(Number(p.pixels)||3)+2)),
+            color:'#c66d14',weight:3,dashArray:'4 4',
+            fillColor:'#ffd08a',fillOpacity:.30,
           }).addTo(vectors).bindPopup(
             'Eco radar SRI debole osservato · NON nucleo tracciato'+
             '<br>Picco '+Number(p.peak_value).toFixed(2)+' mm/h'+
@@ -237,8 +239,11 @@
     // Display all candidates only in live radar view, not in historical replay.
     if(!m.demo && !radarIsHistorical && !radarMismatch && !manualHistory){
       (Array.isArray(m.cells)?m.cells:[]).filter(validPoint).slice(0,6).forEach((p,i)=>{
+        if(i===0)L.circleMarker([p.lat,p.lon],{radius:19,color:'#e56a10',
+          weight:0,fillColor:'#ff9c36',fillOpacity:.24,interactive:false}).addTo(vectors);
         const current=L.circleMarker([p.lat,p.lon],{
-          radius:i===0?8:6,color:'#fff',weight:2,fillColor:'#1c7899',fillOpacity:.95
+          radius:i===0?10:7,color:'#fff',weight:3,
+          fillColor:i===0?'#e56a10':'#347da8',fillOpacity:1
         }).addTo(vectors);
         current.bindPopup('Centro radar '+(i+1)+' (non area di pioggia) · '+
           (i===0?'track principale':'cella secondaria')+'<br>Riferito a '+clock(m.tr.timestamp));
@@ -252,8 +257,10 @@
           .bindPopup('SIMULAZIONE DIDATTICA · nucleo inventato '+(i+1));
       });
     }else if(active&&validPoint(active)&&!radarMismatch){
-      L.circleMarker([active.lat,active.lon],{radius:8,color:'#fff',weight:2,
-        fillColor:'#874a9e',fillOpacity:.96}).addTo(vectors)
+      L.circleMarker([active.lat,active.lon],{radius:19,color:'#e56a10',weight:0,
+        fillColor:'#ff9c36',fillOpacity:.24,interactive:false}).addTo(vectors);
+      L.circleMarker([active.lat,active.lon],{radius:10,color:'#fff',weight:3,
+        fillColor:'#e56a10',fillOpacity:1}).addTo(vectors)
         .bindPopup('Centro del track osservato alle '+clock(active.timestamp)+
           ' · non è il nucleo radar completo');
     }
