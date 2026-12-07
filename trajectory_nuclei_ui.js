@@ -264,6 +264,10 @@
       '.trajectory-timeline input{flex:1;min-width:100px;accent-color:var(--accent)}',
       '.trajectory-demo-banner{border:2px solid #b56d31;border-radius:12px;padding:12px;margin:10px 0;background:var(--surface2);font-weight:770;font-size:13px}',
       '.trajectory-scenarios{margin:0 0 12px}',
+      '.trajectory-quick-status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 12px}',
+      '.trajectory-quick-status span{display:inline-flex;gap:7px;align-items:center;padding:8px 11px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);font-size:12px;font-weight:750}',
+      '.trajectory-quick-status i{width:12px;height:12px;display:inline-block;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px #57697a}',
+      '.trajectory-quick-status .tracked{background:#e56a10}.trajectory-quick-status .weak{background:#ffd08a;border:2px dashed #c66d14}.trajectory-quick-status .reference{background:#147f62}',
       '.trajectory-reading{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}',
       '.trajectory-reading>div{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:10px;min-width:0}',
       '.trajectory-reading small{display:block;color:var(--muted);font-size:11px}',
@@ -326,6 +330,10 @@
       '" target="_blank" rel="noopener noreferrer">Radar ufficiale</a></div></header>'+
       sim+
       '<div id="trajectoryRealReplay" aria-label="Replay storico di osservazioni reali"></div>'+
+       '<div class="trajectory-quick-status" aria-label="Legenda e conteggio osservazioni">'+
+       '<span><i class="tracked"></i>'+m.cells.length+' nuclei rilevati</span>'+
+       '<span><i class="weak"></i>'+m.weakEchoes.length+' echi SRI deboli non confermati</span>'+
+       '<span><i class="reference"></i>Giammoro</span></div>'+
       (!state.demo&&m.weakEchoes.length?
         '<p class="trajectory-caption" style="margin:10px 0">Radar SRI: '+m.weakEchoes.length+
         ' area/e con echi deboli osservati (0,25 mm/h fino alla soglia del tracking). '+
