@@ -21,7 +21,7 @@ concurrency:
 jobs:
   heartbeat:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - name: Controlla aggiornamenti meteo già attivi
         id: active_update
@@ -68,7 +68,46 @@ jobs:
           echo "::error::Impossibile avviare update-weather.yml dopo 3 tentativi"
           exit 1
 
-# Controllo indipendente ogni 10 minuti; nessun sleep e nessuna catena
-# di workflow_dispatch che potrebbe interrompersi senza un successore.
-# Il cron principale di update-weather.yml resta una seconda via di aggiornamento.
-# Il workflow principale decide se i dati sono troppo recenti per una nuova acquisizione.
+      - name: Attesa controllata per continuità heartbeat
+        if: always()
+        run: sleep 600
+
+      - name: Rilancia heartbeat se non esiste un successore
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            payload=$(curl --fail-with-body --retry 2 -sS -L \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "https://api.github.com/repos/${{ github.repository }}/actions/workflows/weather-heartbeat.yml/runs?per_page=30") || payload=""
+            newer_active=$(printf '%s' "$payload" | jq --argjson current "${CURRENT_RUN_ID}" \
+              '[.workflow_runs[]? | select(.id > $current and
+                (.status == "queued" or .status == "in_progress" or .status == "waiting"))] | length' 2>/dev/null || echo 0)
+            if [ "$newer_active" -gt 0 ]; then
+              echo "Heartbeat successivo già presente: nessun duplicato"
+              exit 0
+            fi
+            if curl --fail-with-body -sS -L -X POST \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "https://api.github.com/repos/${{ github.repository }}/actions/workflows/weather-heartbeat.yml/dispatches" \
+              -d '{"ref":"main"}'; then
+              echo "Heartbeat successivo richiesto"
+              exit 0
+            fi
+            echo "Rilancio fallito al tentativo ${attempt}"
+            sleep $((attempt * 10))
+          done
+          echo "::error::Impossibile rilanciare heartbeat"
+          exit 1
+
+# Due meccanismi di continuità indipendenti: cron 10 minuti + rilancio
+# dopo 10 minuti. Il cron GitHub può subire ritardi, mentre la catena
+# può interrompersi: entrambi sono necessari. Lo stesso watchdog evita
+# duplicati quando esiste un successore in coda o già avviato.
