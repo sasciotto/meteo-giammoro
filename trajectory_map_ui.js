@@ -157,6 +157,10 @@
       frameTime<parseTime(m.tr.timestamp)-4*60000;
     let history=(Array.isArray(m.history)?m.history:[]).filter(validPoint);
     if(radarIsHistorical)history=history.filter(p=>parseTime(p.timestamp)<=frameTime+2*60000);
+    // During manual playback show only points observed up to the selected time.
+    // Avoid mixing a historical cursor with future track positions.
+    if(!m.onLast && m.p?.isTracked && Number.isInteger(m.selectedFrame) && m.selectedFrame>=0)
+      history=history.filter(p=>parseTime(p.timestamp)<=parseTime(m.history[m.selectedFrame]?.timestamp));
     // Historical radar frames never receive future centroid positions.
     if(history.length>1 && m.p?.isTracked){
       L.polyline(history.map(p=>[p.lat,p.lon]),{
@@ -186,8 +190,10 @@
           (i===0?'track principale':'cella secondaria')+'<br>Riferito a '+clock(m.tr.timestamp));
       });
     }else if(m.demo){
-      (Array.isArray(m.cells)?m.cells:[]).filter(validPoint).slice(0,6).forEach((p,i)=>{
-        L.circleMarker([p.lat,p.lon],{radius:7,color:'#fff',weight:2,
+      const demoCells=(Array.isArray(m.cells)?m.cells:[]).filter(validPoint).slice(0,6);
+      demoCells.forEach((p,i)=>{
+        const displayed=i===0&&active&&validPoint(active)?active:p;
+        L.circleMarker([displayed.lat,displayed.lon],{radius:7,color:'#fff',weight:2,
           fillColor:'#ba6e31',fillOpacity:.95}).addTo(vectors)
           .bindPopup('SIMULAZIONE DIDATTICA · nucleo inventato '+(i+1));
       });
