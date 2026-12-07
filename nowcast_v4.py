@@ -63,7 +63,20 @@ def attach_hazard_cells(data: dict) -> None:
         return
     tr["tracked_cell"] = tracked
 
-    candidates = [dict(c) for c in (tr.get("candidates", []) or []) if isinstance(c, dict)]
+    # Extended spatial monitoring must not redefine a distant echo as a
+    # local hazard. Keep the 45 km impact-assessment envelope independent.
+    candidates = [dict(c) for c in (tr.get("candidates", []) or [])
+                  if isinstance(c, dict) and
+                  (c.get("distance_km") is not None and
+                   float(c.get("distance_km")) <= 45)]
+    if not candidates and float(tracked.get("distance_km", 999)) > 45:
+        tr["hazard_cell"] = {}
+        tr["hazard_same_as_tracked"] = False
+        tr["hazard_note"] = (
+            "Solo nuclei oltre 45 km: sorveglianza geografica, "
+            "nessuna cella di pericolo locale selezionata."
+        )
+        return
     if not candidates:
         hazard = dict(tracked)
         hazard["hazard_score"] = round(hazard_score(hazard, tr.get("product", "SRI")), 3)
