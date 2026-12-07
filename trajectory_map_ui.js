@@ -37,6 +37,8 @@
       'html[data-theme="dark"] .trajectory-geo-map{background:#1b3242}',
       'html[data-theme="dark"] .trajectory-geo-map .leaflet-control-zoom a{background:#243747;color:#edf5fa}',
       '.trajectory-geo-map [data-map-issue]{font-size:12px;padding:12px;color:var(--muted)}',
+      '.trajectory-geo-map .trajectory-direction-icon{background:transparent;border:0}',
+      '.trajectory-geo-map .trajectory-direction-icon span{display:block;color:#125f91;font-weight:900;font-size:26px;text-shadow:0 0 3px #fff,0 0 5px #fff}',
     ].join('\n');
     document.head.appendChild(style);
   }
@@ -156,10 +158,19 @@
     let history=(Array.isArray(m.history)?m.history:[]).filter(validPoint);
     if(radarIsHistorical)history=history.filter(p=>parseTime(p.timestamp)<=frameTime+2*60000);
     // Historical radar frames never receive future centroid positions.
-    if(history.length>1){
+    if(history.length>1 && m.p?.isTracked){
       L.polyline(history.map(p=>[p.lat,p.lon]),{
-        color:'#874a9e',weight:3,dashArray:'6 5',opacity:.9
-      }).addTo(vectors).bindPopup('Percorso dei centri del medesimo track, non footprint del nucleo.');
+        color:'#874a9e',weight:4,dashArray:'6 5',opacity:.9
+      }).addTo(vectors).bindPopup('Percorso osservato: centri del medesimo track, non area del nucleo.');
+      history.forEach((point,i)=>{
+        const isCurrent=i===history.length-1;
+        L.circleMarker([point.lat,point.lon],{
+          radius:isCurrent?6:4,weight:2,color:'#fff',
+          fillColor:isCurrent?'#6c2d8d':'#a781b8',fillOpacity:1
+        }).addTo(vectors).bindPopup(
+          (m.demo?'SIMULAZIONE · ':'')+'Posizione '+(i+1)+'/'+history.length+
+          ' · '+clock(point.timestamp)+' · centro del nucleo');
+      });
     }
     const selected=m.p;
     let active=selected&&validPoint(selected)?m.point||selected:null;
@@ -187,6 +198,25 @@
           ' · non è il nucleo radar completo');
     }
     if(active&&validPoint(active)&&m.validated&&!radarIsHistorical){
+      // A clearly distinguishable observed direction, before the dashed hypothetical projection.
+      const angle=Number(m.motion.direction_deg)*Math.PI/180;
+      const arrowKm=Math.min(8,Math.max(3,Number(m.motion.speed_kmh)/6));
+      const arrowEnd=[
+        Number(active.lat)+arrowKm*Math.cos(angle)/111.32,
+        Number(active.lon)+arrowKm*Math.sin(angle)/
+          (111.32*Math.cos(Number(active.lat)*Math.PI/180))
+      ];
+      L.polyline([[active.lat,active.lon],arrowEnd],{
+        color:'#125f91',weight:5,opacity:.95
+      }).addTo(vectors).bindPopup(
+        (m.demo?'SIMULAZIONE · ':'')+'Direzione stimata di spostamento, non previsione di impatto');
+      const tip=arrowEnd,rotation=Number(m.motion.direction_deg)-90;
+      L.marker(tip,{interactive:false,icon:L.divIcon({
+        className:'trajectory-direction-icon',
+        html:'<span style="transform:rotate('+rotation+'deg)">➤</span>',
+        iconSize:[30,30],iconAnchor:[15,15]
+      })}).addTo(vectors);
+
       const theta=Number(m.motion.direction_deg)*Math.PI/180;
       const km=Number(m.motion.speed_kmh)*.5;
       const lat=Number(active.lat)+km*Math.cos(theta)/111.32;
