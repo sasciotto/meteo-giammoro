@@ -150,7 +150,7 @@
       radius:7,color:'#fff',weight:2,fillColor:'#147f62',fillOpacity:1
     }).addTo(vectors);
     reference.bindPopup('<strong>Giammoro</strong><br>Punto di riferimento, non osservazione di pioggia');
-    const frameTime=showRadar?presentStamp():null;
+    const frameTime=presentStamp(); // A hidden radar layer does not change observation time.
     const radarIsHistorical=frameTime!==null && parseTime(m.tr?.timestamp)!==null &&
       frameTime<parseTime(m.tr.timestamp)-4*60000;
     let history=(Array.isArray(m.history)?m.history:[]).filter(validPoint);
@@ -208,8 +208,10 @@
     const frame=currentFrame(),bounds=manifest?.bounds;
     if(showRadar&&!lastModel?.demo&&frame&&Array.isArray(bounds)&&bounds.length===4){
       overlay=window.L.imageOverlay(frame.file,[[bounds[0],bounds[1]],[bounds[2],bounds[3]]],{
-        opacity:.82,interactive:false,alt:'Stima radar SRI reale '+clock(frame.time)
+        opacity:.82,interactive:false,alt:'Stima radar SRI reale '+clock(frame.time),
+        pane:map.getPane?.('trajectoryRadar')?'trajectoryRadar':undefined
       }).addTo(map);
+      overlay.bringToBack?.();
       overlay.on?.('error',()=>{
         if(byId('trajectoryRadarFrameLabel'))byId('trajectoryRadarFrameLabel').textContent=
           'Immagine radar non caricabile: mostrare solo posizione e consultare Radar-DPC ufficiale.';
@@ -255,6 +257,8 @@
       maxZoom:17,attribution:'&copy; OpenStreetMap contributors'
     }).addTo(map);
     map.attributionControl?.addAttribution?.('SRI: Radar-DPC · CC BY-SA 4.0');
+    const radarPane=map.createPane?.('trajectoryRadar');
+    if(radarPane){radarPane.style.zIndex='350';radarPane.style.pointerEvents='none';}
     vectors=L.layerGroup().addTo(map);
     map.fitBounds([[37.72,14.67],[38.69,15.99]],{padding:[12,12],maxZoom:10});
     window.setTimeout(()=>map?.invalidateSize?.(),0);
@@ -277,8 +281,9 @@
     }
     if(!manifest || version!==String(lastModel?.data?.meta?.last_check_iso||'')){
       await loadFrames();
-      if(token===generation&&node.isConnected&&map){
-        updateOverlay();
+      if(token===generation&&node.isConnected){
+        if(map)updateOverlay();
+        else updateCaption();
       }
     }
   }
