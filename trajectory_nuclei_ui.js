@@ -126,6 +126,9 @@
     if (!m.sourceFresh) return 'Osservazione non recente: traiettoria disattivata';
     if (!m.p.isTracked) return 'Nucleo secondario: direzione non stimabile';
     if (!m.onLast) return 'Osservazione passata: nessuna proiezione';
+    if (m.tr.association?.status==='ambiguous' ||
+        m.motion.status==='ambiguous_association')
+      return 'Nuclei vicini indistinguibili: nuova traccia, rotta precedente interrotta';
     if (m.tr.track_quality?.status==='suspect' ||
         m.motion.status==='suspect_association') return 'Associazione incerta: traiettoria non valida';
     if (!m.validated) return 'Movimento non verificabile: servono fotogrammi coerenti';
