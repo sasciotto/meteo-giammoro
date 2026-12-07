@@ -20,6 +20,7 @@ VERIFICATION_HISTORY_UI_PATH = Path(__file__).with_name("verification_history_ui
 RADAR_UI_PATH = Path(__file__).with_name("radar_ui.js")
 TRAJECTORY_NUCLEI_UI_PATH = Path(__file__).with_name("trajectory_nuclei_ui.js")
 TRAJECTORY_MAP_UI_PATH = Path(__file__).with_name("trajectory_map_ui.js")
+TRAJECTORY_HISTORY_UI_PATH = Path(__file__).with_name("trajectory_history_ui.js")
 RADAR_SOURCES_UI_PATH = Path(__file__).with_name("radar_sources_ui.js")
 HOME_POLISH_UI_PATH = Path(__file__).with_name("home_polish_ui.js")
 SEISMIC_EVENTS_UI_PATH = Path(__file__).with_name("seismic_events_ui.js")
@@ -44,6 +45,7 @@ def _dashboard_scripts() -> str:
         RADAR_UI_PATH,
         TRAJECTORY_NUCLEI_UI_PATH,
         TRAJECTORY_MAP_UI_PATH,
+        TRAJECTORY_HISTORY_UI_PATH,
         RADAR_SOURCES_UI_PATH,
         HOME_POLISH_UI_PATH,
         SEISMIC_EVENTS_UI_PATH,
