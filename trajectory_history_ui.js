@@ -57,6 +57,41 @@
     }).catch(e=>{leafletPromise=null;throw e;});
     return leafletPromise;
   }
+  function emphasis(L,layer,point,fill,radius,halo,label,popup){
+    const coords=[Number(point.lat),Number(point.lon)];
+    L.circleMarker(coords,{radius:halo,color:fill,weight:0,
+      fillColor:fill,fillOpacity:.22,interactive:false}).addTo(layer);
+    const marker=L.circleMarker(coords,{radius,color:'#fff',weight:3,
+      fillColor:fill,fillOpacity:1}).addTo(layer);
+    if(popup)marker.bindPopup(popup);
+    if(label)L.marker(coords,{interactive:false,icon:L.divIcon({
+      className:'trajectory-history-map-chip',
+      html:'<span>'+esc(label)+'</span>',iconSize:[165,28],iconAnchor:[-12,14]
+    })}).addTo(layer);
+    return marker;
+  }
+  function legend(){
+    return '<div class="trajectory-history-key" aria-label="Legenda del replay">'+
+      '<span><i class="giammoro"></i>Giammoro</span>'+
+      '<span><i class="selected"></i>Posizione selezionata</span>'+
+      '<span><i class="previous"></i>Posizioni precedenti</span>'+
+      '<span><i class="track"></i>Percorso osservato</span></div>';
+  }
+  if(!document.getElementById('trajectoryHistoryStrongStyle')){
+    const style=document.createElement('style');style.id='trajectoryHistoryStrongStyle';
+    style.textContent=[
+      '.trajectory-history-map-chip{background:transparent!important;border:0!important}',
+      '.trajectory-history-map-chip span{display:inline-block;background:#152b3c;color:#fff;padding:5px 9px;border-radius:20px;font:bold 11px system-ui;white-space:nowrap;box-shadow:0 2px 6px #0006}',
+      '.trajectory-history-key{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 0;font-size:12px;font-weight:650}',
+      '.trajectory-history-key span{display:inline-flex;align-items:center;gap:8px}',
+      '.trajectory-history-key i{display:inline-block;width:13px;height:13px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 2px #587184}',
+      '.trajectory-history-key .giammoro{background:#147f62}',
+      '.trajectory-history-key .selected{background:#e56a10}',
+      '.trajectory-history-key .previous{background:#7742a4}',
+      '.trajectory-history-key .track{width:24px;height:0;border:0;border-top:4px dashed #7742a4;border-radius:0;box-shadow:none}'
+    ].join('');
+    document.head.appendChild(style);
+  }
   async function drawMap(group,index){
     const token=++mapGeneration;
     const node=byId('trajectoryHistoryMap');
@@ -77,25 +112,20 @@
         }
       }
       plotted.clearLayers();
-      L.circleMarker([CENTER.lat,CENTER.lon],{
-        radius:8,color:'#fff',weight:2,fillColor:'#147f62',fillOpacity:1
-      }).addTo(plotted).bindPopup('<strong>Giammoro</strong><br>Punto di riferimento');
+      // The selected observation stays visually above the track and prior samples.
       const points=group.rows.slice(0,index+1);
       const positions=points.map(p=>[+p.lat,+p.lon]);
-      if(positions.length>1){
-        L.polyline(positions,{color:'#8952a2',weight:4,opacity:.9,dashArray:'6 5'})
-          .addTo(plotted).bindPopup('Centroidi osservati dello stesso track, non estensione della pioggia');
-      }
-      points.forEach((p,i)=>{
-        const current=i===index;
-        const marker=L.circleMarker([+p.lat,+p.lon],{
-          radius:current?9:5,color:'#fff',weight:2,
-          fillColor:current?'#b66a24':'#8952a2',fillOpacity:1
-        }).addTo(plotted);
-        marker.bindPopup('<strong>'+(current?'Posizione selezionata':'Osservazione')+'</strong><br>'+
-          esc(clock(p.timestamp))+'<br>Centro radar osservato, non area di pioggia');
-        if(current)marker.bringToFront();
-      });
+      if(positions.length>1)L.polyline(positions,{
+        color:'#7742a4',weight:5,opacity:.95,dashArray:'8 6'
+      }).addTo(plotted).bindPopup('Centroidi realmente osservati; non estensione della pioggia');
+      points.slice(0,-1).forEach(p=>emphasis(L,plotted,p,'#7742a4',5,10,null,
+        '<strong>Osservazione precedente</strong><br>'+esc(clock(p.timestamp))));
+      emphasis(L,plotted,{lat:CENTER.lat,lon:CENTER.lon},'#147f62',8,17,
+        'Giammoro','Giammoro · punto di riferimento');
+      const current=points[points.length-1];
+      if(current)emphasis(L,plotted,current,'#e56a10',10,20,
+        'Posizione selezionata','<strong>Posizione selezionata</strong><br>'+
+        esc(clock(current.timestamp))+'<br>Centro osservato, non area di pioggia');
       // Keep the basemap responsive when opening an initially hidden Analisi panel.
       setTimeout(()=>{if(map&&node.isConnected)map.invalidateSize();},0);
     }catch(err){
@@ -175,7 +205,7 @@
             '<select id="trajectoryHistorySelect" class="trajectory-control" style="width:100%;margin:7px 0 12px">'+options+'</select>'+
             '<div id="trajectoryHistoryMap" role="region" aria-label="Mappa geografica OpenStreetMap delle posizioni radar storiche" style="height:390px;position:relative;z-index:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface2)">'+
             '<p class="trajectory-fallback">Caricamento cartografia OpenStreetMap…</p></div>'+
-            '<p class="trajectory-caption">Verde: Giammoro · Viola: posizioni precedenti · Arancione: posizione selezionata · Tratteggio: percorso osservato</p>'+
+            legend()+
             '<p class="trajectory-status" id="trajectoryHistoryStamp">Osservazione '+(i+1)+'/'+g.rows.length+' · '+esc(clock(p.timestamp))+'</p>'+
             '<p class="trajectory-caption" id="trajectoryHistoryDetails">Centro osservato a '+km(CENTER,p).toFixed(1)+' km '+bearingFromGiammoro(p)+
             ' di Giammoro · Prodotto '+esc(p.product)+' · '+esc(p.tracking_quality)+
