@@ -210,7 +210,8 @@
     }
     // Echoes weaker than the tracking threshold remain separately visible.
     // A selected historical radar frame must never inherit later echoes.
-    const radarAligned=!frame||compatibleTime(frame.time,m.tr?.timestamp);
+    const radarAligned=!!m.weakEchoTimestamp &&
+      (!frame||compatibleTime(frame.time,m.weakEchoTimestamp));
     if(!m.demo && radarAligned && m.onLast){
       // No forecast is drawn from these unconfirmed regions.
       (Array.isArray(m.weakEchoes)?m.weakEchoes:[]).filter(validPoint).slice(0,20)
