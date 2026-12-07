@@ -250,7 +250,10 @@ def update_trajectory_verification(data: dict, previous: dict) -> None:
             continue
         issued = time(forecast.get("issued_at"))
         due = time(forecast.get("due_at"))
-        if issued is None or due is None or observed_at is None:
+        if issued is None or due is None:
+            continue
+        if observed_at is None:
+            kept.append(forecast)
             continue
         if observed_at <= issued:
             kept.append(forecast)
