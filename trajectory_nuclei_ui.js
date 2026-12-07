@@ -89,8 +89,11 @@
       if (cells.length>=6) break;
     }
     // Weak SRI echoes are observations, never tracked cells or ETA candidates.
-    const weakEchoes=(state.demo?[]:(Array.isArray(tr.weak_echoes)?tr.weak_echoes:[]))
-      .filter(safePoint).slice(0,20);
+    const echoSource=Array.isArray(tr.sri_weak_echoes)?tr.sri_weak_echoes:
+      (tr.product==='SRI'&&Array.isArray(tr.weak_echoes)?tr.weak_echoes:[]);
+    const weakEchoes=(state.demo?[]:echoSource).filter(safePoint).slice(0,20);
+    const weakEchoTimestamp=tr.sri_weak_echo_timestamp||
+      (tr.product==='SRI'?tr.timestamp:null);
     const p = cells[state.selected] || cells[0] || null;
     const sourceFresh = recent(data.meta?.last_check_iso) && recent(tr.timestamp);
     const history = (Array.isArray(tr.track_history)?tr.track_history:[])
@@ -113,7 +116,7 @@
       history.length>=2 && coherentInterval && number(motion.speed_kmh)!==null &&
       number(motion.direction_deg)!==null && motion.speed_kmh>0 && motion.speed_kmh<=90;
     const historyValid=history.length>=2 && coherentInterval && sourceFresh;
-    return {data,tr,cells,weakEchoes,p,history,selectedFrame,onLast,motion,validated,sourceFresh,historyValid,demo:state.demo,
+    return {data,tr,cells,weakEchoes,weakEchoTimestamp,p,history,selectedFrame,onLast,motion,validated,sourceFresh,historyValid,demo:state.demo,
       point:(!onLast && p?.isTracked && history[selectedFrame])?history[selectedFrame]:p};
   }
   function radialLabel(m) {
