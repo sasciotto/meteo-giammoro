@@ -201,6 +201,18 @@ def choose_candidate(candidates: list[dict], previous: dict|None, timestamp: str
     score,spatial,speed,cand=scored[0]
     if score>22:
         return candidates[0],{"status":"new_track","reason":"associazione debole","best_score":round(score,2)}
+    # Two similarly scored centroids may belong to separate convective cells.
+    # Do not silently transfer the track identity to the nearest one.
+    if len(scored)>1:
+        second_score,second_error,_,second=scored[1]
+        separation=haversine_km(cand["lat"],cand["lon"],second["lat"],second["lon"])
+        if second_score-score<=2.5 and separation<=12 and second_error<=max(12,spatial+5):
+            return cand,{
+                "status":"ambiguous","reason":"due nuclei compatibili con il track precedente",
+                "best_score":round(score,2),"alternative_score":round(second_score,2),
+                "candidate_separation_km":round(separation,1),
+                "candidates_evaluated":len(scored),
+            }
     return cand,{"status":"matched","score":round(score,2),"predicted_error_km":round(spatial,1),"implied_speed_kmh":round(speed,1),"candidates_evaluated":len(scored)}
 
 
@@ -259,6 +271,11 @@ def build_tracking(detection: dict, previous: dict|None, timestamp: str, age_min
     if detection.get("status")!="detected":
         return {**detection,"timestamp":timestamp,"age_minutes":age_minutes,"motion":{"status":"unavailable"},"association":{"status":"no_candidate"}}
     selected,assoc=choose_candidate(detection.get("candidates",[]),previous,timestamp)
+    # A different radar product cannot inherit the prior cell identity.
+    if selected and previous and previous.get("status")=="detected" and (
+        str(previous.get("product","")).upper()!=str(detection.get("product","")).upper()
+    ):
+        assoc={"status":"new_track","reason":"prodotto radar diverso: identità precedente non trasferibile"}
     if not selected:
         return {**detection,"timestamp":timestamp,"age_minutes":age_minutes,"motion":{"status":"unavailable"},"association":assoc}
     matched=assoc.get("status")=="matched"
@@ -273,7 +290,9 @@ def build_tracking(detection: dict, previous: dict|None, timestamp: str, age_min
             old_history=[{"track_id":tid,"timestamp":previous.get("timestamp"),"lat":pc.get("lat"),"lon":pc.get("lon"),"peak_value":previous.get("peak_value"),"pixels":pc.get("pixels")}]
     current_point={"track_id":tid,"timestamp":timestamp,"lat":selected["lat"],"lon":selected["lon"],"peak_value":selected.get("peak_value"),"pixels":selected.get("pixels")}
     history=(old_history+[current_point])[-4:]
-    motion=regression_motion(history,rlat,rlon) if matched else {"status":"new_cell"}
+    motion=regression_motion(history,rlat,rlon) if matched else {
+        "status":"ambiguous_association" if assoc.get("status")=="ambiguous" else "new_cell"
+    }
     cell=dict(selected); cell.pop("relevance",None)
     return {"status":"detected","product":detection["product"],"unit":detection["unit"],"threshold":detection.get("threshold"),"peak_value":selected.get("peak_value"),"scene_peak_value":detection.get("peak_value"),"candidate_count":detection.get("candidate_count",0),"candidates":detection.get("candidates",[]),"cell":cell,"timestamp":timestamp,"age_minutes":age_minutes,"track_id":tid,"association":assoc,"track_history":history,"motion":motion}
 
