@@ -85,7 +85,7 @@ def connected_components(mask: np.ndarray) -> list[list[tuple[int,int]]]:
     return comps
 
 
-def extract_candidates(content: bytes, rlat: float, rlon: float, product: str, radius_km: float=45, max_candidates: int=10) -> dict[str,Any]:
+def extract_candidates(content: bytes, rlat: float, rlon: float, product: str, radius_km: float=105, max_candidates: int=16) -> dict[str,Any]:
     product=product.upper()
     base=1.0 if product=="SRI" else 30.0
     unit="mm/h" if product=="SRI" else "dBZ"
@@ -101,14 +101,48 @@ def extract_candidates(content: bytes, rlat: float, rlon: float, product: str, r
         if not np.isfinite(arr).any():
             return {"status":"no_data","product":product,"unit":unit,"candidates":[]}
         global_peak=float(np.nanmax(arr))
-        if global_peak<base:
-            return {"status":"no_cell","product":product,"unit":unit,"peak_value":round(global_peak,2),"candidates":[]}
+        # A visible low-intensity echo does not necessarily meet the nucleus
+        # tracking threshold. Preserve its existence without assigning a track.
+        if global_peak<base and product!="SRI":
+            return {"status":"no_cell","product":product,"unit":unit,
+                    "peak_value":round(global_peak,2),"candidates":[],
+                    "weak_echoes":[],"scan_radius_km":radius_km}
         if product=="SRI":
             threshold=max(2.0,min(global_peak*0.45,12.0))
         else:
             threshold=max(30.0,min(global_peak*0.66,40.0))
         mask=np.isfinite(arr)&(arr>=threshold)
         comps=connected_components(mask)
+        # Separate, non-trackable layer for low SRI returns seen on the map.
+        # Never pass these echoes to choose_candidate(), ETA, or hazard scoring.
+        weak_echoes=[]
+        if product=="SRI":
+            weak_mask=np.isfinite(arr)&(arr>=0.25)&(arr<threshold)
+            for region in connected_components(weak_mask):
+                if len(region)<3:
+                    continue
+                rr=np.array([p[0] for p in region],dtype=int)
+                cc=np.array([p[1] for p in region],dtype=int)
+                values=arr[rr,cc]
+                gr=rr+int(win.row_off); gc=cc+int(win.col_off)
+                xs,ys=xy(ds.transform,gr.tolist(),gc.tolist(),offset="center")
+                if str(ds.crs).upper() not in {"EPSG:4326","OGC:CRS84"}:
+                    lons,lats=transform(ds.crs,"EPSG:4326",list(xs),list(ys))
+                else:
+                    lons,lats=list(xs),list(ys)
+                lat=float(np.mean(lats)); lon=float(np.mean(lons))
+                distance=haversine_km(rlat,rlon,lat,lon)
+                if distance>radius_km:
+                    continue
+                weak_echoes.append({
+                    "lat":round(lat,5),"lon":round(lon,5),
+                    "distance_km":round(distance,1),
+                    "pixels":len(region),
+                    "peak_value":round(float(np.max(values)),2),
+                    "unit":"mm/h","status":"unconfirmed_echo",
+                })
+            weak_echoes.sort(key=lambda c:(-c["pixels"],c["distance_km"]))
+            weak_echoes=weak_echoes[:20]
         candidates=[]
         for comp in comps:
             if len(comp)<2:
@@ -141,6 +175,8 @@ def extract_candidates(content: bytes, rlat: float, rlon: float, product: str, r
             "status":"detected" if candidates else "no_cell","product":product,"unit":unit,
             "threshold":round(threshold,2),"peak_value":round(global_peak,2),
             "candidate_count":len(candidates),"candidates":candidates,
+            "weak_echoes":weak_echoes,"scan_radius_km":radius_km,
+            "weak_echo_note":"Echi SRI osservati sotto la soglia del tracking: non sono nuclei validati, non producono ETA.",
         }
 
 
@@ -296,7 +332,7 @@ def build_tracking(detection: dict, previous: dict|None, timestamp: str, age_min
         "status":"ambiguous_association" if assoc.get("status")=="ambiguous" else "new_cell"
     }
     cell=dict(selected); cell.pop("relevance",None)
-    return {"status":"detected","product":detection["product"],"unit":detection["unit"],"threshold":detection.get("threshold"),"peak_value":selected.get("peak_value"),"scene_peak_value":detection.get("peak_value"),"candidate_count":detection.get("candidate_count",0),"candidates":detection.get("candidates",[]),"cell":cell,"timestamp":timestamp,"age_minutes":age_minutes,"track_id":tid,"association":assoc,"track_history":history,"motion":motion}
+    return {"status":"detected","product":detection["product"],"unit":detection["unit"],"threshold":detection.get("threshold"),"peak_value":selected.get("peak_value"),"scene_peak_value":detection.get("peak_value"),"candidate_count":detection.get("candidate_count",0),"candidates":detection.get("candidates",[]),"weak_echoes":detection.get("weak_echoes",[]),"scan_radius_km":detection.get("scan_radius_km"),"cell":cell,"timestamp":timestamp,"age_minutes":age_minutes,"track_id":tid,"association":assoc,"track_history":history,"motion":motion}
 
 
 def _raster_values(content: bytes, rlat: float, rlon: float, radii=(5,10,20,30)) -> dict:
