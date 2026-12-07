@@ -13,6 +13,20 @@ Rispondere, senza confondere misure e previsioni, a:
 - **Ci interesserà?** Eventuale *ETA di ingresso entro 5 km dal centro* calcolata dal backend, mai promessa di precipitazione reale sulla località; altre traiettorie possono sfiorare o non avvicinarsi.
 - **Si rafforza?** Solo variazione *indicativa del picco radar*, non prova di intensificazione dinamica del temporale.
 
+## Mappa geografica e fotogrammi radar (fase sperimentale)
+
+Oltre allo schema SVG è disponibile una mappa interattiva Leaflet/OpenStreetMap con posizione di Giammoro, centri radar, eventuale percorso storico e tratteggio del moto stimato. **È una mappa geografica**, non una previsione automatica d'impatto.
+
+La timeline radar riproduce solo i fotogrammi realmente scaricati dalla **nuova API REST Radar-DPC v2** (non dal vecchio WMS): per ogni slot SRI viene controllato il percorso file e il timestamp UTC restituito dalla fonte, viene aperto il GeoTIFF e si crea un PNG trasparente **georiferito** nella stessa impronta EPSG:4326. I PNG e il manifest `radar_frames/frames.json` sono creati unicamente durante il deploy Pages e **non vengono persistiti nel repository**. Massimo 7 fotogrammi ogni 10 minuti (~60 minuti), compatibilmente con rete, copertura e tempo massimo dedicato all'acquisizione. Se una delle osservazioni manca, resta una lacuna, non interpolata.
+
+- **Mappa**: sfondo OpenStreetMap con immagini SRI della Protezione Civile (stima dell'intensità al suolo, mm/h), legenda esplicita, coordinate e timestamp. La trasparenza non è dichiarazione di assenza di pioggia.
+- **Controlli**: Riproduci/Pausa, cursore fotogramma, attivazione/disattivazione layer radar e link ufficiale. I movimenti di mappa e lo zoom sono interattivi, con scorrimento rotella disabilitato per non interrompere lo scroll della pagina.
+- **Due tempi distinti**: i centri dei nuclei e lo storico del tracking sono misure separate dall'immagine SRI. Un fotogramma storico non deve mostrare come contemporanei centri comparsi solo dopo: il disegno dei centri viene filtrato per timestamp. Una proiezione tratteggiata è espressamente condizionale e non rappresenta pioggia futura.
+- **Simulazione**: disattiva automaticamente le immagini reali, così i nuclei inventati non vengono sovrapposti a osservazioni vere.
+- **Freschezza**: se l'archivio non è recente viene indicato come storico. Con mappa o radar non disponibili, restano lo schema SVG, gli indicatori di data-quality e il link originale. Nessun fallback inventa un'immagine.
+- **Licenza**: dati e immagini derivate Radar-DPC © Dipartimento della Protezione Civile, **CC BY-SA 4.0**, con attribuzione e collegamento alla licenza. Sfondo © OpenStreetMap contributors.
+- La sequenza radar non è una serie di centroidi interpolati e non viene usata dal backend per migliorare artificialmente confidenza o ETA.
+
 ## Origine dei dati
 
 Il pannello riusa **solo** `data.json → nowcast_tracking` già prodotto da `nowcast_v4.py` / `nowcast_v2.py`, comprendente `candidates`, `tracked_cell`, `track_history`, `association`, `track_quality`, `motion`, `timestamp`. Il tracciamento del centro è computato sui prodotti Radar-DPC, non sulle immagini del radar ufficiale.

@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Build a small, genuinely georeferenced SRI Radar-DPC frame sequence for Pages.
+
+Uses the post-January-2026 REST API (NOT the legacy WMS). Each published frame
+comes from one successfully downloaded, timestamp-checked GeoTIFF. No frames
+are synthesized/interpolated and network failures never imply zero rainfall.
+Nothing is committed to the repository; published PNGs live in Pages artifacts.
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import logging
+import math
+import re
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlparse
+
+import numpy as np
+from PIL import Image
+from rasterio.io import MemoryFile
+from rasterio.transform import from_bounds
+from rasterio.warp import Resampling, reproject
+
+import collector
+
+# Geographic extent: Giammoro / Gulf of Milazzo, about 100 km each direction.
+# Stored as [south, west, north, east] for the Leaflet ImageOverlay.
+BOUNDS = (37.72, 14.67, 38.69, 15.99)
+WIDTH, HEIGHT = 640, 470
+FRAME_LIMIT = 7
+STEP_MINUTES = 10
+MAX_AGE_MINUTES = 35
+MAX_RUNTIME_SECONDS = 115
+MAX_TIFF_BYTES = 48_000_000
+SOURCE = "Dipartimento della Protezione Civile — Radar-DPC SRI"
+SOURCE_URL = "https://radar.protezionecivile.it/#/pages/dashboard?zoom=6"
+LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/deed.it"
+# Lower bounds in mm/h; near-zero rain is transparent, not green.
+COLORS = (
+    (0.25, (42, 155, 102, 185)),
+    (1.0, (78, 195, 86, 190)),
+    (2.5, (206, 214, 57, 204)),
+    (5.0, (250, 172, 37, 211)),
+    (10.0, (230, 91, 48, 223)),
+    (20.0, (163, 56, 122, 232)),
+    (40.0, (112, 62, 158, 238)),
+)
+LOG = logging.getLogger("radar_frames")
+
+
+def iso(ms: int) -> str:
+    return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def utc_millis(now: datetime | None = None) -> int:
+    return int((now or datetime.now(timezone.utc)).timestamp() * 1000)
+
+
+def verify_api_response(payload: dict, requested_ms: int) -> str:
+    """Require the advertised real TIFF key to describe the requested UTC frame."""
+    key = payload.get("key")
+    url = payload.get("url")
+    if not isinstance(key, str) or not isinstance(url, str):
+        raise ValueError("File radar senza key/URL")
+    expected = datetime.fromtimestamp(requested_ms / 1000, tz=timezone.utc).strftime("%d-%m-%Y-%H-%M")
+    if not re.fullmatch(r"SRI/\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.tif", key):
+        raise ValueError("Nome del prodotto SRI non verificabile")
+    if key != f"SRI/{expected}.tif":
+        raise ValueError(f"Fotogramma DPC inatteso: {key}, richiesta {expected}")
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname != "dpc-radar.s3.eu-south-1.amazonaws.com":
+        raise ValueError("URL file radar fuori dall'archivio ufficiale previsto")
+    return url
+
+
+def download_tiff(product_ms: int) -> bytes:
+    headers = collector.dpc_api_headers() | {"content-type": "application/json"}
+    response = collector.SESSION.post(
+        f"{collector.DPC_RADAR_API}/downloadProduct",
+        json={"productType": "SRI", "productDate": int(product_ms)},
+        headers=headers,
+        timeout=20,
+    )
+    response.raise_for_status()
+    url = verify_api_response(response.json(), product_ms)
+    with collector.SESSION.get(url, timeout=30, stream=True) as remote:
+        remote.raise_for_status()
+        advertised = int(remote.headers.get("content-length", "0") or "0")
+        if advertised > MAX_TIFF_BYTES:
+            raise ValueError("TIFF radar oltre il limite di download")
+        out = io.BytesIO()
+        for chunk in remote.iter_content(chunk_size=512 * 1024):
+            out.write(chunk)
+            if out.tell() > MAX_TIFF_BYTES:
+                raise ValueError("TIFF radar oltre il limite di download")
+        return out.getvalue()
+
+
+def render_png(tiff: bytes) -> tuple[bytes, dict]:
+    """Warp the actual raster to exactly one common EPSG:4326 image footprint."""
+    south, west, north, east = BOUNDS
+    with MemoryFile(tiff) as mem, mem.open() as dataset:
+        if dataset.count < 1 or not dataset.crs:
+            raise ValueError("GeoTIFF radar senza CRS o dati")
+        dest = np.full((HEIGHT, WIDTH), np.nan, dtype=np.float32)
+        reproject(
+            source=dataset.read(1, masked=True),
+            destination=dest,
+            src_transform=dataset.transform,
+            src_crs=dataset.crs,
+            src_nodata=dataset.nodata,
+            dst_transform=from_bounds(west, south, east, north, WIDTH, HEIGHT),
+            dst_crs="EPSG:4326",
+            dst_nodata=np.nan,
+            resampling=Resampling.bilinear,
+            init_dest_nodata=True,
+        )
+    valid = np.isfinite(dest) & (dest > -9000) & (dest < 1000)
+    coverage = int(np.count_nonzero(valid))
+    if coverage < WIDTH * HEIGHT * 0.02:
+        raise ValueError("Raster senza copertura valida sufficiente nell'area")
+    rgba = np.zeros((HEIGHT, WIDTH, 4), dtype=np.uint8)
+    for i, (threshold, color) in enumerate(COLORS):
+        upper = COLORS[i + 1][0] if i + 1 < len(COLORS) else math.inf
+        mask = valid & (dest >= threshold) & (dest < upper)
+        rgba[mask] = color
+    colored = int(np.count_nonzero(rgba[..., 3]))
+    buffer = io.BytesIO()
+    Image.fromarray(rgba, mode="RGBA").save(buffer, format="PNG", optimize=True)
+    return buffer.getvalue(), {
+        "coverage_fraction": round(coverage / (WIDTH * HEIGHT), 3),
+        "echo_pixels": colored,
+    }
+
+
+def empty_manifest(now_ms: int) -> dict:
+    return {
+        "schema_version": "1.0",
+        "status": "unavailable",
+        "product": "SRI",
+        "unit": "mm/h",
+        "source": SOURCE,
+        "source_url": SOURCE_URL,
+        "license": "CC BY-SA 4.0",
+        "license_url": LICENSE_URL,
+        "generated_at": iso(now_ms),
+        "bounds": list(BOUNDS),
+        "frames": [],
+        "note": "Nessun fotogramma radar utilizzabile acquisito; dato non verificabile, non equivale ad assenza di pioggia.",
+    }
+
+
+def build(output: Path, now: datetime | None = None) -> dict:
+    """Never fail the surrounding weather workflow; fail closed on missing source."""
+    output.mkdir(parents=True, exist_ok=True)
+    now_ms = utc_millis(now)
+    manifest = empty_manifest(now_ms)
+    start = time.monotonic()
+    try:
+        latest = collector.dpc_last_product("SRI")
+        last_ms = int(latest["time"])
+        age = (now_ms - last_ms) / 60000
+        if age < -5 or age > MAX_AGE_MINUTES:
+            raise ValueError(f"Ultimo SRI non recente o nel futuro ({age:.1f} minuti)")
+        for index in range(FRAME_LIMIT):
+            if time.monotonic() - start > MAX_RUNTIME_SECONDS:
+                LOG.warning("Limite tempo frame radar raggiunto, non scarico altri TIFF")
+                break
+            requested_ms = last_ms - index * STEP_MINUTES * 60_000
+            try:
+                tiff = download_tiff(requested_ms)
+                png, stats = render_png(tiff)
+                name = f"sri-{requested_ms}.png"
+                (output / name).write_bytes(png)
+                manifest["frames"].append({
+                    "time": iso(requested_ms),
+                    "file": f"radar_frames/{name}",
+                    "echo_pixels": stats["echo_pixels"],
+                    "coverage_fraction": stats["coverage_fraction"],
+                })
+            except Exception as exc:
+                LOG.warning("Frame SRI %s non acquisito: %s", iso(requested_ms), exc)
+        manifest["frames"].reverse()
+        if manifest["frames"]:
+            manifest["status"] = "ok" if len(manifest["frames"]) >= 2 else "single_frame"
+            manifest["note"] = (
+                f"{len(manifest['frames'])} fotogrammi SRI reali verificati; "
+                "intervalli mancanti non interpolati e trasparenza non equivalente a pioggia assente."
+            )
+    except Exception as exc:
+        LOG.warning("Sequenza Radar-DPC non disponibile: %s", exc)
+    (output / "frames.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return manifest
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--output", default="_site/radar_frames")
+    args = p.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    summary = build(Path(args.output))
+    print("Radar-DPC SRI frames:", summary["status"], "count:", len(summary["frames"]))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

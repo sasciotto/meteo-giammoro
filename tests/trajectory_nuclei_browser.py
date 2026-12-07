@@ -11,7 +11,7 @@ import json
 import sys
 import tempfile
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -41,7 +41,51 @@ def prepare(root: Path) -> None:
         "motion":{"status":"new_cell"},
     }
     file.write_text(json.dumps(data,ensure_ascii=False),encoding="utf-8")
+    folder=root/"radar_frames"
+    folder.mkdir(exist_ok=True)
+    t=datetime.now(timezone.utc).replace(second=0,microsecond=0)
+    frames=[]
+    for minutes in (20,10,0):
+        at=t-timedelta(minutes=minutes)
+        ms=int(at.timestamp()*1000)
+        frames.append({"time":at.isoformat().replace("+00:00","Z"),
+                       "file":f"radar_frames/sri-{ms}.png",
+                       "echo_pixels":20,"coverage_fraction":.7})
+    (folder/"frames.json").write_text(json.dumps({
+        "schema_version":"1.0","status":"ok","product":"SRI","unit":"mm/h",
+        "bounds":[37.72,14.67,38.69,15.99],
+        "generated_at":t.isoformat(),"frames":frames,
+    }),encoding="utf-8")
 
+
+
+# Real Leaflet is not downloaded in CI; interactions and overlay identities
+# are exercised against a deterministic, browser-executed spatial API stub.
+LEAFLET_STUB = """
+window.__radarMapUrls=[];
+window.__radarMapMapCount=0;
+window.__radarMapRemoved=0;
+window.L = {
+  map(node){
+    node.dataset.mapInitialized='true';
+    window.__radarMapMapCount++;
+    return {
+      attributionControl:{addAttribution(){}},
+      setView(){return this;},fitBounds(){return this;},
+      invalidateSize(){},remove(){window.__radarMapRemoved++},
+      removeLayer(layer){layer.removed=true}
+    };
+  },
+  tileLayer(){return {addTo(){return this;},on(){return this;}};},
+  layerGroup(){return {addTo(){return this;},clearLayers(){return this;}};},
+  circleMarker(){return {addTo(){return this;},bindPopup(){return this;}};},
+  polyline(){return {addTo(){return this;},bindPopup(){return this;}};},
+  imageOverlay(url,bounds,opts){
+    window.__radarMapUrls.push({url,bounds,opts});
+    return {addTo(){return this;},on(){return this;},removed:false};
+  },
+};
+"""
 
 def run():
     OUT.mkdir(exist_ok=True)
@@ -65,6 +109,7 @@ def run():
                     )
                     context.route("https://**/*",lambda route:route.abort())
                     page=context.new_page()
+                    page.add_init_script(LEAFLET_STUB)
                     page_errors=[]
                     page.on("pageerror",lambda error:page_errors.append(str(error)))
                     page.goto(f"http://127.0.0.1:{server.server_port}/",
@@ -81,6 +126,22 @@ def run():
                     assert "Non stimabile" in box.inner_text()
                     assert box.locator("#trajectoryFrame").is_disabled()
                     assert box.locator(".trajectory-demo-banner").count()==0
+                    page.wait_for_function(
+                        "() => document.querySelector('#trajectoryGeoMap')?.dataset.mapInitialized==='true' && document.querySelector('#trajectoryRadarFrameLabel')?.textContent.includes('fotogramma 3/3')")
+                    assert "SRI osservato" in box.locator("#trajectoryRadarFrameLabel").inner_text()
+                    assert box.locator("#trajectoryRadarTimeline").is_enabled()
+                    assert page.evaluate("window.__radarMapUrls.length")>=1
+                    assert box.locator("#trajectoryRadarControls").is_visible()
+                    # Radar and centroid timelines are deliberately independent.
+                    box.locator("#trajectoryRadarTimeline").evaluate("""el=>{
+                      el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}));
+                    }""")
+                    assert "fotogramma 1/3" in box.locator("#trajectoryRadarFrameLabel").inner_text()
+                    assert "SRI osservato" in box.locator("#trajectoryRadarFrameLabel").inner_text()
+                    box.locator("#trajectoryRadarToggle").click()
+                    assert "Radar: nascosto" in box.inner_text()
+                    box.locator("#trajectoryRadarToggle").click()
+                    assert "Radar: visibile" in box.inner_text()
 
                     box.locator("#trajectoryDemoToggle").click()
                     assert box.locator(".trajectory-demo-banner").is_visible(), (
@@ -88,6 +149,8 @@ def run():
                         " / text="+box.inner_text()[:1000]
                     )
                     assert "DATI INVENTATI" in box.inner_text()
+                    assert "fotogrammi radar reali nascosti" in box.inner_text()
+                    assert box.locator("#trajectoryRadarPlay").is_disabled()
                     assert box.locator(".trajectory-vector").count()==1
                     assert "verso NE" in page.locator("#trajectoryMovement").inner_text()
                     assert "12 min" in box.inner_text()

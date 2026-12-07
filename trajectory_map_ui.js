@@ -1,0 +1,309 @@
+(() => {
+  'use strict';
+  // Real SRI GeoTIFF frames are rendered server-side and independently timestamped.
+  // Never create a "radar frame" from centroid points or simulated test positions.
+  const CENTER=[38.2018,15.31816];
+  const SOURCE='https://radar.protezionecivile.it/#/pages/dashboard?zoom=6';
+  const OSM='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const LEAFLET_CSS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+  const LEAFLET_JS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  const byId=id=>document.getElementById(id);
+  const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>(
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const validPoint=p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))&&
+    Number(p.lat)>=35&&Number(p.lat)<=41&&Number(p.lon)>=12&&Number(p.lon)<=19;
+  const parseTime=value=>Number.isFinite(Date.parse(value||''))?Date.parse(value):null;
+  const clock=value=>{
+    const stamp=parseTime(value);
+    return stamp===null?'orario non verificato':new Intl.DateTimeFormat('it-IT',{
+      timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',
+      day:'2-digit',month:'2-digit'
+    }).format(new Date(stamp));
+  };
+  const timeFresh=(value,maxMinutes)=>{const t=parseTime(value);
+    return t!==null&&t<=Date.now()+5*60000&&Date.now()-t<=maxMinutes*60000;
+  };
+  let leafletPromise=null, map=null, mapNode=null, overlay=null, vectors=null,
+    frameIndex=-1, playing=null, generation=0, lastModel=null,
+    manifest=null, loading=null, version='', showRadar=true;
+
+  function styles(){
+    if(byId('trajectoryMapStyles'))return;
+    const style=document.createElement('style');style.id='trajectoryMapStyles';
+    style.textContent=[
+      '.trajectory-geo-map.leaflet-container{z-index:0}',
+      '.trajectory-geo-map .leaflet-control-attribution{font-size:10px!important}',
+      '.trajectory-geo-map .leaflet-popup-content{font-size:12px;line-height:1.55}',
+      'html[data-theme="dark"] .trajectory-geo-map{background:#1b3242}',
+      'html[data-theme="dark"] .trajectory-geo-map .leaflet-control-zoom a{background:#243747;color:#edf5fa}',
+      '.trajectory-geo-map [data-map-issue]{font-size:12px;padding:12px;color:var(--muted)}',
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+  function ensureLeaflet(){
+    if(window.L?.map && window.L?.imageOverlay)return Promise.resolve();
+    if(leafletPromise)return leafletPromise;
+    leafletPromise=new Promise((resolve,reject)=>{
+      let done=false;
+      const timer=setTimeout(()=>complete(Error('Leaflet non disponibile: timeout')),12000);
+      function complete(error){
+        if(done)return;
+        done=true;clearTimeout(timer);
+        error?reject(error):resolve();
+      }
+      if(!byId('aisLeafletCss')&&!byId('trajectoryLeafletCss')){
+        const css=document.createElement('link');
+        css.id='trajectoryLeafletCss';css.rel='stylesheet';css.href=LEAFLET_CSS;
+        document.head.appendChild(css);
+      }
+      const script=document.createElement('script');
+      script.src=LEAFLET_JS;script.async=true;
+      script.onload=()=>window.L?.map&&window.L?.imageOverlay?complete():complete(Error('Leaflet non avviato'));
+      script.onerror=()=>complete(Error('Libreria mappa non raggiungibile'));
+      document.head.appendChild(script);
+    }).catch(error=>{leafletPromise=null;throw error;});
+    return leafletPromise;
+  }
+  function validManifest(data){
+    if(!data||data.schema_version!=='1.0'||data.product!=='SRI'||!Array.isArray(data.frames)||
+      !Array.isArray(data.bounds)||data.bounds.length!==4)return false;
+    const b=data.bounds.map(Number);
+    return b.every(Number.isFinite)&&b[0]>=35&&b[1]>=12&&b[2]<=41&&b[3]<=19&&
+      b[0]<b[2]&&b[1]<b[3];
+  }
+  function cleanFrames(payload){
+    if(!validManifest(payload))return {status:'unavailable',frames:[]};
+    const frames=payload.frames.filter(row=>{
+      if(!row||typeof row.file!=='string'||!/^radar_frames\/sri-\d{13}\.png$/.test(row.file))
+        return false;
+      const match=/sri-(\d{13})\.png$/.exec(row.file);
+      const n=Number(match?.[1]),stamp=parseTime(row.time);
+      return stamp!==null&&n===stamp&&stamp<=Date.now()+5*60000 &&
+        stamp>=Date.now()-2*60*60*1000;
+    }).sort((a,b)=>parseTime(a.time)-parseTime(b.time)).slice(-7);
+    return {...payload,frames};
+  }
+  async function loadFrames(){
+    const current=String(lastModel?.data?.meta?.last_check_iso||'');
+    if(loading)return loading;
+    if(manifest&&version===current)return manifest;
+    version=current;
+    loading=(async()=>{
+      try{
+        const response=await fetch('radar_frames/frames.json?v='+encodeURIComponent(current),{
+          cache:'no-store'
+        });
+        if(!response.ok)throw Error('Manifest radar non acquisibile');
+        const result=cleanFrames(await response.json());
+        manifest=result;
+        frameIndex=result.frames.length-1;
+      }catch(_){
+        manifest={status:'unavailable',frames:[]};
+        frameIndex=-1;
+      }finally{loading=null;}
+      return manifest;
+    })();
+    return loading;
+  }
+  function pause(){
+    if(playing!==null){clearInterval(playing);playing=null;}
+    const button=byId('trajectoryRadarPlay');
+    if(button)button.textContent='Riproduci radar';
+  }
+  function currentFrame(){
+    const frames=manifest?.frames||[];
+    return frames[frameIndex]||null;
+  }
+  function presentStamp(){
+    return currentFrame()?parseTime(currentFrame().time):null;
+  }
+  function updateCaption(){
+    const el=byId('trajectoryRadarFrameLabel');
+    const slider=byId('trajectoryRadarTimeline');
+    const play=byId('trajectoryRadarPlay');
+    const toggle=byId('trajectoryRadarToggle');
+    const frames=manifest?.frames||[];
+    if(slider){slider.min='0';slider.max=String(Math.max(0,frames.length-1));
+      slider.value=String(Math.max(0,frameIndex));
+      slider.disabled=frames.length<2||!!lastModel?.demo;}
+    if(play){play.disabled=frames.length<2||!!lastModel?.demo;
+      play.textContent=playing===null?'Riproduci radar':'Pausa';}
+    if(toggle){toggle.disabled=frames.length===0||!!lastModel?.demo;
+      toggle.textContent=showRadar?'Radar: visibile':'Radar: nascosto';
+      toggle.setAttribute('aria-pressed',String(showRadar));}
+    if(!el)return;
+    if(lastModel?.demo){el.textContent='SIMULAZIONE: fotogrammi radar reali nascosti. I nuclei sono inventati.';return;}
+    if(!frames.length){el.textContent='Radar-DPC: fotogrammi non disponibili o non verificati. La mappa mostra soltanto i punti di tracking; la copertura radar non è verificabile.';return;}
+    const frame=currentFrame(),age=timeFresh(frame.time,40);
+    const latest=timeFresh(frames[frames.length-1]?.time,40);
+    const gaps=frames.length>1?frames.slice(1).some((f,i)=>parseTime(f.time)-parseTime(frames[i].time)>11*60000):false;
+    el.textContent='SRI osservato · '+clock(frame.time)+' · fotogramma '+(frameIndex+1)+'/'+frames.length+
+      (age&&latest?' · recente':' · ARCHIVIO NON RECENTE')+
+      (gaps?' · alcuni intervalli mancanti':'')+
+      (showRadar?'':' · overlay disattivato')+'. I centroidi sono osservazioni separate.';
+  }
+  function fitAndDraw(){
+    if(!map||!vectors||!lastModel)return;
+    vectors.clearLayers();
+    const L=window.L,m=lastModel;
+    const reference=L.circleMarker(CENTER,{
+      radius:7,color:'#fff',weight:2,fillColor:'#147f62',fillOpacity:1
+    }).addTo(vectors);
+    reference.bindPopup('<strong>Giammoro</strong><br>Punto di riferimento, non osservazione di pioggia');
+    const frameTime=presentStamp(); // A hidden radar layer does not change observation time.
+    const radarIsHistorical=frameTime!==null && parseTime(m.tr?.timestamp)!==null &&
+      frameTime<parseTime(m.tr.timestamp)-4*60000;
+    let history=(Array.isArray(m.history)?m.history:[]).filter(validPoint);
+    if(radarIsHistorical)history=history.filter(p=>parseTime(p.timestamp)<=frameTime+2*60000);
+    // Historical radar frames never receive future centroid positions.
+    if(history.length>1){
+      L.polyline(history.map(p=>[p.lat,p.lon]),{
+        color:'#874a9e',weight:3,dashArray:'6 5',opacity:.9
+      }).addTo(vectors).bindPopup('Percorso dei centri del medesimo track, non footprint del nucleo.');
+    }
+    const selected=m.p;
+    let active=selected&&validPoint(selected)?m.point||selected:null;
+    if(radarIsHistorical){
+      active=selected?.isTracked && history.length?history[history.length-1]:null;
+    }
+    if(!m.demo && !radarIsHistorical){
+      (Array.isArray(m.cells)?m.cells:[]).filter(validPoint).slice(0,6).forEach((p,i)=>{
+        const current=L.circleMarker([p.lat,p.lon],{
+          radius:i===0?8:6,color:'#fff',weight:2,fillColor:'#1c7899',fillOpacity:.95
+        }).addTo(vectors);
+        current.bindPopup('Centro radar '+(i+1)+' (non area di pioggia) · '+
+          (i===0?'track principale':'cella secondaria')+'<br>Riferito a '+clock(m.tr.timestamp));
+      });
+    }else if(m.demo){
+      (Array.isArray(m.cells)?m.cells:[]).filter(validPoint).slice(0,6).forEach((p,i)=>{
+        L.circleMarker([p.lat,p.lon],{radius:7,color:'#fff',weight:2,
+          fillColor:'#ba6e31',fillOpacity:.95}).addTo(vectors)
+          .bindPopup('SIMULAZIONE DIDATTICA · nucleo inventato '+(i+1));
+      });
+    }else if(active&&validPoint(active)){
+      L.circleMarker([active.lat,active.lon],{radius:8,color:'#fff',weight:2,
+        fillColor:'#874a9e',fillOpacity:.96}).addTo(vectors)
+        .bindPopup('Centro del track osservato alle '+clock(active.timestamp)+
+          ' · non è il nucleo radar completo');
+    }
+    if(active&&validPoint(active)&&m.validated&&!radarIsHistorical){
+      const theta=Number(m.motion.direction_deg)*Math.PI/180;
+      const km=Number(m.motion.speed_kmh)*.5;
+      const lat=Number(active.lat)+km*Math.cos(theta)/111.32;
+      const lon=Number(active.lon)+km*Math.sin(theta)/
+        (111.32*Math.cos(Number(active.lat)*Math.PI/180));
+      if(Number.isFinite(lat)&&Number.isFinite(lon)){
+        const end=[lat,lon],start=[Number(active.lat),Number(active.lon)];
+        L.polyline([start,end],{color:'#125f91',weight:3,dashArray:'7 7'})
+          .addTo(vectors).bindPopup('Estrapolazione lineare +30 min, NON previsione di impatto');
+        L.circleMarker(end,{radius:4,color:'#125f91',fillColor:'#125f91',
+          fillOpacity:1}).addTo(vectors)
+          .bindPopup('Punto ipotetico a 30 min, traiettoria non garantita');
+      }
+    }
+  }
+  function updateOverlay(){
+    if(!map||!window.L)return;
+    if(overlay){map.removeLayer(overlay);overlay=null;}
+    const frame=currentFrame(),bounds=manifest?.bounds;
+    if(showRadar&&!lastModel?.demo&&frame&&Array.isArray(bounds)&&bounds.length===4){
+      overlay=window.L.imageOverlay(frame.file,[[bounds[0],bounds[1]],[bounds[2],bounds[3]]],{
+        opacity:.82,interactive:false,alt:'Stima radar SRI reale '+clock(frame.time),
+        pane:map.getPane?.('trajectoryRadar')?'trajectoryRadar':undefined
+      }).addTo(map);
+      overlay.bringToBack?.();
+      overlay.on?.('error',()=>{
+        if(byId('trajectoryRadarFrameLabel'))byId('trajectoryRadarFrameLabel').textContent=
+          'Immagine radar non caricabile: mostrare solo posizione e consultare Radar-DPC ufficiale.';
+      });
+    }
+    fitAndDraw();
+    updateCaption();
+  }
+  function attachControls(){
+    const play=byId('trajectoryRadarPlay'),slider=byId('trajectoryRadarTimeline'),
+      toggle=byId('trajectoryRadarToggle');
+    play?.addEventListener('click',()=>{
+      if(lastModel?.demo||!manifest?.frames||manifest.frames.length<2)return;
+      if(playing!==null){pause();return;}
+      if(frameIndex>=manifest.frames.length-1)frameIndex=-1;
+      playing=setInterval(()=>{
+        if(!document.body.classList.contains('mode-expert')||lastModel?.demo){pause();return;}
+        frameIndex=(frameIndex+1)%manifest.frames.length;
+        updateOverlay();
+      },1000);
+      updateCaption();
+    });
+    slider?.addEventListener('input',()=>{
+      pause();frameIndex=Number(slider.value);updateOverlay();
+    });
+    toggle?.addEventListener('click',()=>{
+      pause();showRadar=!showRadar;updateOverlay();
+    });
+  }
+  function teardownStaleMap(node){
+    if(map && mapNode!==node){
+      try{map.remove();}catch(_){}
+      map=null;mapNode=null;overlay=null;vectors=null;
+    }
+  }
+  function createMap(node){
+    teardownStaleMap(node);
+    if(map)return;
+    const L=window.L;
+    mapNode=node;
+    map=L.map(node,{scrollWheelZoom:false,preferCanvas:true}).setView(CENTER,10);
+    L.tileLayer(OSM,{
+      maxZoom:17,attribution:'&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    map.attributionControl?.addAttribution?.('SRI: Radar-DPC · CC BY-SA 4.0');
+    const radarPane=map.createPane?.('trajectoryRadar');
+    if(radarPane){radarPane.style.zIndex='350';radarPane.style.pointerEvents='none';}
+    vectors=L.layerGroup().addTo(map);
+    map.fitBounds([[37.72,14.67],[38.69,15.99]],{padding:[12,12],maxZoom:10});
+    window.setTimeout(()=>map?.invalidateSize?.(),0);
+  }
+  async function show(){
+    const node=byId('trajectoryGeoMap');
+    if(!node||!document.body?.classList.contains('mode-expert'))return;
+    const token=++generation;
+    styles();
+    attachControls();
+    try{
+      await ensureLeaflet();
+      if(token!==generation||!node.isConnected||
+         !document.body?.classList.contains('mode-expert'))return;
+      createMap(node);
+      updateOverlay();
+    }catch(_){
+      if(node.isConnected)node.innerHTML='<div data-map-issue>La mappa esterna non si carica. Lo schema dei nuclei sottostante resta consultabile. <a href="'+SOURCE+'" target="_blank" rel="noopener noreferrer">Radar ufficiale</a>.</div>';
+      updateCaption();
+    }
+    if(!manifest || version!==String(lastModel?.data?.meta?.last_check_iso||'')){
+      await loadFrames();
+      if(token===generation&&node.isConnected){
+        if(map)updateOverlay();
+        else updateCaption();
+      }
+    }
+  }
+  window.renderTrajectoryMap=m=>{
+    lastModel=m;
+    pause();
+    if(m.demo){frameIndex=manifest?.frames?.length-1||-1;}
+    // Existing trajectory rendering replaces its innerHTML; map must be remounted.
+    const node=byId('trajectoryGeoMap');
+    teardownStaleMap(node);
+    updateCaption();
+    show();
+  };
+  // Only render in the Analisi view. Destroy animation when user changes sections.
+  document.addEventListener('click',event=>{
+    const btn=event.target.closest?.('.mode-btn');
+    if(!btn)return;
+    pause();
+    if(btn.id==='expertBtn'){
+      window.setTimeout(()=>show(),80);
+    }
+  },true);
+})();

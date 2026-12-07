@@ -34,13 +34,13 @@ def test_motion_not_assumed_from_one_frame_or_unreliable_tracking():
 def test_no_fabricated_radar_frames_new_provider_or_navigation_color():
     js=Path("trajectory_nuclei_ui.js").read_text(encoding="utf-8")
     assert "Non è un’animazione dei fotogrammi radar" in js
-    assert "non è un’immagine radar" in js
+    assert "Schema dei centroidi osservati" in js
     assert "DATI INVENTATI" in js
-    assert "né una previsione meteorologica autonoma" in js
+    assert "le proiezioni non sono previsioni autonome" in js
     assert "window.renderTrajectoryNuclei" in js
     assert "fetch(" not in js
     assert "setInterval" not in js
-    assert "OpenStreetMap" not in js
+    assert "OpenStreetMap" in js
     assert "mmsi" not in js.lower()
     assert "document.body.className" not in js
 
