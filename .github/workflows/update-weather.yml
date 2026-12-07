@@ -294,9 +294,9 @@ jobs:
         if: steps.freshness.outputs.should_run == 'true'
         run: python analysis_quality_update.py --data data.json
 
-      - name: Archivia osservazioni radar reali (best effort, nessuna simulazione)
+      - name: Archivia osservazioni radar reali (nessuna simulazione)
         if: steps.freshness.outputs.should_run == 'true'
-        run: python trajectory_observations.py --data data.json --archive trajectory_observations.json || echo "::warning::Archivio traiettorie non aggiornato"
+        run: python trajectory_observations.py --data data.json --archive trajectory_observations.json
 
       - name: Convalida dataset pronto per pubblicazione e persistenza
         id: weather_data_ready
