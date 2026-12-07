@@ -1,4 +1,4 @@
-from nowcast_v2 import choose_candidate, regression_motion, _raster_values, significant_lightning_change, lightning_summary
+from nowcast_v2 import choose_candidate, build_tracking, regression_motion, _raster_values, significant_lightning_change, lightning_summary
 import numpy as np
 from rasterio.io import MemoryFile
 from rasterio.transform import from_bounds
@@ -143,3 +143,40 @@ def test_legacy_unavailable_summary_keeps_v4_cleanup_marker():
         "source":"Radar-DPC LTG / LAMPINET",
     })
     assert text=="LTG/LAMPINET non disponibile in questo ciclo; nessun dato di fulminazione viene inventato."
+
+
+def test_ambiguous_nearby_cells_do_not_inherit_track_identity():
+    prev=previous_track()
+    candidates=[
+        {"lat":38.2,"lon":15.208,"pixels":20,"peak_value":20,"relevance":20,"bearing":"W","distance_km":10},
+        {"lat":38.2,"lon":15.212,"pixels":20,"peak_value":20,"relevance":19,"bearing":"W","distance_km":9},
+    ]
+    chosen,assoc=choose_candidate(candidates,prev,"2026-10-10T12:30+00:00")
+    assert chosen in candidates
+    assert assoc["status"]=="ambiguous"
+    out=build_tracking({"status":"detected","product":"SRI","unit":"mm/h",
+        "candidates":candidates},prev,"2026-10-10T12:30+00:00",0,38.2,15.318)
+    assert out["track_id"]!=prev["track_id"]
+    assert out["motion"]["status"]=="ambiguous_association"
+    assert out["association"]["status"]=="ambiguous"
+
+
+def test_unique_candidate_preserves_track_identity():
+    prev=previous_track()
+    candidates=[{"lat":38.2,"lon":15.21,"pixels":20,"peak_value":20,
+        "relevance":20,"bearing":"W","distance_km":9}]
+    out=build_tracking({"status":"detected","product":"SRI","unit":"mm/h",
+        "candidates":candidates},prev,"2026-10-10T12:30+00:00",0,38.2,15.318)
+    assert out["association"]["status"]=="matched"
+    assert out["track_id"]==prev["track_id"]
+
+
+def test_product_change_starts_new_track_even_with_matching_centroid():
+    prev=previous_track()
+    candidate={"lat":38.2,"lon":15.21,"pixels":20,"peak_value":20,
+        "relevance":20,"bearing":"W","distance_km":9}
+    out=build_tracking({"status":"detected","product":"VMI","unit":"dBZ",
+        "candidates":[candidate]},prev,"2026-10-10T12:30+00:00",0,38.2,15.318)
+    assert out["association"]["status"]=="new_track"
+    assert out["track_id"]!=prev["track_id"]
+    assert out["motion"]["status"]=="new_cell"
