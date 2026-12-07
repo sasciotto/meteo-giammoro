@@ -319,6 +319,7 @@
       '<a class="source-link trajectory-control" href="'+RADAR_URL+
       '" target="_blank" rel="noopener noreferrer">Radar ufficiale</a></div></header>'+
       sim+
+      '<div id="trajectoryRealReplay" aria-label="Replay storico di osservazioni reali"></div>'+
       '<div class="trajectory-reading" aria-label="Lettura rapida del nucleo">'+
       '<div><small>Posizione rispetto a Giammoro</small><strong>'+
       esc(!available?'Non rilevabile':bearingName(bearing)+' · '+fmt(dist,1)+' km')+'</strong></div>'+
@@ -438,6 +439,7 @@
       },1100);
     });
     window.renderTrajectoryMap?.(m);
+    window.renderTrajectoryHistory?.();
   }
   window.renderTrajectoryNuclei = data => {
     stopPlayback();
