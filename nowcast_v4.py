@@ -203,6 +203,123 @@ def assess_tracking_quality(data: dict) -> dict:
     return quality
 
 
+def update_trajectory_verification(data: dict, previous: dict) -> None:
+    """Verify prior 15/30-min centroid extrapolations against the SAME observed radar track.
+
+    Diagnostic geometric error only; never treat it as impact probability or ground truth.
+    Pending forecasts survive refreshes, but expire after 45 minutes.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    tr = data.get("nowcast_tracking", {}) or {}
+    old = (previous.get("nowcast_tracking", {}) or {})
+    old_check = old.get("trajectory_verification", {}) or {}
+
+    def time(value):
+        try:
+            d = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
+        except (ValueError, TypeError):
+            return None
+
+    def finite(value):
+        try:
+            result = float(value)
+            return result if math.isfinite(result) else None
+        except (ValueError, TypeError):
+            return None
+
+    observed_at = time(tr.get("timestamp"))
+    cell = tr.get("tracked_cell") or tr.get("cell") or {}
+    lat, lon = finite(cell.get("lat")), finite(cell.get("lon"))
+    valid_location = lat is not None and lon is not None and 35 <= lat <= 41 and 12 <= lon <= 19
+    track = str(tr.get("track_id") or "")
+    fresh = finite(tr.get("age_minutes"))
+    trustworthy = (
+        tr.get("status") == "detected" and track and valid_location
+        and tr.get("association", {}).get("status") == "matched"
+        and tr.get("track_quality", {}).get("status") == "good"
+        and fresh is not None and 0 <= fresh <= 35
+    )
+    pending = old_check.get("pending", []) if isinstance(old_check.get("pending"), list) else []
+    results = old_check.get("results", []) if isinstance(old_check.get("results"), list) else []
+    results = [r for r in results if isinstance(r, dict)][-30:]
+    kept = []
+    for forecast in pending[-16:]:
+        if not isinstance(forecast, dict):
+            continue
+        issued = time(forecast.get("issued_at"))
+        due = time(forecast.get("due_at"))
+        if issued is None or due is None or observed_at is None:
+            continue
+        if observed_at <= issued:
+            kept.append(forecast)
+            continue
+        if observed_at > due + timedelta(minutes=5):
+            # Missed verification window: do not infer an error from missing data.
+            continue
+        if observed_at < due - timedelta(minutes=5):
+            kept.append(forecast)
+            continue
+        if not trustworthy or track != forecast.get("track_id") or tr.get("product") != forecast.get("product"):
+            continue
+        pred_lat, pred_lon = finite(forecast.get("lat")), finite(forecast.get("lon"))
+        if pred_lat is None or pred_lon is None:
+            continue
+        error = v2.haversine_km(pred_lat, pred_lon, lat, lon)
+        results.append({
+            "horizon_minutes": forecast["horizon_minutes"],
+            "issued_at": forecast["issued_at"],
+            "observed_at": tr["timestamp"],
+            "track_id": track,
+            "error_km": round(error, 2),
+            "metric_version": "centroid-position-v1",
+        })
+    # Carry pending forecasts only while attached to the same track.
+    if trustworthy and observed_at is not None:
+        motion = tr.get("motion", {}) or {}
+        speed = finite(motion.get("speed_kmh"))
+        direction = finite(motion.get("direction_deg"))
+        if motion.get("status") == "tracked" and speed is not None and 0 < speed <= 90 and direction is not None:
+            for minutes in (15, 30):
+                angle = math.radians(direction)
+                distance = speed * minutes / 60
+                predicted_lat = lat + math.degrees(distance * math.cos(angle) / v2.EARTH_KM)
+                cos_lat = math.cos(math.radians(lat))
+                if abs(cos_lat) < 0.1:
+                    continue
+                predicted_lon = lon + math.degrees(distance * math.sin(angle) / (v2.EARTH_KM * cos_lat))
+                kept.append({
+                    "track_id": track, "product": tr.get("product"),
+                    "issued_at": tr["timestamp"],
+                    "due_at": (observed_at + timedelta(minutes=minutes)).isoformat(),
+                    "horizon_minutes": minutes,
+                    "lat": round(predicted_lat, 6), "lon": round(predicted_lon, 6),
+                })
+    # Pending predictions older than 35 min never remain actionable.
+    if observed_at:
+        kept = [p for p in kept if (t := time(p.get("due_at"))) and
+                observed_at <= t + timedelta(minutes=5)]
+    results = results[-30:]
+    summaries = {}
+    for horizon in (15, 30):
+        errors = [finite(r.get("error_km")) for r in results
+                  if r.get("horizon_minutes") == horizon and r.get("metric_version") == "centroid-position-v1"]
+        errors = [e for e in errors if e is not None]
+        summaries[str(horizon)] = {
+            "samples": len(errors),
+            "mean_error_km": round(sum(errors) / len(errors), 2) if errors else None,
+        }
+    tr["trajectory_verification"] = {
+        "metric_version": "centroid-position-v1",
+        "status": "evaluated" if results else "collecting",
+        "pending": kept[-12:],
+        "results": results,
+        "horizons": summaries,
+        "note": "Errore geografico dei centroidi per track identico; non probabilita di pioggia o impatto.",
+    }
+
+
 def _confidence_label(score: int) -> str:
     return "Bassa" if score < 40 else "Media" if score < 65 else "Alta" if score < 85 else "Molto alta"
 
@@ -305,6 +422,7 @@ def run(data_path: Path, previous_path: Path | None = None, history_path: Path |
     data.setdefault("meta", {})["last_check_iso"] = collector.now_local().isoformat(timespec="seconds")
     attach_hazard_cells(data)
     assess_tracking_quality(data)
+    update_trajectory_verification(data, previous)
     approaching_cells.update(data, previous, rlat, rlon)
 
     # v2 ha già acquisito LTG/LAMPINET dalla Protezione Civile.
