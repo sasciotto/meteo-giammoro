@@ -6,6 +6,9 @@ URL or download the file, and do not write data to the repository.
 """
 from datetime import datetime, timezone
 from urllib.parse import urlparse
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import collector
 
 last=collector.dpc_last_product("SRI")
