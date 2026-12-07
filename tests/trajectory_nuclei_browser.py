@@ -67,7 +67,7 @@ def run():
                     page=context.new_page()
                     page.goto(f"http://127.0.0.1:{server.server_port}/",
                               wait_until="domcontentloaded")
-                    page.wait_for_selector("#trajectoryNucleiSection")
+                    page.wait_for_selector("#trajectoryNucleiSection",state="attached")
                     page.locator("#expertBtn").click()
                     box=page.locator("#trajectoryNucleiSection")
                     assert box.is_visible()
