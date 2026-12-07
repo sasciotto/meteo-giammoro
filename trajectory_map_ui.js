@@ -119,6 +119,25 @@
   function presentStamp(){
     return currentFrame()?parseTime(currentFrame().time):null;
   }
+  // Radar frames and centroid positions are independent observations.
+  // Never claim a visual match when the timestamps differ by more than four minutes.
+  function compatibleTime(a,b,minutes=4){
+    const first=parseTime(a),second=parseTime(b);
+    return first!==null&&second!==null&&Math.abs(first-second)<=minutes*60000;
+  }
+  function radarMatch(m){
+    if(m?.demo)return {status:'demo',point:null};
+    const frame=currentFrame();
+    if(!frame)return {status:'no_radar',point:null};
+    const tr=m?.tr||{};
+    if(compatibleTime(frame.time,tr.timestamp))return {status:'current',point:m.p};
+    const history=Array.isArray(m?.history)?m.history:[];
+    const candidates=history.filter(p=>validPoint(p)&&compatibleTime(frame.time,p.timestamp));
+    if(candidates.length)return {status:'history',point:candidates.reduce((a,b)=>
+      Math.abs(parseTime(a.timestamp)-parseTime(frame.time))<=
+      Math.abs(parseTime(b.timestamp)-parseTime(frame.time))?a:b)};
+    return {status:'mismatch',point:null};
+  }
   function updateCaption(){
     const el=byId('trajectoryRadarFrameLabel');
     const slider=byId('trajectoryRadarTimeline');
@@ -139,10 +158,15 @@
     const frame=currentFrame(),age=timeFresh(frame.time,40);
     const latest=timeFresh(frames[frames.length-1]?.time,40);
     const gaps=frames.length>1?frames.slice(1).some((f,i)=>parseTime(f.time)-parseTime(frames[i].time)>11*60000):false;
+    const match=radarMatch(lastModel);
     el.textContent='SRI osservato · '+clock(frame.time)+' · fotogramma '+(frameIndex+1)+'/'+frames.length+
       (age&&latest?' · recente':' · ARCHIVIO NON RECENTE')+
       (gaps?' · alcuni intervalli mancanti':'')+
-      (showRadar?'':' · overlay disattivato')+'. I centroidi sono osservazioni separate.';
+      (showRadar?'':' · overlay disattivato')+
+      (match.status==='history'?' · centro storico sincronizzato (±4 min)':
+       match.status==='current'?' · centro recente sincronizzato (±4 min)':
+       ' · ORARI NON COINCIDENTI: nessun centro sovrapposto')+
+      '. I centroidi sono osservazioni separate.';
   }
   function fitAndDraw(){
     if(!map||!vectors||!lastModel)return;
@@ -152,15 +176,23 @@
       radius:7,color:'#fff',weight:2,fillColor:'#147f62',fillOpacity:1
     }).addTo(vectors);
     reference.bindPopup('<strong>Giammoro</strong><br>Punto di riferimento, non osservazione di pioggia');
-    const frameTime=presentStamp(); // A hidden radar layer does not change observation time.
-    const radarIsHistorical=frameTime!==null && parseTime(m.tr?.timestamp)!==null &&
-      frameTime<parseTime(m.tr.timestamp)-4*60000;
+    const frame=currentFrame();
+    const match=radarMatch(m);
+    // Historical cursor and radar carousel are separate controls: never draw a
+    // currently observed centroid on an incompatible or historical radar frame.
+    const manualHistory=!m.onLast && m.p?.isTracked;
+    const radarMismatch=!!frame && match.status==='mismatch';
+    const radarIsHistorical=!!frame && match.status==='history';
     let history=(Array.isArray(m.history)?m.history:[]).filter(validPoint);
-    if(radarIsHistorical)history=history.filter(p=>parseTime(p.timestamp)<=frameTime+2*60000);
-    // During manual playback show only points observed up to the selected time.
-    // Avoid mixing a historical cursor with future track positions.
-    if(!m.onLast && m.p?.isTracked && Number.isInteger(m.selectedFrame) && m.selectedFrame>=0)
+    if(frame && !m.demo){
+      const limit=parseTime(frame.time);
+      history=history.filter(p=>parseTime(p.timestamp)<=limit+4*60000);
+    }
+    if(manualHistory && Number.isInteger(m.selectedFrame) && m.selectedFrame>=0)
       history=history.filter(p=>parseTime(p.timestamp)<=parseTime(m.history[m.selectedFrame]?.timestamp));
+    // When the map shows a radar frame, the track only displays points actually
+    // acquired by then. If none matches the frame, suppress the track entirely.
+    if(radarMismatch)history=[];
     // Historical radar frames never receive future centroid positions.
     if(history.length>1 && m.p?.isTracked){
       L.polyline(history.map(p=>[p.lat,p.lon]),{
@@ -178,10 +210,12 @@
     }
     const selected=m.p;
     let active=selected&&validPoint(selected)?m.point||selected:null;
-    if(radarIsHistorical){
-      active=selected?.isTracked && history.length?history[history.length-1]:null;
+    if(frame && !m.demo){
+      active=match.point&&validPoint(match.point)?match.point:null;
     }
-    if(!m.demo && !radarIsHistorical){
+    if(manualHistory)active=m.point&&validPoint(m.point)?m.point:null;
+    // Display all candidates only in live radar view, not in historical replay.
+    if(!m.demo && !radarIsHistorical && !radarMismatch && !manualHistory){
       (Array.isArray(m.cells)?m.cells:[]).filter(validPoint).slice(0,6).forEach((p,i)=>{
         const current=L.circleMarker([p.lat,p.lon],{
           radius:i===0?8:6,color:'#fff',weight:2,fillColor:'#1c7899',fillOpacity:.95
@@ -197,13 +231,14 @@
           fillColor:'#ba6e31',fillOpacity:.95}).addTo(vectors)
           .bindPopup('SIMULAZIONE DIDATTICA · nucleo inventato '+(i+1));
       });
-    }else if(active&&validPoint(active)){
+    }else if(active&&validPoint(active)&&!radarMismatch){
       L.circleMarker([active.lat,active.lon],{radius:8,color:'#fff',weight:2,
         fillColor:'#874a9e',fillOpacity:.96}).addTo(vectors)
         .bindPopup('Centro del track osservato alle '+clock(active.timestamp)+
           ' · non è il nucleo radar completo');
     }
-    if(active&&validPoint(active)&&m.validated&&!radarIsHistorical){
+    if(active&&validPoint(active)&&m.validated&&!radarIsHistorical&&!radarMismatch&&!manualHistory&&
+       (!frame||match.status==='current')){
       // A clearly distinguishable observed direction, before the dashed hypothetical projection.
       const angle=Number(m.motion.direction_deg)*Math.PI/180;
       const arrowKm=Math.min(8,Math.max(3,Number(m.motion.speed_kmh)/6));
