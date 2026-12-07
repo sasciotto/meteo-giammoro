@@ -11,6 +11,101 @@
   const clock=t=>new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',
     day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t));
   let archive=null, loading=false, open=false, selected=0, frame=-1, player=null, error='';
+  let map=null, plotted=null, leafletPromise=null, mapGeneration=0, view=null;
+  const OSM='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const LEAFLET_CSS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+  const LEAFLET_JS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  const km=(a,b)=>{const toRad=Math.PI/180;
+    const dLat=(Number(b.lat)-Number(a.lat))*toRad;
+    const dLon=(Number(b.lon)-Number(a.lon))*toRad;
+    const lat1=Number(a.lat)*toRad,lat2=Number(b.lat)*toRad;
+    const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
+    return 12742.0176*Math.atan2(Math.sqrt(h),Math.sqrt(Math.max(0,1-h)));
+  };
+  const bearings=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+  function bearingFromGiammoro(point){
+    const phi1=CENTER.lat*Math.PI/180,phi2=Number(point.lat)*Math.PI/180;
+    const dl=(Number(point.lon)-CENTER.lon)*Math.PI/180;
+    const y=Math.sin(dl)*Math.cos(phi2);
+    const x=Math.cos(phi1)*Math.sin(phi2)-Math.sin(phi1)*Math.cos(phi2)*Math.cos(dl);
+    return bearings[Math.round(((Math.atan2(y,x)*180/Math.PI+360)%360)/22.5)%16];
+  }
+  function releaseMap(){
+    if(map){
+      try{const c=map.getCenter();view={center:[c.lat,c.lng],zoom:map.getZoom()};map.remove();}catch(_){}
+    }
+    map=null;plotted=null;
+  }
+  function ensureLeaflet(){
+    if(window.L?.map && window.L?.tileLayer)return Promise.resolve(window.L);
+    if(leafletPromise)return leafletPromise;
+    leafletPromise=new Promise((resolve,reject)=>{
+      if(!document.querySelector('link[href*="leaflet"]')){
+        const css=document.createElement('link');css.rel='stylesheet';css.href=LEAFLET_CSS;
+        document.head.appendChild(css);
+      }
+      // A different dashboard module may already be loading this same library.
+      const existing=document.querySelector('script[src*="leaflet@1.9.4/dist/leaflet.js"]');
+      const script=existing||document.createElement('script');
+      const started=Date.now();
+      if(!existing){script.src=LEAFLET_JS;script.async=true;document.head.appendChild(script);}
+      const poll=setInterval(()=>{
+        if(window.L?.map && window.L?.tileLayer){clearInterval(poll);resolve(window.L);}
+        else if(Date.now()-started>12000){clearInterval(poll);reject(Error('Mappa geografica non caricabile'));}
+      },100);
+      script.addEventListener('error',()=>{clearInterval(poll);reject(Error('Libreria mappa non raggiungibile'));},{once:true});
+    }).catch(e=>{leafletPromise=null;throw e;});
+    return leafletPromise;
+  }
+  async function drawMap(group,index){
+    const token=++mapGeneration;
+    const node=byId('trajectoryHistoryMap');
+    if(!node||!open||!group)return;
+    try{
+      const L=await ensureLeaflet();
+      if(token!==mapGeneration||!node.isConnected||!open)return;
+      if(!map){
+        map=L.map(node,{scrollWheelZoom:false,preferCanvas:true,zoomControl:true});
+        L.tileLayer(OSM,{
+          maxZoom:18,attribution:'&copy; OpenStreetMap contributors'
+        }).addTo(map);
+        plotted=L.layerGroup().addTo(map);
+        if(view)map.setView(view.center,view.zoom);
+        else {
+          const points=[[CENTER.lat,CENTER.lon],...group.rows.map(p=>[+p.lat,+p.lon])];
+          map.fitBounds(L.latLngBounds(points).pad(0.35),{maxZoom:11});
+        }
+      }
+      plotted.clearLayers();
+      L.circleMarker([CENTER.lat,CENTER.lon],{
+        radius:8,color:'#fff',weight:2,fillColor:'#147f62',fillOpacity:1
+      }).addTo(plotted).bindPopup('<strong>Giammoro</strong><br>Punto di riferimento');
+      const points=group.rows.slice(0,index+1);
+      const positions=points.map(p=>[+p.lat,+p.lon]);
+      if(positions.length>1){
+        L.polyline(positions,{color:'#8952a2',weight:4,opacity:.9,dashArray:'6 5'})
+          .addTo(plotted).bindPopup('Centroidi osservati dello stesso track, non estensione della pioggia');
+      }
+      points.forEach((p,i)=>{
+        const current=i===index;
+        const marker=L.circleMarker([+p.lat,+p.lon],{
+          radius:current?9:5,color:'#fff',weight:2,
+          fillColor:current?'#b66a24':'#8952a2',fillOpacity:1
+        }).addTo(plotted);
+        marker.bindPopup('<strong>'+(current?'Posizione selezionata':'Osservazione')+'</strong><br>'+
+          esc(clock(p.timestamp))+'<br>Centro radar osservato, non area di pioggia');
+        if(current)marker.bringToFront();
+      });
+      // Keep the basemap responsive when opening an initially hidden Analisi panel.
+      setTimeout(()=>{if(map&&node.isConnected)map.invalidateSize();},0);
+    }catch(err){
+      if(token===mapGeneration&&node.isConnected){
+        node.innerHTML='<div class="trajectory-fallback">Cartografia OpenStreetMap non disponibile. '+
+          'Le coordinate e le distanze restano consultabili. '+
+          '<a href="https://www.openstreetmap.org/#map=10/38.2018/15.3182" target="_blank" rel="noopener noreferrer">Apri OpenStreetMap</a>.</div>';
+      }
+    }
+  }
   const stop=()=>{if(player!==null){clearInterval(player);player=null;}};
   function groups(){
     if(!archive||!Array.isArray(archive.observations))return [];
@@ -37,32 +132,6 @@
       .sort((a,b)=>Date.parse(b.rows[b.rows.length-1].timestamp)-
         Date.parse(a.rows[a.rows.length-1].timestamp)).slice(0,100);
   }
-  function chart(group,index){
-    const rows=group.rows.slice(0,index+1);
-    const all=group.rows;
-    const offsets=all.map(p=>({
-      x:(Number(p.lon)-CENTER.lon)*111.32*Math.cos(CENTER.lat*Math.PI/180),
-      y:(Number(p.lat)-CENTER.lat)*111.32
-    }));
-    const maxDist=Math.max(15,...offsets.map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))))*1.15;
-    const project=p=>({x:300+p.x*250/maxDist,y:245-p.y*195/maxDist});
-    const positions=offsets.slice(0,index+1).map(project);
-    const path=positions.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
-    const dots=positions.map((p,i)=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="'+
-      (i===index?7:4)+'" fill="'+(i===index?'#b66a24':'#8952a2')+
-      '" stroke="white" stroke-width="2"/>').join('');
-    return '<svg viewBox="0 0 600 490" role="img" aria-label="Centroidi radar osservati rispetto a Giammoro, non fotogrammi radar" style="width:100%;height:auto;max-height:400px;background:var(--surface2);border-radius:12px">'+
-      '<line x1="300" y1="12" x2="300" y2="476" stroke="var(--line)" stroke-dasharray="4 5"/>'+
-      '<line x1="12" y1="245" x2="588" y2="245" stroke="var(--line)" stroke-dasharray="4 5"/>'+
-      '<text x="300" y="24" text-anchor="middle" fill="var(--text)">N</text>'+
-      '<text x="300" y="483" text-anchor="middle" fill="var(--text)">S</text>'+
-      '<text x="18" y="240" fill="var(--text)">O</text>'+
-      '<text x="582" y="240" text-anchor="end" fill="var(--text)">E</text>'+
-      '<path d="'+path+'" stroke="#8952a2" stroke-width="3" stroke-dasharray="5 5" fill="none"/>'+
-      dots+'<circle cx="300" cy="245" r="7" fill="#148365" stroke="white" stroke-width="2"/>'+
-      '<text x="310" y="235" fill="var(--text)">Giammoro</text>'+
-      '<text x="18" y="460" fill="var(--muted)" font-size="12">Scala orientativa: ±'+Math.round(maxDist)+' km</text></svg>';
-  }
   function render(){
     const node=byId('trajectoryRealReplay');
     if(!node)return;
@@ -87,9 +156,12 @@
             '<p class="trajectory-caption">Sono centroidi registrati dal motore radar, non immagini radar storiche. Una linea non certifica la stessa cella in presenza di associazioni dubbie.</p>'+
             '<label for="trajectoryHistorySelect" class="trajectory-caption">Seleziona sequenza storica</label>'+
             '<select id="trajectoryHistorySelect" class="trajectory-control" style="width:100%;margin:7px 0 12px">'+options+'</select>'+
-            chart(g,i)+
+            '<div id="trajectoryHistoryMap" role="region" aria-label="Mappa geografica OpenStreetMap delle posizioni radar storiche" style="height:390px;position:relative;z-index:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface2)">'+
+            '<p class="trajectory-fallback">Caricamento cartografia OpenStreetMap…</p></div>'+
+            '<p class="trajectory-caption">Verde: Giammoro · Viola: posizioni precedenti · Arancione: posizione selezionata · Tratteggio: percorso osservato</p>'+
             '<p class="trajectory-status">Osservazione '+(i+1)+'/'+g.rows.length+' · '+esc(clock(p.timestamp))+'</p>'+
-            '<p class="trajectory-caption">Prodotto '+esc(p.product)+' · '+esc(p.tracking_quality)+
+            '<p class="trajectory-caption">Centro osservato a '+km(CENTER,p).toFixed(1)+' km '+bearingFromGiammoro(p)+
+            ' di Giammoro · Prodotto '+esc(p.product)+' · '+esc(p.tracking_quality)+
             ' · associazione '+esc(p.association)+' · coordinate '+Number(p.lat).toFixed(4)+', '+Number(p.lon).toFixed(4)+'</p>'+
             '<div class="trajectory-timeline"><button type="button" class="trajectory-control" id="trajectoryHistoryPlay"'+
             (g.rows.length<2?' disabled':'')+'>Riproduci osservazioni</button>'+
@@ -99,13 +171,23 @@
         }
       }
     }
+    // Each render replaces DOM nodes. Tear down the old Leaflet map before replacement.
+    const mapWasPresent=!!map;
+    if(mapWasPresent)releaseMap();
     node.innerHTML='<div style="margin:12px 0">'+btn+'</div>'+content;
+    if(open&&!loading&&!error){
+      const list=groups();
+      if(list.length){
+        const g=list[Math.min(selected,list.length-1)];
+        drawMap(g,frame>=0?Math.min(frame,g.rows.length-1):g.rows.length-1);
+      }
+    }
     byId('trajectoryHistoryToggle')?.addEventListener('click',()=>{
       open=!open;stop();render();
       if(open&&!archive&&!loading)load();
     });
     byId('trajectoryHistorySelect')?.addEventListener('change',ev=>{
-      stop();selected=Number(ev.target.value);frame=-1;render();
+      stop();selected=Number(ev.target.value);frame=-1;view=null;render();
     });
     byId('trajectoryHistorySlider')?.addEventListener('input',ev=>{
       stop();frame=Number(ev.target.value);render();
