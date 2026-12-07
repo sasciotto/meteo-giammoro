@@ -297,7 +297,7 @@
       button.addEventListener('click',()=>{state.selected=Number(button.dataset.trajectorySelect);state.frame=-1;render();});
     });
     const slider=byId('trajectoryFrame');
-    slider?.addEventListener('input',()=>{
+    slider?.addEventListener('change',()=>{
       state.frame=Number(slider.value);
       render();
     });
