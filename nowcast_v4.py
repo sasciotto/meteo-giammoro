@@ -116,6 +116,25 @@ def assess_tracking_quality(data: dict) -> dict:
         data.setdefault("nowcast_evidence", {})["tracking_quality"] = "Tracking radar non disponibile: nessuna cella tracciabile."
         return quality
 
+    if assoc.get("status") == "ambiguous":
+        quality = {
+            "status": "suspect",
+            "penalty_points": 18,
+            "latest_interval_minutes": interval,
+            "reasons": ["associazione ambigua: nuclei vicini con punteggi equivalenti"],
+        }
+        motion["status"] = "ambiguous_association"
+        motion["approaching"] = False
+        motion["eta_minutes"] = None
+        motion["closest_approach_km"] = None
+        motion["closest_approach_minutes"] = None
+        tr["track_quality"] = quality
+        data.setdefault("nowcast_evidence", {})["tracking_quality"] = (
+            "Associazione non univoca: traiettoria precedente interrotta, "
+            "nessuna proiezione o ETA validati."
+        )
+        return quality
+
     try:
         implied = float(assoc.get("implied_speed_kmh")) if assoc.get("implied_speed_kmh") is not None else None
     except (TypeError, ValueError):
