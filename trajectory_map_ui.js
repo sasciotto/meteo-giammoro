@@ -208,6 +208,25 @@
           ' · '+clock(point.timestamp)+' · centro del nucleo');
       });
     }
+    // Echoes weaker than the tracking threshold remain separately visible.
+    // A selected historical radar frame must never inherit later echoes.
+    const radarAligned=!frame||compatibleTime(frame.time,m.tr?.timestamp);
+    if(!m.demo && radarAligned && m.onLast){
+      // No forecast is drawn from these unconfirmed regions.
+      (Array.isArray(m.weakEchoes)?m.weakEchoes:[]).filter(validPoint).slice(0,20)
+        .forEach((p)=>{
+          L.circleMarker([Number(p.lat),Number(p.lon)],{
+            radius:Math.min(11,Math.max(5,Math.sqrt(Number(p.pixels)||3))),
+            color:'#bd6a20',weight:2,dashArray:'3 4',
+            fillColor:'#f6c26c',fillOpacity:.15,
+          }).addTo(vectors).bindPopup(
+            'Eco radar SRI debole osservato · NON nucleo tracciato'+
+            '<br>Picco '+Number(p.peak_value).toFixed(2)+' mm/h'+
+            '<br>Distanza da Giammoro: '+Number(p.distance_km).toFixed(1)+' km'+
+            '<br>Non produce velocità, direzione o ETA'
+          );
+        });
+    }
     const selected=m.p;
     let active=selected&&validPoint(selected)?m.point||selected:null;
     if(frame && !m.demo){
