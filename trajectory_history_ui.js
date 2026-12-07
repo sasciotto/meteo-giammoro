@@ -21,7 +21,11 @@
       const last=row.track_id?lastByIdentity.get(key):null;
       const gap=last?Date.parse(row.timestamp)-
         Date.parse(last.rows[last.rows.length-1].timestamp):Infinity;
-      const same=last&&gap>0&&gap<=45*60000;
+      // Never draw a continuous path across ambiguous or degraded associations.
+      const prev=last?.rows[last.rows.length-1];
+      const same=last&&gap>0&&gap<=45*60000&&
+        row.association==='matched'&&row.tracking_quality==='good'&&
+        prev?.tracking_quality==='good';
       if(same)last.rows.push(row);
       else{
         const group={track_id:row.track_id||'',product:row.product,rows:[row]};
