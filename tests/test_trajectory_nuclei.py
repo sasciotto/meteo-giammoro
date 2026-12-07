@@ -8,7 +8,7 @@ def test_trajectory_script_in_build_after_verified_radar_view():
     assert scripts.index("radarViewerSection") < scripts.index("trajectoryNucleiSection")
     assert scripts.index("trajectoryNucleiSection") < scripts.index("radarSourcesView")
     page=site_prepare.transform(Path("index.html").read_text(encoding="utf-8"))
-    assert "Traiettoria nuclei · prova interattiva" in page
+    assert "<h2>Traiettoria nuclei</h2>" in page
     assert "SIMULAZIONE DIDATTICA" in page
     assert "Radar-DPC ufficiale" in page
     assert "trajectoryDemoToggle" in page
@@ -39,7 +39,8 @@ def test_no_fabricated_radar_frames_new_provider_or_navigation_color():
     assert "le proiezioni non sono previsioni autonome" in js
     assert "window.renderTrajectoryNuclei" in js
     assert "fetch(" not in js
-    assert "setInterval" not in js
+    assert "trackPlayback=setInterval" in js  # anima solo centroidi osservati, non inventa frame radar
+    assert "window.renderTrajectoryHistory?.()" in js
     assert "OpenStreetMap" in js
     assert "mmsi" not in js.lower()
     assert "document.body.className" not in js
