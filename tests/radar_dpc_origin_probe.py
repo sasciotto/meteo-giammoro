@@ -28,3 +28,15 @@ print("SRI signed URL hostname (NO signed query):",urlparse(url).hostname)
 print("SRI URL scheme:",urlparse(url).scheme)
 assert urlparse(url).scheme=="https"
 assert urlparse(url).hostname
+# End-to-end: signed official TIFF -> rasterio -> RGBA PNG, without uploading
+# or persisting any image and without revealing the pre-signed URL.
+from radar_frames import verify_api_response, download_tiff, render_png
+assert verify_api_response(payload,ts)==url
+actual=download_tiff(ts)
+png,metrics=render_png(actual)
+print("SRI signed GeoTIFF bytes:",len(actual))
+print("SRI rendered PNG bytes:",len(png))
+print("SRI source coverage:",metrics["coverage_fraction"])
+print("SRI echo pixels:",metrics["echo_pixels"])
+assert png.startswith(bytes([137,80,78,71,13,10,26,10]))
+assert metrics["coverage_fraction"]>=.02
