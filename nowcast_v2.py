@@ -188,7 +188,9 @@ def choose_candidate(candidates: list[dict], previous: dict|None, timestamp: str
         spatial=haversine_km(pred[0],pred[1],cand["lat"],cand["lon"])
         direct=haversine_km(previous["cell"]["lat"],previous["cell"]["lon"],cand["lat"],cand["lon"])
         implied_speed=direct/dt
-        if implied_speed>145 or spatial>max(10,145*dt+5):
+        # Short-interval jumps above 90 km/h are too risky for identity continuity.
+        # Start a new track rather than carrying a possibly swapped track ID forward.
+        if (dt<=0.25 and implied_speed>90) or implied_speed>145 or spatial>max(10,145*dt+5):
             continue
         peak=max(.1,f(cand.get("peak_value")) or .1); pix=max(1,f(cand.get("pixels")) or 1)
         intensity_pen=abs(math.log(peak/max(.1,prev_peak)))*4.0
