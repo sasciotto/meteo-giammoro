@@ -127,6 +127,10 @@ Il collector usa il database live del Centro Meteorologico Siciliano come aggreg
 - San Pier Marina;
 - San Pier Niceto.
 
+### Traiettoria nuclei · prova interattiva
+
+Nella sezione **Analisi**, accanto a Radar-DPC, è disponibile un modello geografico dei centri radar intorno a Giammoro: provenienza, punti storici, eventuale traiettoria validata dal backend, potenziale ETA entro 5 km. Il pulsante **Prova simulazione** è soltanto didattico e non rappresenta una situazione reale. Non vengono creati nuovi fotogrammi radar né finte misure. Specifica e limitazioni: [Traiettoria nuclei](docs/traettoria-nuclei.md).
+
 ### Radar e satellite DPC
 
 Prodotti usati:
