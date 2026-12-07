@@ -90,7 +90,10 @@ window.L = {
   },
   tileLayer() {return {addTo(){return this;}};},
   circleMarker() {return {addTo(){return this;},bindPopup(){return this;}};},
-  rectangle() {return {addTo(){return this;}};}
+  rectangle() {return {addTo(){return this;}};},
+  polyline() {return {addTo(){return this;},bindPopup(){return this;}};},
+  layerGroup() {return {addTo(){return this;},clearLayers(){return this;}};},
+  imageOverlay() {return {addTo(){return this;},on(){return this;}};}
 };
 """
 
