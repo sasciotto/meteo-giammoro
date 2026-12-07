@@ -258,3 +258,49 @@ def test_trajectory_verification_skips_stale_observations_and_missing_radar():
     nowcast_v4.update_trajectory_verification(unavailable, first)
     assert unavailable["nowcast_tracking"]["trajectory_verification"]["horizons"]["15"]["samples"] == 0
     assert len(unavailable["nowcast_tracking"]["trajectory_verification"]["pending"]) == 2
+
+
+
+def test_trajectory_reliability_requires_samples_from_distinct_nuclei():
+    previous = {"nowcast_tracking": {
+        "trajectory_verification": {
+            "results": [
+                {"horizon_minutes": 15, "error_km": 0.5 + i * 0.1,
+                 "track_id": "storm-A", "metric_version": "centroid-position-v1"}
+                for i in range(12)
+            ],
+            "pending": [],
+        },
+    }}
+    data = {"nowcast_tracking": {"status": "no_data"}}
+    nowcast_v4.update_trajectory_verification(data, previous)
+    h = data["nowcast_tracking"]["trajectory_verification"]["horizons"]["15"]
+    assert h["samples"] == 12
+    assert h["distinct_tracks"] == 1
+    assert h["assessment"] == "insufficient_sample"
+    assert h["median_error_km"] is not None
+    assert h["p90_error_km"] is not None
+
+
+def test_trajectory_reliability_descriptive_only_after_three_tracks_and_ten_samples():
+    rows = [
+        {"horizon_minutes": 30, "error_km": float(i),
+         "track_id": ["storm-A", "storm-B", "storm-C"][i % 3],
+         "metric_version": "centroid-position-v1"}
+        for i in range(1, 11)
+    ]
+    rows.append({"horizon_minutes": 30, "error_km": 9999,
+                 "track_id": "legacy", "metric_version": "old"})
+    previous = {"nowcast_tracking": {"trajectory_verification": {
+        "results": rows, "pending": [],
+    }}}
+    data = {"nowcast_tracking": {"status": "no_data"}}
+    nowcast_v4.update_trajectory_verification(data, previous)
+    h = data["nowcast_tracking"]["trajectory_verification"]["horizons"]["30"]
+    assert h["samples"] == 10
+    assert h["distinct_tracks"] == 3
+    assert h["assessment"] == "descriptive"
+    assert h["median_error_km"] == 5.5
+    assert h["p90_error_km"] == 9.0
+    assert h["mean_error_km"] == 5.5
+    assert data["nowcast_tracking"]["trajectory_verification"]["metric_version"] == "centroid-position-v1"
