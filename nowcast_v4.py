@@ -278,6 +278,14 @@ def update_trajectory_verification(data: dict, previous: dict) -> None:
             "error_km": round(error, 2),
             "metric_version": "centroid-position-v1",
         })
+    # Observed identity changes/ambiguous associations terminate outstanding
+    # forecasts; missing radar does not falsely resolve them.
+    if tr.get("status") == "detected":
+        if not trustworthy:
+            kept = []
+        else:
+            kept = [p for p in kept if p.get("track_id") == track and
+                    p.get("product") == tr.get("product")]
     # Carry pending forecasts only while attached to the same track.
     if trustworthy and observed_at is not None:
         motion = tr.get("motion", {}) or {}
