@@ -33,7 +33,7 @@ def test_no_fabricated_radar_frames_new_provider_or_navigation_color():
     assert "Non è un’animazione dei fotogrammi radar" in js
     assert "non è un’immagine radar" in js
     assert "DATI INVENTATI" in js
-    assert "non è una previsione meteorologica autonoma" in js
+    assert "né una previsione meteorologica autonoma" in js
     assert "window.renderTrajectoryNuclei" in js
     assert "fetch(" not in js
     assert "setInterval" not in js
@@ -54,6 +54,6 @@ def test_original_home_theme_and_maritime_sections_remain_unchanged():
     page=site_prepare.transform(Path("index.html").read_text(encoding="utf-8"))
     assert 'id="homeBtn"' in page
     assert 'id="themeToggle"' in page
-    assert 'id="maritimeBtn"' in page
-    assert 'id="radarBtn"' in page
+    assert "maritimeButton.id='maritimeBtn'" in page
+    assert "radarBtn.id='radarBtn'" in page
     assert page.count('id="themeToggle"') == 1
