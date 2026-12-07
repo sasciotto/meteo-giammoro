@@ -132,6 +132,23 @@
       .sort((a,b)=>Date.parse(b.rows[b.rows.length-1].timestamp)-
         Date.parse(a.rows[a.rows.length-1].timestamp)).slice(0,100);
   }
+  function setFrame(index){
+    const group=groups()[selected];
+    if(!group)return;
+    frame=Math.max(0,Math.min(index,group.rows.length-1));
+    const point=group.rows[frame];
+    const stamp=byId('trajectoryHistoryStamp');
+    const details=byId('trajectoryHistoryDetails');
+    const slider=byId('trajectoryHistorySlider');
+    if(stamp)stamp.textContent='Osservazione '+(frame+1)+'/'+group.rows.length+
+      ' · '+clock(point.timestamp);
+    if(details)details.textContent='Centro osservato a '+km(CENTER,point).toFixed(1)+' km '+
+      bearingFromGiammoro(point)+' di Giammoro · Prodotto '+point.product+' · '+
+      point.tracking_quality+' · associazione '+point.association+' · coordinate '+
+      Number(point.lat).toFixed(4)+', '+Number(point.lon).toFixed(4);
+    if(slider)slider.value=String(frame);
+    drawMap(group,frame);
+  }
   function render(){
     const node=byId('trajectoryRealReplay');
     if(!node)return;
@@ -159,8 +176,8 @@
             '<div id="trajectoryHistoryMap" role="region" aria-label="Mappa geografica OpenStreetMap delle posizioni radar storiche" style="height:390px;position:relative;z-index:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface2)">'+
             '<p class="trajectory-fallback">Caricamento cartografia OpenStreetMap…</p></div>'+
             '<p class="trajectory-caption">Verde: Giammoro · Viola: posizioni precedenti · Arancione: posizione selezionata · Tratteggio: percorso osservato</p>'+
-            '<p class="trajectory-status">Osservazione '+(i+1)+'/'+g.rows.length+' · '+esc(clock(p.timestamp))+'</p>'+
-            '<p class="trajectory-caption">Centro osservato a '+km(CENTER,p).toFixed(1)+' km '+bearingFromGiammoro(p)+
+            '<p class="trajectory-status" id="trajectoryHistoryStamp">Osservazione '+(i+1)+'/'+g.rows.length+' · '+esc(clock(p.timestamp))+'</p>'+
+            '<p class="trajectory-caption" id="trajectoryHistoryDetails">Centro osservato a '+km(CENTER,p).toFixed(1)+' km '+bearingFromGiammoro(p)+
             ' di Giammoro · Prodotto '+esc(p.product)+' · '+esc(p.tracking_quality)+
             ' · associazione '+esc(p.association)+' · coordinate '+Number(p.lat).toFixed(4)+', '+Number(p.lon).toFixed(4)+'</p>'+
             '<div class="trajectory-timeline"><button type="button" class="trajectory-control" id="trajectoryHistoryPlay"'+
@@ -190,16 +207,16 @@
       stop();releaseMap();view=null;selected=Number(ev.target.value);frame=-1;render();
     });
     byId('trajectoryHistorySlider')?.addEventListener('input',ev=>{
-      stop();frame=Number(ev.target.value);render();
+      stop();setFrame(Number(ev.target.value));
     });
     byId('trajectoryHistoryPlay')?.addEventListener('click',()=>{
-      stop();frame=0;render();
+      stop();setFrame(0);
       player=setInterval(()=>{
         const g=groups()[selected];
         if(!g||!open||!document.body.classList.contains('mode-expert')||frame>=g.rows.length-1){
           stop();return;
         }
-        frame++;render();
+        setFrame(frame+1);
         if(frame===g.rows.length-1)stop();
       },1100);
     });
