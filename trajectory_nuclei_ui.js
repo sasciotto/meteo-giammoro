@@ -281,8 +281,8 @@
       'Posizione dei nuclei non verificabile in questo ciclo';
     target.innerHTML=
       '<header class="trajectory-head"><div><h2>Traiettoria nuclei · prova interattiva</h2>'+
-      '<p>Schema orientato su Giammoro. Coordinate dei nuclei ricavate dal tracking Radar-DPC; '+
-      'non è un’immagine radar né una previsione meteorologica autonoma.</p></div>'+
+      '<p>Mappa con fotogrammi SRI Radar-DPC realmente acquisiti (quando disponibili) '+
+      'e schema separato dei centri del tracking; le proiezioni non sono previsioni autonome.</p></div>'+
       '<div class="trajectory-choices"><button type="button" id="trajectoryDemoToggle" class="trajectory-control">'+
       (state.demo?'Torna ai dati reali':'Prova simulazione')+'</button>'+
       '<a class="source-link trajectory-control" href="'+RADAR_URL+
