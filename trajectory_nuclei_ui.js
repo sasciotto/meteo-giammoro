@@ -86,14 +86,14 @@
     const onLast = selectedFrame===history.length-1;
     const motion=tr.motion||{};
     const quality=tr.track_quality?.status;
+    const coherentInterval=history.length>=2 &&
+      stamp(history[history.length-1].timestamp)-stamp(history[history.length-2].timestamp)>=2*60000 &&
+      stamp(history[history.length-1].timestamp)-stamp(history[history.length-2].timestamp)<=45*60000;
     const validated = !!(state.demo || sourceFresh) && !!p?.isTracked && onLast &&
       tr.status==='detected' && tr.association?.status==='matched' &&
       quality==='good' && motion.status==='tracked' &&
       history.length>=2 && coherentInterval && number(motion.speed_kmh)!==null &&
       number(motion.direction_deg)!==null && motion.speed_kmh>0 && motion.speed_kmh<=90;
-    const coherentInterval=history.length>=2 &&
-      stamp(history[history.length-1].timestamp)-stamp(history[history.length-2].timestamp)>=2*60000 &&
-      stamp(history[history.length-1].timestamp)-stamp(history[history.length-2].timestamp)<=45*60000;
     const historyValid=history.length>=2 && coherentInterval && sourceFresh;
     return {data,tr,cells,p,history,selectedFrame,onLast,motion,validated,sourceFresh,historyValid,
       point:(!onLast && p?.isTracked && history[selectedFrame])?history[selectedFrame]:p};
