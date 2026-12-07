@@ -187,7 +187,7 @@
       if(open&&!archive&&!loading)load();
     });
     byId('trajectoryHistorySelect')?.addEventListener('change',ev=>{
-      stop();selected=Number(ev.target.value);frame=-1;view=null;render();
+      stop();releaseMap();view=null;selected=Number(ev.target.value);frame=-1;render();
     });
     byId('trajectoryHistorySlider')?.addEventListener('input',ev=>{
       stop();frame=Number(ev.target.value);render();
