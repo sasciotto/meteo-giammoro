@@ -285,6 +285,10 @@ def update_trajectory_verification(data: dict, previous: dict) -> None:
         direction = finite(motion.get("direction_deg"))
         if motion.get("status") == "tracked" and speed is not None and 0 < speed <= 90 and direction is not None:
             for minutes in (15, 30):
+                if any(p.get("track_id") == track and
+                       p.get("issued_at") == tr["timestamp"] and
+                       p.get("horizon_minutes") == minutes for p in kept):
+                    continue
                 angle = math.radians(direction)
                 distance = speed * minutes / 60
                 predicted_lat = lat + math.degrees(distance * math.cos(angle) / v2.EARTH_KM)
