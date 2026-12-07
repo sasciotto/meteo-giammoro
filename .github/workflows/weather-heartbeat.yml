@@ -3,7 +3,7 @@ name: Heartbeat Meteo Giammoro
 on:
   workflow_dispatch:
   schedule:
-    - cron: "13,28,43,58 * * * *"
+    - cron: "3,13,23,33,43,53 * * * *"
   push:
     branches:
       - main
@@ -68,7 +68,7 @@ jobs:
           echo "::error::Impossibile avviare update-weather.yml dopo 3 tentativi"
           exit 1
 
-# Controllo indipendente ogni 15 minuti; nessun sleep e nessuna catena
+# Controllo indipendente ogni 10 minuti; nessun sleep e nessuna catena
 # di workflow_dispatch che potrebbe interrompersi senza un successore.
 # Il cron principale di update-weather.yml resta una seconda via di aggiornamento.
 # Il workflow principale decide se i dati sono troppo recenti per una nuova acquisizione.
