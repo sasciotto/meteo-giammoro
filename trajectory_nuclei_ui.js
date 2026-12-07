@@ -95,7 +95,7 @@
       history.length>=2 && coherentInterval && number(motion.speed_kmh)!==null &&
       number(motion.direction_deg)!==null && motion.speed_kmh>0 && motion.speed_kmh<=90;
     const historyValid=history.length>=2 && coherentInterval && sourceFresh;
-    return {data,tr,cells,p,history,selectedFrame,onLast,motion,validated,sourceFresh,historyValid,
+    return {data,tr,cells,p,history,selectedFrame,onLast,motion,validated,sourceFresh,historyValid,demo:state.demo,
       point:(!onLast && p?.isTracked && history[selectedFrame])?history[selectedFrame]:p};
   }
   function radialLabel(m) {
@@ -191,6 +191,21 @@
       '.trajectory-head p,.trajectory-notice{margin:0;color:var(--muted);font-size:12px;line-height:1.55}',
       '.trajectory-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);gap:13px}',
       '.trajectory-map{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--surface2)}',
+      '.trajectory-geographic-head{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}',
+      '.trajectory-geographic-head span{font-size:11px;color:var(--muted)}',
+      '.trajectory-geo-map{height:400px;position:relative;background:var(--surface2);z-index:0}',
+      '.trajectory-geo-map .leaflet-container{font-family:inherit}',
+      '.trajectory-radar-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:11px}',
+      '.trajectory-radar-controls input{min-width:85px;flex:1;accent-color:var(--accent)}',
+      '.trajectory-radar-time{margin:0 12px 8px;font-size:12px;font-weight:650;overflow-wrap:anywhere}',
+      '.trajectory-radar-legend{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:10px;color:var(--text);padding:4px 12px}',
+      '.trajectory-radar-legend>span{font-weight:760;margin-right:5px}',
+      '.trajectory-radar-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-left:4px}',
+      '.trajectory-radar-credit{font-size:10px;color:var(--muted);padding:4px 12px 10px;margin:0;line-height:1.55}',
+      '.trajectory-radar-credit a{color:var(--accent)}',
+      '.trajectory-schematic{margin:8px 11px 11px;border-top:1px solid var(--line);padding-top:10px}',
+      '.trajectory-schematic>strong{font-size:12px;padding-left:4px}',
+      '@media(max-width:620px){.trajectory-geo-map{height:310px}.trajectory-radar-controls{gap:6px;padding:8px}.trajectory-radar-controls>.trajectory-control{font-size:11px;padding:5px 7px}}',
       '.trajectory-svg{display:block;width:100%;height:auto;max-height:440px}',
       '.trajectory-background{fill:var(--surface2)}',
       '.trajectory-distance{fill:none;stroke:var(--line);stroke-width:1}',
@@ -274,7 +289,25 @@
       '" target="_blank" rel="noopener noreferrer">Radar ufficiale</a></div></header>'+
       sim+
       '<div class="trajectory-layout"><div class="trajectory-map">'+
+      '<div class="trajectory-geographic-head"><strong>Mappa geografica · Giammoro e Golfo di Milazzo</strong>'+
+      '<span>Base OpenStreetMap · SRI Radar-DPC (quando disponibile)</span></div>'+
+      '<div id="trajectoryGeoMap" class="trajectory-geo-map" role="region" aria-label="Mappa geografica interattiva dei nuclei radar intorno a Giammoro">'+
+      '<div class="trajectory-fallback">Mappa in preparazione. Schema geografico disponibile qui sotto.</div></div>'+
+      '<div class="trajectory-radar-controls" id="trajectoryRadarControls">'+
+      '<button class="trajectory-control" type="button" id="trajectoryRadarPlay" disabled>Riproduci radar</button>'+
+      '<input type="range" id="trajectoryRadarTimeline" min="0" max="0" value="0" disabled aria-label="Fotogramma radar SRI ufficiale">'+
+      '<button class="trajectory-control" type="button" id="trajectoryRadarToggle" aria-pressed="true">Radar: visibile</button>'+
+      '</div><p class="trajectory-radar-time" id="trajectoryRadarFrameLabel" role="status">Fotogrammi Radar-DPC non ancora caricati.</p>'+
+      '<div class="trajectory-radar-legend"><span>Intensità stimata SRI (mm/h)</span>'+
+      '<i style="background:#2a9b66"></i>0,25–1 <i style="background:#4ec356"></i>1–2,5 '+
+      '<i style="background:#ced639"></i>2,5–5 <i style="background:#faac25"></i>5–10 '+
+      '<i style="background:#e65b30"></i>10–20 <i style="background:#a3387a"></i>20+</div>'+
+      '<p class="trajectory-radar-credit">Fotogrammi georiferiti SRI, fonte Radar-DPC © Dipartimento della Protezione Civile · '+
+      '<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. '+
+      'Zone trasparenti: nessun pixel visualizzato sopra soglia oppure copertura assente, non prova di assenza di pioggia.</p>'+
+      '<div class="trajectory-schematic"><strong>Schema dei centroidi osservati</strong>'+
       (available?svg(m):'<div class="trajectory-fallback">Nessun nucleo cartografabile verificato. Il radar può avere copertura incompleta.</div>')+
+      '</div>'+
       '</div><div class="trajectory-side"><div class="trajectory-box"><h3>Situazione per Giammoro</h3>'+
       '<p class="trajectory-status" id="trajectoryMovement">'+esc(headline)+'</p>'+
       '<div class="trajectory-details">'+
@@ -330,6 +363,7 @@
         if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}
       });
     });
+    window.renderTrajectoryMap?.(m);
   }
   window.renderTrajectoryNuclei = data => {
     const next=String(data?.meta?.last_check_iso||'');
