@@ -250,12 +250,15 @@
     css();
     let node=byId('trajectoryNucleiSection');
     if(node)return node;
-    const radar=byId('radarViewerSection');
-    if(!radar?.parentNode)return null;
+    // Keep trajectory immediately after the four overview indicators in Analisi.
+    // The radar viewer remains independent and retains its original position.
+    const expert=document.querySelector('.expert-only');
+    const overview=expert?.firstElementChild;
+    if(!overview)return null;
     node=document.createElement('section');
     node.id='trajectoryNucleiSection';
     node.className='section card trajectory-panel';
-    radar.parentNode.insertBefore(node,radar.nextSibling);
+    expert.insertBefore(node,overview.nextSibling);
     return node;
   }
   function render() {
