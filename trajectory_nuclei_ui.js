@@ -88,6 +88,9 @@
       cells.push({...candidate,isTracked:false});
       if (cells.length>=6) break;
     }
+    // Weak SRI echoes are observations, never tracked cells or ETA candidates.
+    const weakEchoes=(state.demo?[]:(Array.isArray(tr.weak_echoes)?tr.weak_echoes:[]))
+      .filter(safePoint).slice(0,20);
     const p = cells[state.selected] || cells[0] || null;
     const sourceFresh = recent(data.meta?.last_check_iso) && recent(tr.timestamp);
     const history = (Array.isArray(tr.track_history)?tr.track_history:[])
@@ -110,7 +113,7 @@
       history.length>=2 && coherentInterval && number(motion.speed_kmh)!==null &&
       number(motion.direction_deg)!==null && motion.speed_kmh>0 && motion.speed_kmh<=90;
     const historyValid=history.length>=2 && coherentInterval && sourceFresh;
-    return {data,tr,cells,p,history,selectedFrame,onLast,motion,validated,sourceFresh,historyValid,demo:state.demo,
+    return {data,tr,cells,weakEchoes,p,history,selectedFrame,onLast,motion,validated,sourceFresh,historyValid,demo:state.demo,
       point:(!onLast && p?.isTracked && history[selectedFrame])?history[selectedFrame]:p};
   }
   function radialLabel(m) {
@@ -320,6 +323,10 @@
       '" target="_blank" rel="noopener noreferrer">Radar ufficiale</a></div></header>'+
       sim+
       '<div id="trajectoryRealReplay" aria-label="Replay storico di osservazioni reali"></div>'+
+      (!state.demo&&m.weakEchoes.length?
+        '<p class="trajectory-caption" style="margin:10px 0">Radar SRI: '+m.weakEchoes.length+
+        ' area/e con echi deboli osservati (0,25 mm/h fino alla soglia del tracking). '+
+        'Cerchi arancioni tratteggiati sulla mappa: <strong>non sono nuclei confermati</strong> e non producono traiettorie o ETA.</p>':'')+
       '<div class="trajectory-reading" aria-label="Lettura rapida del nucleo">'+
       '<div><small>Posizione rispetto a Giammoro</small><strong>'+
       esc(!available?'Non rilevabile':bearingName(bearing)+' · '+fmt(dist,1)+' km')+'</strong></div>'+
