@@ -342,7 +342,11 @@ jobs:
           python radar_frames.py --output _site/radar_frames
           python mtg_infrared.py --output _site/satellite_frames
           # Independent CTTH readiness: bounded, no alert changes or private downloads to Pages.
-          EUMETSAT_CONSUMER_KEY="${{ secrets.EUMETSAT_CONSUMER_KEY }}" EUMETSAT_CONSUMER_SECRET="${{ secrets.EUMETSAT_CONSUMER_SECRET }}" timeout 35s python mtg_ctth.py --output _site/satellite_frames/ctth.json || echo "CTTH readiness unavailable; radar publishing continues"
+          if [ -f mtg_ctth.json ]; then
+            cp mtg_ctth.json _site/satellite_frames/ctth.json
+          else
+            python mtg_ctth.py --output _site/satellite_frames/ctth.json
+          fi
 
       - name: Configura GitHub Pages
         if: steps.freshness.outputs.should_run == 'true'
