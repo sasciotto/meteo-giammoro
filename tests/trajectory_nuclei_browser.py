@@ -56,6 +56,20 @@ def prepare(root: Path) -> None:
         "bounds":[37.72,14.67,38.69,15.99],
         "generated_at":t.isoformat(),"frames":frames,
     }),encoding="utf-8")
+    # Verified-timestamp synthetic IR fixture for browser tests only.
+    infrared=root/"satellite_frames"
+    infrared.mkdir(exist_ok=True)
+    observed=[]
+    for minutes in (20,10):
+        at=t-timedelta(minutes=minutes)
+        observed.append({"time":at.isoformat().replace("+00:00","Z"),
+            "file":f"satellite_frames/ir105-{int(at.timestamp()*1000)}.png",
+            "kind":"observed_wms_visualization"})
+    (infrared/"frames.json").write_text(json.dumps({
+        "schema_version":"1.0","status":"observed","layer":"mtg_fd:ir105_hrfi",
+        "bounds":[37.72,14.67,38.69,15.99],
+        "frames":observed,"note":"Fixture sintetico browser, non osservazione"
+    }),encoding="utf-8")
 
 
 
@@ -137,6 +151,12 @@ def run():
                     assert box.locator("#trajectoryRadarTimeline").is_enabled()
                     assert page.evaluate("window.__radarMapUrls.length")>=1
                     assert box.locator("#trajectoryRadarControls").is_visible()
+                    page.wait_for_function(
+                        "() => document.querySelector('#trajectoryUnifiedSources')?.textContent.includes('MTG IR:')"
+                    )
+                    assert box.locator("#trajectoryUnifiedTimeline").is_visible()
+                    assert box.locator("#trajectoryUnifiedSlider").is_enabled()
+                    assert box.locator("#trajectoryUnifiedPlay").is_enabled()
                     assert "Radar Meteo Integrato" in box.locator("header.trajectory-head").inner_text()
                     assert box.locator("#trajectoryIntegratedLayers").is_visible()
                     assert box.locator('[data-integrated-layer="nuclei"]').get_attribute("aria-pressed")=="true"
@@ -164,8 +184,30 @@ def run():
                     box.locator("#trajectoryRadarToggle").click()
                     assert "Radar: visibile" in box.inner_text()
 
-                    # MTG cloud imagery must be from the official WMS, separate
-                    # from time-verified Radar-DPC observations and trajectories.
+                    # Select a shared historical time. A synthetic IR frame is
+                    # present only at -20 and -10 min, not at the newest SRI scan.
+                    box.locator("#trajectoryUnifiedSlider").evaluate("""el=>{
+                      el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}));
+                    }""")
+                    assert "MTG IR:" in box.locator("#trajectoryUnifiedSources").inner_text()
+                    assert "non disponibile all’istante" not in box.locator("#trajectoryUnifiedSources").inner_text().split("MTG IR:")[1].split("WMS")[0]
+                    box.locator('[data-satellite-view="infrared"]').click()
+                    assert "timestamp WMS" in box.locator("#trajectorySatelliteStatus").inner_text()
+                    assert box.locator("#trajectoryUnifiedCompare").is_enabled()
+                    box.locator("#trajectoryUnifiedCompare").click()
+                    assert box.locator("#trajectoryUnifiedCompare").get_attribute("aria-pressed")=="true"
+                    assert "CONFRONTO SRI" in page.evaluate("window.__radarMapUrls.at(-1).opts.alt")
+                    # An unmatched newest radar frame must not retain an older IR
+                    # overlay or present it as a simultaneous observation.
+                    box.locator("#trajectoryUnifiedSlider").evaluate("""el=>{
+                      el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}));
+                    }""")
+                    assert box.locator("#trajectoryUnifiedCompare").is_disabled()
+                    assert "non disponibile all’istante" in box.locator("#trajectoryUnifiedSources").inner_text()
+                    assert "nessuna osservazione" in box.locator("#trajectoryRadarFrameLabel").inner_text().lower() or "non disponibile" in box.locator("#trajectoryRadarFrameLabel").inner_text().lower()
+                    box.locator('[data-satellite-view="radar"]').click()
+                    # MTG cloud imagery must be from official WMS; its unverified
+                    # timestamps are not entered into the shared observation timeline.
                     box.locator('[data-satellite-view="cloudtype"]').click()
                     assert "SATELLITE MTG" in box.locator("#trajectoryRadarFrameLabel").inner_text()
                     assert "non verificat" in box.locator("#trajectorySatelliteStatus").inner_text().lower()
