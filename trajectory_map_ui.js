@@ -33,6 +33,7 @@
     frameIndex=-1, playing=null, generation=0, lastModel=null,
     manifest=null, loading=null, version='', showRadar=true, forecastHorizon=0, satelliteView='radar',
     infraredManifest=null, infraredLoading=null, infraredVersion='', infraredIndex=1;
+  const integrated={nuclei:true,lightning:true,wind:false,stations:false};
 
   function styles(){
     if(byId('trajectoryMapStyles'))return;
@@ -310,6 +311,78 @@
       satelliteStatus(meta.label+' · richiesta WMS EUMETView. Orario effettivo e freschezza del satellite NON verificati. Nessuna allerta derivata.');
     }
   }
+  function updateIntegratedInfo(){
+    const node=byId('trajectoryIntegratedInfo'),m=lastModel;
+    if(!node||!m)return;
+    document.querySelectorAll('[data-integrated-layer]').forEach(button=>{
+      const active=!!integrated[button.dataset.integratedLayer];
+      button.setAttribute('aria-pressed',String(active));
+      button.classList.toggle('active',active);
+    });
+    if(m.demo){
+      node.textContent='SIMULAZIONE DIDATTICA: nuclei inventati; dati reali di fulmini, vento e stazioni esclusi.';
+      return;
+    }
+    const l=m.data?.lightning||{},fresh=l.status==='ok'&&
+      timeFresh(l.observed_at,35),count=Number(l.radii?.['30']?.flash_count);
+    const lightning=fresh&&Number.isFinite(count)&&count>=0?
+      'Fulmini MTG-LI: '+count+' flash entro 30 km · '+clock(l.observed_at)+
+      ' · solo conteggio d’area, nessun punto geografico':
+      'Fulmini MTG-LI: dato assente o non recente';
+    const wind=m.data?.territory?.metrics?.wind||{},speed=Number(wind.value),from=Number(wind.direction);
+    const windValid=timeFresh(m.data?.meta?.last_check_iso,35)&&
+      wind.value!==null&&wind.value!==undefined&&Number.isFinite(speed)&&
+      wind.direction!==null&&wind.direction!==undefined&&Number.isFinite(from);
+    const windInfo=windValid?
+      'Vento territoriale: '+speed.toFixed(1)+' km/h · da '+((from%360+360)%360).toFixed(0)+'° · fonte non puntuale':
+      'Vento territoriale: misura o direzione non verificabile';
+    const stations=Array.isArray(m.data?.stations)?m.data.stations:[];
+    const validStations=stations.filter(st=>st.status==='online'&&st.excluded_from_analysis!==true);
+    const stationsInfo='Stazioni disponibili: '+validStations.length+
+      ' · coordinate non verificate: nessun punto sulla mappa';
+    const radarFrame=currentFrame();
+    const radarInfo=radarFrame&&timeFresh(radarFrame.time,40)?
+      'SRI osservato: '+clock(radarFrame.time):
+      'SRI: acquisizione recente non verificabile';
+    node.innerHTML='<span>'+esc(radarInfo)+'</span>'+
+      '<span>'+esc(integrated.lightning?lightning:'Fulmini: livello nascosto')+'</span>'+
+      '<span>'+esc(integrated.wind?windInfo:'Vento: livello nascosto')+'</span>'+
+      '<span>'+esc(integrated.stations?stationsInfo:'Stazioni: livello nascosto')+'</span>';
+  }
+  function drawIntegratedContext(L,m){
+    if(m.demo)return;
+    const lightning=m.data?.lightning||{};
+    const count=Number(lightning.radii?.['30']?.flash_count);
+    if(integrated.lightning&&lightning.status==='ok'&&
+       timeFresh(lightning.observed_at,35)&&Number.isFinite(count)&&count>=0){
+      // A 30-km aggregate is not a geolocated flash; only draw its observation region.
+      if(typeof L.circle==='function'){
+        L.circle(CENTER,{radius:30000,color:'#b47b14',weight:2,
+          dashArray:'3 9',fillOpacity:0,interactive:true}).addTo(vectors).bindPopup(
+          'MTG-LI · '+count+' flash nel raggio di 30 km<br>'+
+          'Osservazione: '+clock(lightning.observed_at)+
+          '<br>Conteggio aggregato: NON sono note qui le coordinate dei singoli flash.');
+      }
+    }
+    const wind=m.data?.territory?.metrics?.wind||{};
+    const from=Number(wind.direction),speed=Number(wind.value);
+    if(integrated.wind&&timeFresh(m.data?.meta?.last_check_iso,35)&&
+       wind.direction!==null&&wind.direction!==undefined&&
+       wind.value!==null&&wind.value!==undefined&&
+       Number.isFinite(from)&&Number.isFinite(speed)&&speed>=0){
+      const theta=((from+180)%360)*Math.PI/180;
+      const length=Math.min(9,Math.max(3,speed/5));
+      const end=[CENTER[0]+Math.cos(theta)*length/111.32,
+        CENTER[1]+Math.sin(theta)*length/(111.32*Math.cos(CENTER[0]*Math.PI/180))];
+      L.polyline([CENTER,end],{color:'#177d79',weight:4,opacity:.9})
+        .addTo(vectors).bindPopup(
+          'Vento territoriale (dato di contesto) · '+speed.toFixed(1)+
+          ' km/h · provenienza '+((from%360+360)%360).toFixed(0)+'°'+
+          '<br>La freccia indica dove soffia, NON la traiettoria delle nubi.');
+      L.circleMarker(end,{radius:4,color:'#fff',weight:2,
+        fillColor:'#177d79',fillOpacity:1}).addTo(vectors);
+    }
+  }
   function updateCaption(){
     const el=byId('trajectoryRadarFrameLabel');
     const slider=byId('trajectoryRadarTimeline');
@@ -374,6 +447,7 @@
         dashArray:'7 7',interactive:false}).addTo(vectors);
     }
     if(satelliteView!=='radar'){
+      drawIntegratedContext(L,m);
       L.circleMarker(CENTER,{radius:17,color:'#147f62',weight:0,
         fillColor:'#147f62',fillOpacity:.22,interactive:false}).addTo(vectors);
       L.circleMarker(CENTER,{radius:8,color:'#fff',weight:3,
@@ -387,6 +461,8 @@
       radius:8,color:'#fff',weight:3,fillColor:'#147f62',fillOpacity:1
     }).addTo(vectors);
     reference.bindPopup('<strong>Giammoro</strong><br>Punto di riferimento, non osservazione di pioggia');
+    drawIntegratedContext(L,m);
+    if(!integrated.nuclei)return;
     // Never draw observed centroid tracks over forecast imagery. Direction
     // arrows are independent *derived* local flow vectors, never observations.
     if(forecastHorizon&&projectionRows().some(p=>Number(p.horizon_minutes)===forecastHorizon)){
@@ -588,8 +664,18 @@
     updateCaption();
     updateSpatialStatus();
     updateSatelliteControls();
+    updateIntegratedInfo();
   }
   function attachControls(){
+    document.querySelectorAll('[data-integrated-layer]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        const key=button.dataset.integratedLayer;
+        if(!Object.prototype.hasOwnProperty.call(integrated,key))return;
+        integrated[key]=!integrated[key];
+        if(map)fitAndDraw();
+        updateIntegratedInfo();
+      });
+    });
     const play=byId('trajectoryRadarPlay'),slider=byId('trajectoryRadarTimeline'),
       toggle=byId('trajectoryRadarToggle');
     document.querySelectorAll('[data-satellite-view]').forEach(button=>{
@@ -662,7 +748,10 @@
     const satellitePane=map.createPane?.('trajectorySatellite');
     if(satellitePane){satellitePane.style.zIndex='360';satellitePane.style.pointerEvents='none';}
     vectors=L.layerGroup().addTo(map);
-    map.fitBounds([[37.72,14.67],[38.69,15.99]],{padding:[12,12],maxZoom:10});
+    // Start at the 30 km operational observation area; users can freely zoom out.
+    map.fitBounds([[37.922,14.965],[38.482,15.671]],{
+      padding:[14,14],maxZoom:11
+    });
     window.setTimeout(()=>map?.invalidateSize?.(),0);
   }
   async function show(){
@@ -697,6 +786,7 @@
     const node=byId('trajectoryGeoMap');
     teardownStaleMap(node);
     updateCaption();
+    updateIntegratedInfo();
     show();
     loadCalibratedCtth();
     loadStraitComparison();
