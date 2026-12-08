@@ -258,6 +258,13 @@
       '.trajectory-caption{font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0 0}',
       '.trajectory-choices{display:flex;flex-wrap:wrap;gap:7px}',
       '.trajectory-control{border:1px solid var(--line);border-radius:10px;min-height:40px;padding:7px 10px;background:var(--surface);color:var(--text);font:inherit;font-weight:670;font-size:12px;cursor:pointer;max-width:100%;white-space:normal}',
+      '.trajectory-integrated-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px}',
+      '.trajectory-integrated-head strong{font-size:16px}',
+      '.trajectory-integrated-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}',
+      '.trajectory-integrated-controls button[aria-pressed="true"]{border:2px solid #177d79;background:var(--surface2);font-weight:800}',
+      '.trajectory-integrated-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0 12px}',
+      '.trajectory-integrated-info span{font-size:12px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);overflow-wrap:anywhere}',
+      '@media(max-width:620px){.trajectory-integrated-info{grid-template-columns:1fr}}',
       '.trajectory-control.active{background:var(--accent);color:var(--surface);border-color:var(--accent)}',
       '.trajectory-control:disabled{opacity:.5;cursor:default}',
       '.trajectory-timeline{display:flex;gap:9px;align-items:center;margin-top:8px;flex-wrap:wrap}',
@@ -321,9 +328,9 @@
       m.tr.status==='no_cell'?'Nessun nucleo definito nel prodotto analizzato':
       'Posizione dei nuclei non verificabile in questo ciclo';
     target.innerHTML=
-      '<header class="trajectory-head"><div><h2>Traiettoria nuclei</h2>'+
-      '<p>Mappa con fotogrammi SRI Radar-DPC realmente acquisiti (quando disponibili) '+
-      'e schema separato dei centri del tracking; le proiezioni non sono previsioni autonome.</p></div>'+
+      '<header class="trajectory-head"><div><h2>Radar Meteo Integrato</h2>'+
+      '<p>Mappa unica: precipitazioni SRI, satellite Meteosat, nuclei e informazioni territoriali su fulmini, vento e stazioni. '+
+      'Ogni fonte mantiene il proprio orario e la propria affidabilità. Le proiezioni sono sperimentali.</p></div>'+
       '<div class="trajectory-choices"><button type="button" id="trajectoryDemoToggle" class="trajectory-control">'+
       (state.demo?'Torna ai dati reali':'Prova simulazione')+'</button>'+
       '<a class="source-link trajectory-control" href="'+RADAR_URL+
@@ -373,9 +380,18 @@
       '<div><small>Metodo</small><strong>Solo medesimo track · ±5 min</strong>'+
       '<small>Campione minimo 10 confronti su 3 nuclei distinti. Non è una probabilità di pioggia.</small></div></div>'+
       '<div class="trajectory-layout"><div class="trajectory-map">'+
-      '<div class="trajectory-geographic-head"><strong>Mappa geografica · Giammoro e Golfo di Milazzo</strong>'+
+      '<div class="trajectory-geographic-head"><strong>Radar all-inclusive · Giammoro e dintorni</strong>'+
       '<span>Base OpenStreetMap · SRI Radar-DPC (quando disponibile)</span></div>'+
-      '<div id="trajectoryGeoMap" class="trajectory-geo-map" role="region" aria-label="Mappa geografica interattiva dei nuclei radar intorno a Giammoro">'+
+      '<div class="trajectory-integrated-head"><strong>Livelli del radar</strong><small>Area iniziale: 30 km · zoom libero</small></div>'+
+      '<div class="trajectory-integrated-controls" id="trajectoryIntegratedLayers" role="group" aria-label="Livelli integrati sulla mappa">'+
+      '<button class="trajectory-control" type="button" data-integrated-layer="nuclei" aria-pressed="true">Nuclei ed echi</button>'+
+      '<button class="trajectory-control" type="button" data-integrated-layer="lightning" aria-pressed="true">Fulmini · 30 km</button>'+
+      '<button class="trajectory-control" type="button" data-integrated-layer="wind" aria-pressed="false">Vento locale</button>'+
+      '<button class="trajectory-control" type="button" data-integrated-layer="stations" aria-pressed="false">Stazioni</button>'+
+      '</div>'+
+      '<div class="trajectory-integrated-info" id="trajectoryIntegratedInfo" role="status" aria-label="Stato dei livelli del radar">'+
+      '<span>Radar: caricamento dati osservati</span><span>Fulmini: verifica osservazione</span><span>Vento e stazioni: informazioni di contesto</span></div>'+
+      '<div id="trajectoryGeoMap" class="trajectory-geo-map" role="region" aria-label="Mappa meteo integrata intorno a Giammoro">'+
       '<div class="trajectory-fallback">Mappa in preparazione. Schema geografico disponibile qui sotto.</div></div>'+
       '<div class="trajectory-box" id="trajectoryStraitComparison" aria-live="polite" style="margin:10px 0;padding:12px">'+
       '<strong>Monitoraggio 30 km da Giammoro · Radar SRI / Satellite MTG</strong>'+
