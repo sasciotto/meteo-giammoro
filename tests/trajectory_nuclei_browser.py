@@ -137,6 +137,22 @@ def run():
                     assert box.locator("#trajectoryRadarTimeline").is_enabled()
                     assert page.evaluate("window.__radarMapUrls.length")>=1
                     assert box.locator("#trajectoryRadarControls").is_visible()
+                    assert "Radar Meteo Integrato" in box.locator("header.trajectory-head").inner_text()
+                    assert box.locator("#trajectoryIntegratedLayers").is_visible()
+                    assert box.locator('[data-integrated-layer="nuclei"]').get_attribute("aria-pressed")=="true"
+                    box.locator('[data-integrated-layer="nuclei"]').click()
+                    assert box.locator('[data-integrated-layer="nuclei"]').get_attribute("aria-pressed")=="false"
+                    box.locator('[data-integrated-layer="nuclei"]').click()
+                    assert box.locator('[data-integrated-layer="nuclei"]').get_attribute("aria-pressed")=="true"
+                    assert box.locator('[data-integrated-layer="lightning"]').get_attribute("aria-pressed")=="true"
+                    box.locator('[data-integrated-layer="lightning"]').click()
+                    assert "Fulmini: livello nascosto" in box.locator("#trajectoryIntegratedInfo").inner_text()
+                    box.locator('[data-integrated-layer="lightning"]').click()
+                    box.locator('[data-integrated-layer="wind"]').click()
+                    assert "Vento territoriale" in box.locator("#trajectoryIntegratedInfo").inner_text()
+                    box.locator('[data-integrated-layer="stations"]').click()
+                    assert "Stazioni disponibili:" in box.locator("#trajectoryIntegratedInfo").inner_text()
+                    assert "nessun punto sulla mappa" in box.locator("#trajectoryIntegratedInfo").inner_text()
                     # Radar and centroid timelines are deliberately independent.
                     box.locator("#trajectoryRadarTimeline").evaluate("""el=>{
                       el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}));
