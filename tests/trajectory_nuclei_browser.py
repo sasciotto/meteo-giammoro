@@ -150,6 +150,14 @@ def run():
                     assert "SRI osservato" in box.locator("#trajectoryRadarFrameLabel").inner_text()
                     assert box.locator("#trajectoryRadarTimeline").is_enabled()
                     assert page.evaluate("window.__radarMapUrls.length")>=1
+                    assert box.locator("#trajectoryTechnicalDetails").is_visible()
+                    assert not box.locator("#trajectoryTechnicalDetails").evaluate("el=>el.open")
+                    assert not box.locator("#trajectoryQualityDetails").evaluate("el=>el.open")
+                    assert box.locator("#trajectoryLiveLegend").is_visible()
+                    assert "Giammoro" in box.locator("#trajectoryLiveLegend").inner_text()
+                    assert "Precipitazione SRI osservata" in box.locator("#trajectoryLiveLegend").inner_text()
+                    assert box.locator("#trajectoryIntensityLegend").is_visible()
+                    box.locator("#trajectoryTechnicalDetails summary").click()
                     assert box.locator("#trajectoryRadarControls").is_visible()
                     page.wait_for_function(
                         "() => document.querySelector('#trajectoryUnifiedSources')?.textContent.includes('MTG IR:')"
@@ -207,6 +215,7 @@ def run():
                     assert box.locator("#trajectoryUnifiedCompare").is_disabled()
                     assert "non disponibile all’istante" in box.locator("#trajectoryUnifiedSources").inner_text()
                     assert "nessuna osservazione" in box.locator("#trajectoryRadarFrameLabel").inner_text().lower() or "non disponibile" in box.locator("#trajectoryRadarFrameLabel").inner_text().lower()
+                    assert not box.locator("#trajectoryIntensityLegend").is_visible()
                     box.locator('[data-satellite-view="radar"]').click()
                     # MTG cloud imagery must be from official WMS; its unverified
                     # timestamps are not entered into the shared observation timeline.
