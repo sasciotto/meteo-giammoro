@@ -207,6 +207,45 @@
     const frames=infraredManifest?.frames||[];
     return frames[infraredIndex]||null;
   }
+  async function loadStraitComparison(){
+    const node=byId('trajectoryStraitComparisonStatus');
+    if(!node)return;
+    if(lastModel?.demo){
+      node.textContent='SIMULAZIONE DIDATTICA: confronto radar/satellite reale disattivato.';
+      return;
+    }
+    const version=String(lastModel?.data?.meta?.last_check_iso||'');
+    try{
+      const response=await fetch('comparison/strait.json?v='+encodeURIComponent(version),{cache:'no-store'});
+      if(!response.ok)throw Error('Confronto non disponibile');
+      const info=await response.json();
+      if(!node.isConnected||lastModel?.demo)return;
+      if(info?.schema_version!=='1.0'||info.region_name!=='Stretto di Messina settentrionale'||
+        !info.radar||!info.satellite||!info.synchronization||
+        !timeFresh(info.generated_at,45)){
+        throw Error('Diagnostica non recente o non riconosciuta');
+      }
+      const radar=info.radar,satellite=info.satellite,sync=info.synchronization;
+      const radarText=radar.status==='radar_echo'
+        ? 'SRI: precipitazione osservata nello Stretto'+
+          (Number.isFinite(Number(radar.max_sri_mm_h))?
+            ' · massimo '+Number(radar.max_sri_mm_h).toFixed(2)+' mm/h':'')
+        : radar.status==='no_radar_echo'
+          ? 'SRI: nessun eco ≥0,25 mm/h nell’area con copertura verificata'
+          : 'SRI: copertura o scansione non verificabile';
+      const satText=satellite.status==='image_available'
+        ? 'MTG IR: immagine '+clock(satellite.time)+' (nessuna classificazione delle nubi)'
+        : 'MTG IR: immagine recente non disponibile';
+      const syncText=sync.aligned===true
+        ? 'Acquisizioni vicine nel tempo: '+Number(sync.difference_minutes).toFixed(1)+' min'
+        : 'Orari non allineati: nessun confronto simultaneo';
+      node.textContent=radarText+' · '+satText+' · '+syncText+
+        ' · MeteoRadar: screenshot esterno non verificato come precipitazione. Nessuna traiettoria o allerta derivata.';
+    }catch(_){
+      if(node.isConnected)node.textContent=
+        'Confronto Stretto non disponibile o non recente: nessun nucleo inferito dalle nubi satellitari.';
+    }
+  }
   async function loadCalibratedCtth(){
     const node=byId('trajectoryCtthStatus');
     if(!node||lastModel?.demo)return;
@@ -651,6 +690,7 @@
     updateCaption();
     show();
     loadCalibratedCtth();
+    loadStraitComparison();
   };
   // Only render in the Analisi view. Destroy animation when user changes sections.
   document.addEventListener('click',event=>{
