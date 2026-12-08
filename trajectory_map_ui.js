@@ -563,6 +563,9 @@
     reference.bindPopup('<strong>Giammoro</strong><br>Punto di riferimento, non osservazione di pioggia');
     drawIntegratedContext(L,m);
     if(!integrated.nuclei)return;
+    // A selected shared time without an SRI scan is not permission to draw
+    // nuclei from a different (usually newer) radar observation.
+    if(!m.demo&&unifiedTime!==null&&!currentFrame())return;
     // Never draw observed centroid tracks over forecast imagery. Direction
     // arrows are independent *derived* local flow vectors, never observations.
     if(forecastHorizon&&projectionRows().some(p=>Number(p.horizon_minutes)===forecastHorizon)){
