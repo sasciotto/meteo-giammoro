@@ -32,7 +32,8 @@
   let leafletPromise=null, map=null, mapNode=null, overlay=null, satelliteOverlay=null, vectors=null,
     frameIndex=-1, playing=null, generation=0, lastModel=null,
     manifest=null, loading=null, version='', showRadar=true, forecastHorizon=0, satelliteView='radar',
-    infraredManifest=null, infraredLoading=null, infraredVersion='', infraredIndex=1;
+    infraredManifest=null, infraredLoading=null, infraredVersion='', infraredIndex=1,
+    unifiedTime=null, unifiedPlay=false, compareAligned=false;
   const integrated={nuclei:true,lightning:true,wind:false,stations:false};
 
   function styles(){
@@ -119,12 +120,29 @@
   }
   function pause(){
     if(playing!==null){clearInterval(playing);playing=null;}
+    unifiedPlay=false;
     const button=byId('trajectoryRadarPlay');
     if(button)button.textContent='Riproduci radar';
+    const shared=byId('trajectoryUnifiedPlay');
+    if(shared)shared.textContent='Riproduci osservazioni';
+  }
+  const SYNC_MS=5*60000; // Maximum allowed cross-source alignment.
+  function nearestAt(rows,chosen){
+    if(chosen===null||!Array.isArray(rows)||!rows.length)return null;
+    return rows.filter(row=>parseTime(row.time)!==null).reduce((best,row)=>{
+      const delta=Math.abs(parseTime(row.time)-chosen);
+      return delta<=SYNC_MS&&(!best||delta<best.delta)?{row,delta}:best;
+    },null)?.row||null;
+  }
+  function unifiedTicks(){
+    const radar=(manifest?.frames||[]).filter(f=>parseTime(f.time)!==null);
+    const ir=(infraredManifest?.frames||[]).filter(f=>parseTime(f.time)!==null);
+    return [...new Set([...radar,...ir].map(f=>parseTime(f.time)))]
+      .sort((a,b)=>a-b).slice(-16);
   }
   function currentFrame(){
     const frames=manifest?.frames||[];
-    return frames[frameIndex]||null;
+    return unifiedTime===null?frames[frameIndex]||null:nearestAt(frames,unifiedTime);
   }
   function presentStamp(){
     return currentFrame()?parseTime(currentFrame().time):null;
@@ -206,7 +224,65 @@
   }
   function infraredFrame(){
     const frames=infraredManifest?.frames||[];
-    return frames[infraredIndex]||null;
+    return unifiedTime===null?frames[infraredIndex]||null:nearestAt(frames,unifiedTime);
+  }
+  function selectTime(time){
+    const stamp=Number(time);
+    if(!Number.isFinite(stamp)||!unifiedTicks().includes(stamp))return;
+    pause();forecastHorizon=0;unifiedTime=stamp;
+    const radar=(manifest?.frames||[]).findIndex(f=>f===nearestAt(manifest?.frames||[],stamp));
+    const ir=(infraredManifest?.frames||[]).findIndex(f=>f===nearestAt(infraredManifest?.frames||[],stamp));
+    frameIndex=radar;
+    infraredIndex=ir;
+    updateOverlay();
+  }
+  function updateUnifiedTimeline(){
+    const slider=byId('trajectoryUnifiedSlider'),play=byId('trajectoryUnifiedPlay');
+    const status=byId('trajectoryUnifiedStatus'),badges=byId('trajectoryUnifiedSources');
+    const clockNode=byId('trajectoryUnifiedClock');
+    if(!slider||!status||!badges||!clockNode)return;
+    const ticks=unifiedTicks();
+    const active=unifiedTime!==null?unifiedTime:
+      (parseTime(manifest?.frames?.[manifest.frames.length-1]?.time)??ticks[ticks.length-1]??null);
+    const index=ticks.indexOf(active);
+    const enabled=ticks.length>0&&!lastModel?.demo&&forecastHorizon===0;
+    slider.min='0';slider.max=String(Math.max(0,ticks.length-1));
+    slider.value=String(Math.max(0,index));
+    slider.disabled=!enabled;
+    play.disabled=!enabled||ticks.length<2;
+    play.textContent=unifiedPlay?'Ferma animazione':'Riproduci osservazioni';
+    clockNode.textContent=active===null?'Orario non verificato':clock(new Date(active).toISOString());
+    const radar=active===null?null:nearestAt(manifest?.frames||[],active);
+    const ir=active===null?null:nearestAt(infraredManifest?.frames||[],active);
+    const skew=radar&&ir?Math.abs(parseTime(radar.time)-parseTime(ir.time))/60000:null;
+    const wmsUnverified=satelliteView==='cloudtype'||satelliteView==='geocolour';
+    const forecast=forecastHorizon>0;
+    status.textContent=lastModel?.demo?
+      'SIMULAZIONE: cronologia delle osservazioni reali disattivata.':
+      forecast?
+      'PREVISIONE SPERIMENTALE +'+forecastHorizon+' min · fuori dalla cronologia delle osservazioni. Nessun dato futuro osservato.':
+      wmsUnverified?
+      'Vista WMS satellitare: orario di acquisizione non verificabile, quindi la cronologia non attribuisce un istante all’immagine.':
+      active===null?
+      'Nessuna osservazione con timestamp verificato disponibile.':
+      'OSSERVAZIONI · '+ticks.length+' istanti disponibili · '+(radar?'Radar SRI '+clock(radar.time):'SRI assente')+
+      ' · '+(ir?'IR '+clock(ir.time):'IR assente')+
+      (skew!==null?' · scarto '+skew.toFixed(1)+' min ≤ 5 min':' · nessuna sovrapposizione temporale');
+    badges.innerHTML='<span class="'+(radar?'':'missing')+'">SRI: '+
+      (radar?esc(clock(radar.time)):'non disponibile all’istante')+'</span>'+
+      '<span class="'+(ir?'':'missing')+'">MTG IR: '+
+      (ir?esc(clock(ir.time)):'non disponibile all’istante')+'</span>'+
+      '<span class="'+(forecast?'forecast':'missing')+'">'+
+      (forecast?'Proiezione +'+forecastHorizon+' min · NON osservazione':
+        'WMS GeoColour/Cloud Type: ora immagine non verificata')+'</span>';
+    const compareButton=byId('trajectoryUnifiedCompare');
+    if(compareButton){
+      compareButton.disabled=!!lastModel?.demo||forecast||satelliteView!=='infrared'||
+        !radar||!ir||!showRadar;
+      compareButton.setAttribute('aria-pressed',String(compareAligned&&!compareButton.disabled));
+      compareButton.textContent=compareAligned&&!compareButton.disabled?
+        'Confronto SRI + IR attivo':'Sovrapponi SRI + IR (±5 min)';
+    }
   }
   async function loadStraitComparison(){
     const node=byId('trajectoryStraitComparisonStatus');
