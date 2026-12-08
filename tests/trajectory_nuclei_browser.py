@@ -31,7 +31,7 @@ def prepare(root: Path) -> None:
     single={"track_id":"SRI-TEST-1","timestamp":stamp,"lat":38.13,"lon":15.24,
             "peak_value":2.5,"pixels":28,"distance_km":10.2,"bearing":"SO"}
     data["nowcast_tracking"]={
-        "status":"detected","product":"SRI","unit":"mm/h",
+        "status":"detected","product":"SRI","unit":"mm/h","scan_radius_km":105,
         "timestamp":stamp,"track_id":single["track_id"],
         "tracked_cell":single,"cell":single,
         "candidates":[single,{"lat":38.31,"lon":15.44,"peak_value":1.8,"pixels":8}],
@@ -141,6 +141,9 @@ def run():
                         "Movimento non verificabile"
                     ), "One-frame real observation must not claim validated motion"
                     assert box.locator(".trajectory-cell-marker").count()==2
+                    assert "Monitoraggio esteso" in box.locator("#trajectoryExtendedArea").inner_text()
+                    assert "settore" in box.locator("#trajectoryExtendedArea").inner_text()
+                    assert "Direzione e possibile impatto non verificabili" in box.locator("#trajectoryExtendedArea").inner_text()
                     assert box.locator(".trajectory-vector").count()==0
                     assert "Non stimabile" in box.inner_text()
                     assert box.locator("#trajectoryFrame").is_disabled()
