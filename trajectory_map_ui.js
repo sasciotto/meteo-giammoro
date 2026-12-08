@@ -706,7 +706,7 @@
             satelliteStatus('Il PNG MTG IR10,5 non è caricabile: osservazione satellitare non verificabile.');
           });
         }
-        fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();updateIntegratedInfo();return;
+        fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();updateIntegratedInfo();updateUnifiedTimeline();return;
       }
       const config=SATELLITE_LAYERS[satelliteView];
       if(config&&typeof window.L.tileLayer?.wms==='function'){
@@ -721,7 +721,7 @@
         });
         satelliteOverlay.addTo(map);
       }else satelliteStatus('WMS satellitare non supportato dalla cartografia caricata. Aprire il visualizzatore ufficiale EUMETView.');
-      fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();updateIntegratedInfo();
+      fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();updateIntegratedInfo();updateUnifiedTimeline();
       return;
     }
     const frame=currentFrame(),bounds=manifest?.bounds;
@@ -744,6 +744,7 @@
     updateSpatialStatus();
     updateSatelliteControls();
     updateIntegratedInfo();
+    updateUnifiedTimeline();
   }
   function attachControls(){
     document.querySelectorAll('[data-integrated-layer]').forEach(button=>{
@@ -757,13 +758,46 @@
     });
     const play=byId('trajectoryRadarPlay'),slider=byId('trajectoryRadarTimeline'),
       toggle=byId('trajectoryRadarToggle');
+    byId('trajectoryUnifiedSlider')?.addEventListener('input',event=>{
+      const ticks=unifiedTicks();
+      const chosen=ticks[Number(event.target.value)];
+      if(chosen!==undefined)selectTime(chosen);
+    });
+    byId('trajectoryUnifiedPlay')?.addEventListener('click',()=>{
+      if(lastModel?.demo||forecastHorizon!==0)return;
+      if(unifiedPlay){pause();updateUnifiedTimeline();return;}
+      const ticks=unifiedTicks();
+      if(ticks.length<2)return;
+      pause();unifiedPlay=true;
+      const at=ticks.indexOf(unifiedTime);
+      let index=at<0?0:at;
+      unifiedTime=ticks[index];
+      frameIndex=(manifest?.frames||[]).indexOf(nearestAt(manifest?.frames||[],unifiedTime));
+      infraredIndex=(infraredManifest?.frames||[]).indexOf(nearestAt(infraredManifest?.frames||[],unifiedTime));
+      playing=setInterval(()=>{
+        if(!document.body.classList.contains('mode-expert')||lastModel?.demo){
+          pause();updateUnifiedTimeline();return;
+        }
+        index=(index+1)%ticks.length;
+        unifiedTime=ticks[index];
+        frameIndex=(manifest?.frames||[]).indexOf(nearestAt(manifest?.frames||[],unifiedTime));
+        infraredIndex=(infraredManifest?.frames||[]).indexOf(nearestAt(infraredManifest?.frames||[],unifiedTime));
+        updateOverlay();
+      },1250);
+      updateOverlay();
+    });
+    byId('trajectoryUnifiedCompare')?.addEventListener('click',()=>{
+      if(satelliteView!=='infrared'||!currentFrame()||!infraredFrame()||lastModel?.demo)return;
+      compareAligned=!compareAligned;
+      updateOverlay();
+    });
     document.querySelectorAll('[data-satellite-view]').forEach(button=>{
       button.addEventListener('click',()=>{
         const view=button.dataset.satelliteView;
         if(view!=='radar'&&view!=='infrared'&&!SATELLITE_LAYERS[view])return;
         if(lastModel?.demo&&view!=='radar')return;
         satelliteView=view;
-        pause();forecastHorizon=0;updateOverlay();
+        pause();forecastHorizon=0;compareAligned=false;updateOverlay();
         if(view==='infrared'){
           loadInfrared().then(()=>{
             if(satelliteView==='infrared'&&document.getElementById('trajectoryGeoMap'))updateOverlay();
@@ -776,33 +810,41 @@
         if(satelliteView!=='infrared')return;
         const idx=Number(button.dataset.irFrame);
         if(!infraredManifest?.frames?.[idx])return;
-        infraredIndex=idx;updateOverlay();
+        infraredIndex=idx;
+        const row=infraredManifest.frames[idx];
+        if(row&&parseTime(row.time)!==null)unifiedTime=parseTime(row.time);
+        updateOverlay();
       });
     });
     play?.addEventListener('click',()=>{
       if(lastModel?.demo||!manifest?.frames||manifest.frames.length<2)return;
       if(playing!==null){pause();return;}
-      satelliteView='radar';forecastHorizon=0;
+      satelliteView='radar';forecastHorizon=0;compareAligned=false;
+      unifiedTime=null;
       if(frameIndex>=manifest.frames.length-1)frameIndex=-1;
       playing=setInterval(()=>{
         if(!document.body.classList.contains('mode-expert')||lastModel?.demo){pause();return;}
         frameIndex=(frameIndex+1)%manifest.frames.length;
+        unifiedTime=parseTime(manifest.frames[frameIndex].time);
         updateOverlay();
       },1000);
       updateCaption();
     });
     slider?.addEventListener('input',()=>{
-      pause();satelliteView='radar';forecastHorizon=0;frameIndex=Number(slider.value);updateOverlay();
+      pause();satelliteView='radar';forecastHorizon=0;compareAligned=false;
+      frameIndex=Number(slider.value);
+      unifiedTime=parseTime(manifest?.frames?.[frameIndex]?.time);
+      updateOverlay();
     });
     toggle?.addEventListener('click',()=>{
-      pause();satelliteView='radar';forecastHorizon=0;showRadar=!showRadar;updateOverlay();
+      pause();satelliteView='radar';forecastHorizon=0;compareAligned=false;showRadar=!showRadar;updateOverlay();
     });
     document.querySelectorAll('[data-spatial-horizon]').forEach(button=>{
       button.addEventListener('click',()=>{
         const horizon=Number(button.dataset.spatialHorizon);
         if(horizon&&!projectionRows().some(p=>Number(p.horizon_minutes)===horizon))return;
         if(lastModel?.demo&&horizon)return;
-        pause();satelliteView='radar';forecastHorizon=horizon;updateOverlay();
+        pause();satelliteView='radar';forecastHorizon=horizon;compareAligned=false;updateOverlay();
       });
     });
   }
