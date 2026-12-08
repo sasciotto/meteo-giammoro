@@ -58,6 +58,17 @@ def _nearest_radar_km(data: dict) -> float | None:
     return min(distances) if distances else None
 
 
+def _nearest_weak_echo_km(data: dict) -> float | None:
+    tracking = data.get("nowcast_tracking", {}) or {}
+    echoes = tracking.get("sri_weak_echoes", tracking.get("weak_echoes", [])) or []
+    distances = [
+        base.num(e.get("distance_km")) for e in echoes if isinstance(e, dict)
+        and base.num(e.get("peak_value")) is not None
+        and base.num(e.get("peak_value")) >= 0.25
+    ]
+    return min((d for d in distances if d is not None and d >= 0), default=None)
+
+
 def _trajectory_reliable(data: dict) -> bool:
     reliability = data.get("trajectory_reliability", {}) or {}
     score = base.num(reliability.get("score"))
@@ -128,7 +139,8 @@ def _simple_indicators(
     if not radar_fresh:
         radar = "Dato non disponibile"
     elif tracking.get("status") == "no_cell":
-        radar = "Nessun nucleo rilevante"
+        weak = _nearest_weak_echo_km(data)
+        radar = "Echi deboli non tracciabili" if weak is not None and weak <= 30 else "Nessun nucleo rilevante"
     elif nearest_radar is not None and nearest_radar <= 15:
         radar = "Fenomeno molto vicino"
     elif nearest_radar is not None and nearest_radar <= 30:
@@ -188,6 +200,7 @@ def simple_nowcast(data: dict) -> dict[str, Any]:
     rain_available = rain_1h is not None
 
     nearest_radar = _nearest_radar_km(data) if radar_fresh else None
+    nearest_weak = _nearest_weak_echo_km(data) if radar_fresh else None
     flashes20 = _lightning_count(data, 20) if lightning_fresh else None
     flashes30 = _lightning_count(data, 30) if lightning_fresh else None
     # Technical risk levels can reflect models, pressure or broad instability:
@@ -234,7 +247,16 @@ def simple_nowcast(data: dict) -> dict[str, Any]:
             (nearest_radar is not None and nearest_radar <= 30)
             or (flashes30 is not None and flashes30 > 0)
         )
-        if nearby:
+        weak_nearby = nearest_weak is not None and nearest_weak <= 30
+        if not nearby and weak_nearby:
+            text = (
+                "Echi di precipitazione deboli rilevati dal radar nei dintorni, "
+                "ma nessun nucleo tracciabile o arrivo su Giammoro confermato."
+            )
+            detail = f"Eco SRI debole osservato a circa {nearest_weak:.0f} km; direzione non stimabile."
+            status = "watch"
+            title = "Echi deboli da monitorare"
+        elif nearby:
             candidates = [c for c in tracking.get("candidates", []) or [] if isinstance(c, dict)]
             motion = tracking.get("motion", {}) or {}
             single_moving_away = (
