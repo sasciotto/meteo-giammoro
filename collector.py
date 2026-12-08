@@ -785,6 +785,8 @@ def fetch_alert() -> dict[str, Any]:
         "verification_status": status,
         "regional_status": "available" if regional else "unavailable",
         "regional_error_class": regional_error,
+        "regional_view_url": regional["url"] if regional else DRPC_ALERTS_URLS[1],
+        "regional_view_mode": "verified_reference" if regional else "display_only",
         "national_validation": national,
     }
 
@@ -1287,10 +1289,10 @@ def run(offline: bool = False) -> dict[str, Any]:
                     ("livello verificato via DPC nazionale" if alert.get("verification_status") == "validated"
                      else "consultare le fonti ufficiali")
                 )
-            if alert.get("verification_status") not in {"validated", "manual_override"}:
-                errors.append("allerta: livello corrente della zona non verificabile")
+            # Unverified official bulletin stays unknown; it is not a collector failure.
+            # Keep source warning visible without degrading unrelated weather data.
     except Exception as exc:
-        errors.append(f"allerta: {type(exc).__name__}")
+        warnings.append("allerta ufficiale non acquisibile; consultare le fonti ufficiali")
         # A failed source cannot make a former official color current.
         alert = {
             "level_label": "Da verificare", "level_class": "unknown",
@@ -1298,6 +1300,8 @@ def run(offline: bool = False) -> dict[str, Any]:
             "text": "Errore di acquisizione: livello corrente non disponibile. Consultare direttamente le fonti ufficiali.",
             "validity": "—", "source": "Fonti ufficiali non disponibili",
             "url": DPC_BULLETIN_URL, "verification_status": "unavailable",
+            "regional_status": "unavailable", "regional_error_class": type(exc).__name__,
+            "regional_view_url": DRPC_ALERTS_URLS[1], "regional_view_mode": "display_only",
             "retrieved_at": now_local().isoformat(timespec="minutes"),
             "national_validation": {"status": "unavailable", "error": type(exc).__name__},
         }
