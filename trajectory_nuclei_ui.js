@@ -259,6 +259,16 @@
       '.trajectory-choices{display:flex;flex-wrap:wrap;gap:7px}',
       '.trajectory-control{border:1px solid var(--line);border-radius:10px;min-height:40px;padding:7px 10px;background:var(--surface);color:var(--text);font:inherit;font-weight:670;font-size:12px;cursor:pointer;max-width:100%;white-space:normal}',
       '.trajectory-integrated-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px}',
+      '.trajectory-advanced{border:1px solid var(--line);border-radius:11px;margin:10px 0;background:var(--surface2);overflow:hidden}',
+      '.trajectory-advanced>summary{cursor:pointer;padding:12px;font-size:13px;font-weight:750;color:var(--text)}',
+      '.trajectory-advanced>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}',
+      '.trajectory-advanced[open]>summary{border-bottom:1px solid var(--line)}',
+      '.trajectory-advanced>.trajectory-reading,.trajectory-advanced>.trajectory-radar-controls,.trajectory-advanced>.trajectory-radar-time,.trajectory-advanced>.trajectory-radar-credit{margin:8px 10px}',
+      '.trajectory-live-legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;font-size:11px;border-top:1px solid var(--line)}',
+      '.trajectory-live-legend span{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);padding:5px 8px;border-radius:20px}',
+      '.trajectory-live-legend i{display:inline-block;width:11px;height:11px;border-radius:3px}',
+      '.trajectory-geo-map .trajectory-motion-icon{border:0;background:transparent}',
+      '.trajectory-geo-map .trajectory-motion-icon span{display:block;white-space:nowrap;transform:translate(-50%,-100%);background:rgba(17,55,80,.95);border:1px solid #fff;color:#fff;padding:3px 6px;border-radius:6px;font-size:11px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.2)}',
       '.trajectory-integrated-head strong{font-size:16px}',
       '.trajectory-integrated-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}',
       '.trajectory-integrated-controls button[aria-pressed="true"]{border:2px solid #177d79;background:var(--surface2);font-weight:800}',
@@ -338,8 +348,8 @@
       'Posizione dei nuclei non verificabile in questo ciclo';
     target.innerHTML=
       '<header class="trajectory-head"><div><h2>Radar Meteo Integrato</h2>'+
-      '<p>Mappa unica: precipitazioni SRI, satellite Meteosat, nuclei e informazioni territoriali su fulmini, vento e stazioni. '+
-      'Ogni fonte mantiene il proprio orario e la propria affidabilità: le proiezioni non sono previsioni autonome e restano sperimentali.</p></div>'+
+      '<p>Pioggia, nuvole e movimento intorno a Giammoro · raggio 30 km. '+
+      'Orari distinti per fonte: le proiezioni non sono previsioni autonome.</p></div>'+
       '<div class="trajectory-choices"><button type="button" id="trajectoryDemoToggle" class="trajectory-control">'+
       (state.demo?'Torna ai dati reali':'Prova simulazione')+'</button>'+
       '<a class="source-link trajectory-control" href="'+RADAR_URL+
@@ -364,6 +374,7 @@
         '<p class="trajectory-caption" style="margin:10px 0">Radar SRI: '+m.weakEchoes.length+
         ' area/e con echi deboli osservati (0,25 mm/h fino alla soglia del tracking). '+
         'Cerchi arancioni tratteggiati sulla mappa: <strong>non sono nuclei confermati</strong> e non producono traiettorie o ETA.</p>':'')+
+      '<details class="trajectory-advanced" id="trajectoryQualityDetails"><summary>Dettagli del nucleo e verifica del tracking</summary>'+
       '<div class="trajectory-reading" aria-label="Lettura rapida del nucleo">'+
       '<div><small>Posizione rispetto a Giammoro</small><strong>'+
       esc(!available?'Non rilevabile':bearingName(bearing)+' · '+fmt(dist,1)+' km')+'</strong></div>'+
@@ -387,7 +398,7 @@
           '</small></div>';
       }).join('')+
       '<div><small>Metodo</small><strong>Solo medesimo track · ±5 min</strong>'+
-      '<small>Campione minimo 10 confronti su 3 nuclei distinti. Non è una probabilità di pioggia.</small></div></div>'+
+      '<small>Campione minimo 10 confronti su 3 nuclei distinti. Non è una probabilità di pioggia.</small></div></div></details>'+
       '<div class="trajectory-layout"><div class="trajectory-map">'+
       '<div class="trajectory-geographic-head"><strong>Radar all-inclusive · Giammoro e dintorni</strong>'+
       '<span>Base OpenStreetMap · SRI Radar-DPC (quando disponibile)</span></div>'+
@@ -410,6 +421,9 @@
       '<span>Radar: caricamento dati osservati</span><span>Fulmini: verifica osservazione</span><span>Vento e stazioni: informazioni di contesto</span></div>'+
       '<div id="trajectoryGeoMap" class="trajectory-geo-map" role="region" aria-label="Mappa meteo integrata intorno a Giammoro">'+
       '<div class="trajectory-fallback">Mappa in preparazione. Schema geografico disponibile qui sotto.</div></div>'+
+      '<div id="trajectoryLiveLegend" class="trajectory-live-legend" aria-live="polite" aria-label="Legenda dei dati attualmente rappresentati">'+
+      '<span>Caricamento legenda osservativa…</span></div>'+
+      '<details class="trajectory-advanced" id="trajectoryTechnicalDetails"><summary>Controlli radar e verifica delle sorgenti</summary>'+
       '<div class="trajectory-box" id="trajectoryStraitComparison" aria-live="polite" style="margin:10px 0;padding:12px">'+
       '<strong>Monitoraggio 30 km da Giammoro · Radar SRI / Satellite MTG</strong>'+
       '<p id="trajectoryStraitComparisonStatus" class="trajectory-caption">Verifica osservazioni e allineamento temporale in corso.</p>'+
@@ -419,7 +433,7 @@
       '<button class="trajectory-control" type="button" id="trajectoryRadarPlay" disabled>Riproduci radar</button>'+
       '<input type="range" id="trajectoryRadarTimeline" min="0" max="0" value="0" disabled aria-label="Fotogramma radar SRI ufficiale">'+
       '<button class="trajectory-control" type="button" id="trajectoryRadarToggle" aria-pressed="true">Radar: visibile</button>'+
-      '</div><div class="trajectory-radar-controls" id="trajectorySatelliteControls" aria-label="Monitoraggio nuvolosità satellitare MTG">'+
+      '</div></details><div class="trajectory-radar-controls" id="trajectorySatelliteControls" aria-label="Monitoraggio nuvolosità satellitare MTG">'+
       '<strong style="font-size:12px">Satellite MTG · nuvolosità</strong>'+
       '<button class="trajectory-control" type="button" data-satellite-view="radar" aria-pressed="true">Radar SRI</button>'+
       '<button class="trajectory-control" type="button" data-satellite-view="cloudtype" aria-pressed="false">Tipi di nube · giorno</button>'+
@@ -430,11 +444,12 @@
       '<button class="trajectory-control" type="button" data-ir-frame="1" disabled>IR recente</button>'+
       '</div><p class="trajectory-radar-time" id="trajectorySatelliteStatus" role="status">'+
       'Satellite MTG: seleziona un prodotto per confrontare la copertura nuvolosa con le precipitazioni. Orario satellitare non ancora verificato.</p>'+
+      '<details class="trajectory-advanced" id="trajectorySourcesDetails"><summary>Fonti satellitari e note scientifiche</summary>'+
       '<p class="trajectory-radar-credit">Fonte satellite: <a href="https://view.eumetsat.int/productviewer/productDetails/mtg_fd%3Argb_cloudtype" target="_blank" rel="noopener noreferrer">EUMETView Cloud Type RGB</a> · '+
       '<a href="https://view.eumetsat.int/productviewer/productDetails/mtg_fd%3Argb_geocolour" target="_blank" rel="noopener noreferrer">GeoColour RGB</a> · '+
       '<a href="https://view.eumetsat.int/productviewer/productDetails/mtg_fd%3Air105_hrfi" target="_blank" rel="noopener noreferrer">IR10,5 µm</a>. '+
       'Cloud Type utilizza canali solari ed è diurno. Il confronto IR10,5 mostra due immagini visualizzate dal WMS con orari controllati; NON misura raffreddamento in °C, e non certifica formazione di temporali. Nessuna classificazione convettiva automatica attiva.</p>'+
-      '<p class="trajectory-radar-time" id="trajectoryCtthStatus" role="status">Temperatura sommità nuvolose MTG CTTH L2: verifiche non ancora disponibili.</p>'+
+      '<p class="trajectory-radar-time" id="trajectoryCtthStatus" role="status">Temperatura sommità nuvolose MTG CTTH L2: verifiche non ancora disponibili.</p></details>'+
       '<div class="trajectory-radar-controls" id="trajectorySpatialControls" aria-label="Proiezione radar spaziale sperimentale">'+
       '<strong style="font-size:12px">Proiezione spaziale sperimentale</strong>'+
       '<button class="trajectory-control" type="button" data-spatial-horizon="0" aria-pressed="true">Osservato</button>'+
@@ -443,7 +458,7 @@
       '<button class="trajectory-control" type="button" data-spatial-horizon="60" disabled>+60 min</button>'+
       '</div><p class="trajectory-radar-time" id="trajectorySpatialStatus" role="status">Proiezione sperimentale in verifica; non sostituisce osservazioni o allerte.</p>'+
       '<p class="trajectory-radar-time" id="trajectoryRadarFrameLabel" role="status">Fotogrammi Radar-DPC non ancora caricati.</p>'+
-      '<div class="trajectory-radar-legend"><span>Intensità stimata SRI (mm/h)</span>'+
+      '<div class="trajectory-radar-legend" id="trajectoryIntensityLegend" hidden><span>Scala SRI (mm/h)</span>'+
       '<i style="background:#2a9b66"></i>0,25–1 <i style="background:#4ec356"></i>1–2,5 '+
       '<i style="background:#ced639"></i>2,5–5 <i style="background:#faac25"></i>5–10 '+
       '<i style="background:#e65b30"></i>10–20 <i style="background:#a3387a"></i>20+</div>'+
