@@ -220,6 +220,12 @@
         'Torna su Osservato per consultare i fotogrammi originali.';
       return;
     }
+    if(satelliteView!=='radar'){
+      el.textContent='SATELLITE MTG '+SATELLITE_LAYERS[satelliteView]?.label+
+        ' · la vista radar SRI e le proiezioni sono nascoste. '+
+        'Orario acquisizione satellitare non verificato; aprire EUMETView per la cronologia.';
+      return;
+    }
     const frame=currentFrame(),age=timeFresh(frame.time,40);
     const latest=timeFresh(frames[frames.length-1]?.time,40);
     const gaps=frames.length>1?frames.slice(1).some((f,i)=>parseTime(f.time)-parseTime(frames[i].time)>11*60000):false;
