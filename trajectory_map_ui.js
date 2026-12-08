@@ -257,6 +257,13 @@
       toggle.setAttribute('aria-pressed',String(showRadar));}
     if(!el)return;
     if(lastModel?.demo){el.textContent='SIMULAZIONE: fotogrammi radar reali nascosti. I nuclei sono inventati.';return;}
+    if(satelliteView==='infrared'){
+      const ir=infraredFrame();
+      el.textContent=ir?'SATELLITE MTG IR10,5 osservato · '+clock(ir.time)+
+        ' · timestamp WMS controllato; NON temperatura in °C'
+        :'SATELLITE MTG IR10,5 non disponibile: nessuna osservazione verificata';
+      return;
+    }
     if(!frames.length){el.textContent='Radar-DPC: fotogrammi non disponibili o non verificati. La mappa mostra soltanto i punti di tracking; la copertura radar non è verificabile.';return;}
     if(forecastHorizon && projectionRows().some(p=>Number(p.horizon_minutes)===forecastHorizon)){
       el.textContent='PROIEZIONE SPERIMENTALE: il radar osservato è nascosto per evitare confusione. '+
