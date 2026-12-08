@@ -264,6 +264,14 @@
       '.trajectory-integrated-controls button[aria-pressed="true"]{border:2px solid #177d79;background:var(--surface2);font-weight:800}',
       '.trajectory-integrated-info{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 12px}',
       '.trajectory-integrated-info span{font-size:12px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);overflow-wrap:anywhere}',
+      '.trajectory-unified-timeline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)}',
+      '.trajectory-unified-timeline input{width:100%;min-width:0;accent-color:var(--accent)}',
+      '.trajectory-unified-status{grid-column:1/-1;font-size:12px;font-weight:650;line-height:1.55}',
+      '.trajectory-unified-sources{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px}',
+      '.trajectory-unified-sources span{font-size:11px;border-radius:20px;border:1px solid var(--line);padding:4px 9px;background:var(--surface)}',
+      '.trajectory-unified-sources .missing{border-style:dashed;color:var(--muted)}',
+      '.trajectory-unified-sources .forecast{border-color:#5497bc;background:var(--surface)}',
+      '@media(max-width:620px){.trajectory-unified-timeline{grid-template-columns:1fr auto}.trajectory-unified-timeline input{grid-column:1/-1;grid-row:2}.trajectory-unified-timeline>button{grid-column:1}.trajectory-unified-timeline>strong{grid-column:2;grid-row:1}}',
       '@media(max-width:850px){.trajectory-integrated-info{grid-template-columns:repeat(2,minmax(0,1fr))}}',
       '@media(max-width:620px){.trajectory-integrated-info{grid-template-columns:1fr}}',
       '.trajectory-control.active{background:var(--accent);color:var(--surface);border-color:var(--accent)}',
@@ -389,6 +397,13 @@
       '<button class="trajectory-control" type="button" data-integrated-layer="lightning" aria-pressed="true">Fulmini · 30 km</button>'+
       '<button class="trajectory-control" type="button" data-integrated-layer="wind" aria-pressed="false">Vento locale</button>'+
       '<button class="trajectory-control" type="button" data-integrated-layer="stations" aria-pressed="false">Stazioni</button>'+
+      '</div>'+
+      '<div class="trajectory-unified-timeline" id="trajectoryUnifiedTimeline" aria-label="Cronologia osservativa unificata">'+
+      '<button class="trajectory-control" type="button" id="trajectoryUnifiedPlay" disabled>Riproduci osservazioni</button>'+
+      '<input type="range" id="trajectoryUnifiedSlider" min="0" max="0" value="0" disabled aria-label="Istante della cronologia meteorologica condivisa">'+
+      '<strong id="trajectoryUnifiedClock" style="font-size:12px">Orario da verificare</strong>'+
+      '<div id="trajectoryUnifiedStatus" class="trajectory-unified-status" role="status">Caricamento orari radar e satellite.</div>'+
+      '<div id="trajectoryUnifiedSources" class="trajectory-unified-sources" aria-label="Disponibilità dei dati all’istante selezionato"></div>'+
       '</div>'+
       '<div class="trajectory-integrated-info" id="trajectoryIntegratedInfo" role="status" aria-label="Stato dei livelli del radar">'+
       '<span>Radar: caricamento dati osservati</span><span>Fulmini: verifica osservazione</span><span>Vento e stazioni: informazioni di contesto</span></div>'+
