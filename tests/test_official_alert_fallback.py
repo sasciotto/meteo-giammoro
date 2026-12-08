@@ -147,3 +147,22 @@ def test_official_https_is_never_bypassed():
     assert "verify=False" not in source
     assert "verify = False" not in source
     assert "REQUESTS_CA_BUNDLE" not in source
+
+
+def test_missing_regional_source_has_display_only_official_link():
+    with patch.object(collector, "now_local", return_value=NOW), patch.object(
+        collector, "_fetch_regional_alert_reference", side_effect=requests.exceptions.SSLError("TLS")
+    ), patch.object(collector, "fetch_national_alert_target",
+                    return_value={"status": "no_explicit_zone_level",
+                                  "published_date": "2026-12-05", "validity": "oggi"}):
+        alert = collector.fetch_alert()
+    assert alert["regional_view_mode"] == "display_only"
+    assert alert["regional_view_url"] == collector.DRPC_ALERTS_URLS[1]
+    assert alert["level_class"] == "unknown"
+
+
+def test_alert_uncertainty_not_collector_error():
+    from pathlib import Path
+    source = Path("collector.py").read_text(encoding="utf-8")
+    assert 'errors.append("allerta: livello corrente della zona non verificabile")' not in source
+    assert 'errors.append(f"allerta: {type(exc).__name__}")' not in source
