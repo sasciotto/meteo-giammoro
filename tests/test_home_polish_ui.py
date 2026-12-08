@@ -87,5 +87,12 @@ def test_first_page_simplifies_without_hiding_alert_or_nowcast():
     assert "#homeObservationStrip" in js
     assert "home.insertBefore(card, forecast)" in js
     assert "renderNowcastTimeline(data)" not in js
-    assert "body.mode-home:not(.home-details-expanded) #weatherMain .quick:nth-child(1)" in js
-    assert "body.mode-home:not(.home-details-expanded) #weatherMain .quick:nth-child(4)" in js
+    assert 'body[data-tester="true"].mode-home:not(.home-details-expanded) #weatherMain .quick:nth-child(1)' in js
+    assert 'body[data-tester="true"].mode-home:not(.home-details-expanded) #weatherMain .quick:nth-child(4)' in js
+
+
+def test_preview_changes_are_scoped_to_tester_only():
+    js = Path("home_polish_ui.js").read_text(encoding="utf-8")
+    assert "document.body.dataset.tester !== 'true'" in js
+    assert "document.body.dataset.tester === 'true'" in js
+    assert 'body[data-tester="true"].mode-home:not(.home-details-expanded)' in js
