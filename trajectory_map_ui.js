@@ -357,7 +357,7 @@
     const lightning=m.data?.lightning||{};
     const count=Number(lightning.radii?.['30']?.flash_count);
     if(integrated.lightning&&lightning.status==='ok'&&
-       timeFresh(lightning.observed_at,35)&&Number.isFinite(count)&&count>=0){
+       timeFresh(lightning.observed_at,35)&&Number.isFinite(count)&&count>0){
       // A 30-km aggregate is not a geolocated flash; only draw its observation region.
       if(typeof L.circle==='function'){
         L.circle(CENTER,{radius:30000,color:'#b47b14',weight:2,
