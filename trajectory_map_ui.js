@@ -110,6 +110,8 @@
         const result=cleanFrames(await response.json());
         manifest=result;
         frameIndex=result.frames.length-1;
+        if(unifiedTime===null&&frameIndex>=0)
+          unifiedTime=parseTime(result.frames[frameIndex].time);
       }catch(_){
         manifest={status:'unavailable',frames:[]};
         frameIndex=-1;
@@ -215,6 +217,8 @@
           timeFresh(row.time,40)).sort((a,b)=>parseTime(a.time)-parseTime(b.time)).slice(-2);
         infraredManifest={...data,frames};
         infraredIndex=Math.max(0,frames.length-1);
+        if(unifiedTime===null&&frames.length)
+          unifiedTime=parseTime(frames[frames.length-1].time);
       }catch(_){
         infraredManifest={status:'unavailable',frames:[],note:'Immagini infrarosse non disponibili o non recenti.'};
       }finally{infraredLoading=null;}
@@ -399,14 +403,18 @@
       node.textContent='SIMULAZIONE DIDATTICA: nuclei inventati; dati reali di fulmini, vento e stazioni esclusi.';
       return;
     }
+    const selectedTime=unifiedTime;
+    const aligns=value=>selectedTime===null||
+      (parseTime(value)!==null&&Math.abs(parseTime(value)-selectedTime)<=SYNC_MS);
     const l=m.data?.lightning||{},fresh=l.status==='ok'&&
-      timeFresh(l.observed_at,35),count=Number(l.radii?.['30']?.flash_count);
+      timeFresh(l.observed_at,35)&&aligns(l.observed_at),
+      count=Number(l.radii?.['30']?.flash_count);
     const lightning=fresh&&Number.isFinite(count)&&count>=0?
       'Fulmini MTG-LI: '+count+' flash entro 30 km · '+clock(l.observed_at)+
       ' · solo conteggio d’area, nessun punto geografico':
       'Fulmini MTG-LI: dato assente o non recente';
     const wind=m.data?.territory?.metrics?.wind||{},speed=Number(wind.value),from=Number(wind.direction);
-    const windValid=timeFresh(m.data?.meta?.last_check_iso,35)&&
+    const windValid=timeFresh(m.data?.meta?.last_check_iso,35)&&aligns(m.data?.meta?.last_check_iso)&&
       wind.value!==null&&wind.value!==undefined&&Number.isFinite(speed)&&
       wind.direction!==null&&wind.direction!==undefined&&Number.isFinite(from);
     const windInfo=windValid?
@@ -415,7 +423,8 @@
     const stations=Array.isArray(m.data?.stations)?m.data.stations:[];
     const validStations=stations.filter(st=>st.status==='online'&&st.excluded_from_analysis!==true);
     const stationsInfo='Stazioni disponibili: '+validStations.length+
-      ' · coordinate non verificate: nessun punto sulla mappa';
+      ' · coordinate non verificate: nessun punto sulla mappa'+
+      (selectedTime!==null?' · dati attuali, NON misure ricostruite all’istante scelto':'');
     const radarFrame=currentFrame();
     const radarInfo=satelliteView!=='radar'
       ? 'Vista satellitare: '+(satelliteView==='infrared'?'IR 10,5 µm':SATELLITE_LAYERS[satelliteView]?.label||'MTG')+
@@ -433,7 +442,10 @@
     const lightning=m.data?.lightning||{};
     const count=Number(lightning.radii?.['30']?.flash_count);
     if(integrated.lightning&&lightning.status==='ok'&&
-       timeFresh(lightning.observed_at,35)&&Number.isFinite(count)&&count>0){
+       timeFresh(lightning.observed_at,35)&&
+       (unifiedTime===null||compatibleTime(lightning.observed_at,
+           new Date(unifiedTime).toISOString(),5))&&
+       Number.isFinite(count)&&count>0){
       // A 30-km aggregate is not a geolocated flash; only draw its observation region.
       if(typeof L.circle==='function'){
         L.circle(CENTER,{radius:30000,color:'#b47b14',weight:2,
@@ -446,6 +458,8 @@
     const wind=m.data?.territory?.metrics?.wind||{};
     const from=Number(wind.direction),speed=Number(wind.value);
     if(integrated.wind&&timeFresh(m.data?.meta?.last_check_iso,35)&&
+       (unifiedTime===null||compatibleTime(m.data?.meta?.last_check_iso,
+         new Date(unifiedTime).toISOString(),5))&&
        wind.direction!==null&&wind.direction!==undefined&&
        wind.value!==null&&wind.value!==undefined&&
        Number.isFinite(from)&&Number.isFinite(speed)&&speed>=0){
@@ -706,6 +720,16 @@
             satelliteStatus('Il PNG MTG IR10,5 non è caricabile: osservazione satellitare non verificabile.');
           });
         }
+        const radar=currentFrame(),radarBounds=manifest?.bounds;
+        if(compareAligned&&showRadar&&frame&&radar&&Array.isArray(radarBounds)&&radarBounds.length===4){
+          overlay=window.L.imageOverlay(radar.file,
+            [[radarBounds[0],radarBounds[1]],[radarBounds[2],radarBounds[3]]],
+            {opacity:.68,interactive:false,alt:'CONFRONTO SRI '+clock(radar.time)+
+              ' su MTG IR '+clock(frame.time),
+              pane:map.getPane?.('trajectoryComparisonRadar')?'trajectoryComparisonRadar':undefined}).addTo(map);
+        }else if(compareAligned){
+          compareAligned=false;
+        }
         fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();updateIntegratedInfo();updateUnifiedTimeline();return;
       }
       const config=SATELLITE_LAYERS[satelliteView];
@@ -868,6 +892,8 @@
     if(radarPane){radarPane.style.zIndex='350';radarPane.style.pointerEvents='none';}
     const satellitePane=map.createPane?.('trajectorySatellite');
     if(satellitePane){satellitePane.style.zIndex='360';satellitePane.style.pointerEvents='none';}
+    const pairedPane=map.createPane?.('trajectoryComparisonRadar');
+    if(pairedPane){pairedPane.style.zIndex='370';pairedPane.style.pointerEvents='none';}
     vectors=L.layerGroup().addTo(map);
     // Start at the 30 km operational observation area; users can freely zoom out.
     map.fitBounds([[37.922,14.965],[38.482,15.671]],{
@@ -897,6 +923,16 @@
         if(map)updateOverlay();
         else updateCaption();
       }
+    }
+    // Prefetch only timestamp-validated IR frames so a single timeline can
+    // show both verified sources without a manual satellite-button click.
+    if(!lastModel?.demo){
+      loadInfrared().then(()=>{
+        if(token===generation&&node.isConnected){
+          if(map)updateOverlay();
+          else updateUnifiedTimeline();
+        }
+      });
     }
   }
   window.renderTrajectoryMap=m=>{
