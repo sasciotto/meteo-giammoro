@@ -75,3 +75,24 @@ def test_home_polish_does_not_override_rain_or_storm_with_sky_consensus():
     compact = "".join(js.split())
     assert "functionrenderCurrentSky(data)" in compact
     assert "card.classList.contains('rain')||card.classList.contains('storm')" in compact
+
+
+def test_first_page_simplifies_without_hiding_alert_or_nowcast():
+    js = Path("home_polish_ui.js").read_text(encoding="utf-8")
+    assert "function renderSimplifiedHome()" in js
+    assert "homeDetailsToggle" in js
+    assert "aria-expanded" in js
+    assert "home-details-expanded" in js
+    assert "#homeStationsOverview" in js
+    assert "#homeObservationStrip" in js
+    assert "home.insertBefore(card, forecast)" in js
+    assert "renderNowcastTimeline(data)" not in js
+    assert 'body[data-tester="true"].mode-home:not(.home-details-expanded) #weatherMain .quick:nth-child(1)' in js
+    assert 'body[data-tester="true"].mode-home:not(.home-details-expanded) #weatherMain .quick:nth-child(4)' in js
+
+
+def test_preview_changes_are_scoped_to_tester_only():
+    js = Path("home_polish_ui.js").read_text(encoding="utf-8")
+    assert "document.body.dataset.tester !== 'true'" in js
+    assert "document.body.dataset.tester === 'true'" in js
+    assert 'body[data-tester="true"].mode-home:not(.home-details-expanded)' in js

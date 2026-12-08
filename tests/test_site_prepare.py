@@ -42,3 +42,16 @@ def test_seismic_persistence_is_explicitly_managed_by_workflow():
     assert 'DATA_FILES="data.json history.json solar_history.json verification.json events.json seismic_events.json station_rain_history.json ais_history.json"' in workflow
     assert "git diff --cached --quiet -- ${DATA_FILES}" in workflow
     assert "git add ${DATA_FILES}" in workflow
+
+
+def test_tester_page_reuses_pipeline_and_keeps_public_home_untouched():
+    source = Path("index.html").read_text(encoding="utf-8")
+    public = s.transform(source)
+    preview = s.tester_page(source)
+    assert '<body class="mode-home" data-tester="true">' not in public
+    assert '<body class="mode-home" data-tester="true">' in preview
+    assert 'TESTER · Anteprima nuova home' in preview
+    assert 'href="index.html"' in preview
+    assert 'noindex,nofollow' in preview
+    assert "forecast_dashboard.js" in preview
+    assert "data.json" in preview
