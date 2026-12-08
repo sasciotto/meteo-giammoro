@@ -96,3 +96,22 @@ def test_preview_changes_are_scoped_to_tester_only():
     assert "document.body.dataset.tester !== 'true'" in js
     assert "document.body.dataset.tester === 'true'" in js
     assert 'body[data-tester="true"].mode-home:not(.home-details-expanded)' in js
+
+
+def test_tester_layout_places_alert_and_nowcast_before_forecast():
+    js = Path("home_polish_ui.js").read_text(encoding="utf-8")
+    assert "function renderTesterLayout()" in js
+    assert "document.body.dataset.tester !== 'true'" in js
+    assert "const currentNowcast = forecast.querySelector('#homeNowcastSimple')" in js
+    assert "if (previousNowcast) previousNowcast.remove()" in js
+    assert "home.insertBefore(currentNowcast, forecast)" in js
+    assert "home.insertBefore(alert, currentNowcast || forecast)" in js
+    assert "renderTesterLayout();" in js
+    assert "(forecast || weather).insertAdjacentElement('afterend', toggle)" in js
+
+
+def test_tester_layout_remains_isolated_from_official_home():
+    js = Path("home_polish_ui.js").read_text(encoding="utf-8")
+    assert 'body[data-tester="true"].mode-home #forecastDetail' in js
+    assert 'body[data-tester="true"].mode-home #homeNowcastSimple' in js
+    assert "document.body.dataset.tester === 'true'" in js
