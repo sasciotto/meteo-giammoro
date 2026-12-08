@@ -31,7 +31,8 @@
   };
   let leafletPromise=null, map=null, mapNode=null, overlay=null, satelliteOverlay=null, vectors=null,
     frameIndex=-1, playing=null, generation=0, lastModel=null,
-    manifest=null, loading=null, version='', showRadar=true, forecastHorizon=0, satelliteView='radar';
+    manifest=null, loading=null, version='', showRadar=true, forecastHorizon=0, satelliteView='radar',
+    infraredManifest=null, infraredLoading=null, infraredVersion='', infraredIndex=1;
 
   function styles(){
     if(byId('trajectoryMapStyles'))return;
@@ -177,6 +178,35 @@
         ' · NON osservazione radar, NON previsione di impatto'
       : 'Proiezione spaziale: '+note+' Nessun ETA o allerta derivato.';
   }
+  async function loadInfrared(){
+    const current=String(lastModel?.data?.meta?.last_check_iso||'');
+    if(infraredLoading)return infraredLoading;
+    if(infraredManifest&&infraredVersion===current)return infraredManifest;
+    infraredVersion=current;
+    infraredLoading=(async()=>{
+      try{
+        const response=await fetch('satellite_frames/frames.json?v='+encodeURIComponent(current),{cache:'no-store'});
+        if(!response.ok)throw Error('Satellite IR manifest unavailable');
+        const data=await response.json();
+        if(data.schema_version!=='1.0'||data.layer!=='mtg_fd:ir105_hrfi'||!Array.isArray(data.frames)||
+           !Array.isArray(data.bounds)||data.bounds.length!==4)throw Error('Invalid IR source');
+        const frames=data.frames.filter(row=>row.kind==='observed_wms_visualization'&&
+          /^satellite_frames\/ir105-\d{13}\.png$/.test(row.file||'')&&
+          parseTime(row.time)===Number(/ir105-(\d{13})\.png$/.exec(row.file)?.[1])&&
+          timeFresh(row.time,40)).sort((a,b)=>parseTime(a.time)-parseTime(b.time)).slice(-2);
+        infraredManifest={...data,frames};
+        infraredIndex=Math.max(0,frames.length-1);
+      }catch(_){
+        infraredManifest={status:'unavailable',frames:[],note:'Immagini infrarosse non disponibili o non recenti.'};
+      }finally{infraredLoading=null;}
+      return infraredManifest;
+    })();
+    return infraredLoading;
+  }
+  function infraredFrame(){
+    const frames=infraredManifest?.frames||[];
+    return frames[infraredIndex]||null;
+  }
   function satelliteStatus(message){
     const node=byId('trajectorySatelliteStatus');
     if(node)node.textContent=message;
@@ -191,8 +221,21 @@
     if(lastModel?.demo){
       satelliteStatus('SIMULAZIONE: immagini satellitari reali disattivate.');return;
     }
+    const irControls=byId('trajectoryInfraredControls');
+    if(irControls)irControls.hidden=satelliteView!=='infrared';
+    document.querySelectorAll('[data-ir-frame]').forEach(button=>{
+      const idx=Number(button.dataset.irFrame);
+      button.disabled=satelliteView!=='infrared'||!infraredManifest?.frames?.[idx];
+      button.setAttribute('aria-pressed',String(idx===infraredIndex));
+    });
     if(satelliteView==='radar'){
       satelliteStatus('Vista radar SRI: mostra precipitazioni osservate. Le nubi senza pioggia richiedono il satellite.');
+    }else if(satelliteView==='infrared'){
+      const frame=infraredFrame();
+      satelliteStatus(frame
+        ? 'MTG FCI IR10,5 µm · '+clock(frame.time)+' · timestamp WMS verificato · immagine visualizzata, non temperatura radiometrica. Nessuna intensificazione convettiva confermata.'
+        : 'MTG IR10,5: '+(infraredManifest?.note||'acquisizione e verifica in corso')+
+          ' Nessun °C o raffreddamento stimato.');
     }else{
       const meta=SATELLITE_LAYERS[satelliteView];
       satelliteStatus(meta.label+' · richiesta WMS EUMETView. Orario effettivo e freschezza del satellite NON verificati. Nessuna allerta derivata.');
@@ -221,9 +264,14 @@
       return;
     }
     if(satelliteView!=='radar'){
-      el.textContent='SATELLITE MTG '+SATELLITE_LAYERS[satelliteView]?.label+
-        ' · la vista radar SRI e le proiezioni sono nascoste. '+
-        'Orario acquisizione satellitare non verificato; aprire EUMETView per la cronologia.';
+      const infrared=satelliteView==='infrared';
+      const frame=infrared?infraredFrame():null;
+      el.textContent=infrared
+        ? (frame?'SATELLITE MTG IR10,5 osservato · '+clock(frame.time)+
+            ' · timestamp dichiarato dal WMS e PNG verificato; NON temperatura in °C'
+            :'SATELLITE MTG IR10,5 non disponibile: nessuna osservazione satellitare verificata')
+        : 'SATELLITE MTG '+SATELLITE_LAYERS[satelliteView]?.label+
+          ' · il radar SRI e le proiezioni sono nascosti. Ora acquisizione satellitare non verificata.';
       return;
     }
     const frame=currentFrame(),age=timeFresh(frame.time,40);
@@ -410,6 +458,19 @@
     if(overlay){map.removeLayer(overlay);overlay=null;}
     if(satelliteOverlay){map.removeLayer(satelliteOverlay);satelliteOverlay=null;}
     if(satelliteView!=='radar'&&!lastModel?.demo){
+      if(satelliteView==='infrared'){
+        const frame=infraredFrame(),bounds=infraredManifest?.bounds;
+        if(frame&&Array.isArray(bounds)&&bounds.length===4){
+          satelliteOverlay=window.L.imageOverlay(frame.file,
+            [[bounds[0],bounds[1]],[bounds[2],bounds[3]]],
+            {opacity:.88,interactive:false,alt:'MTG IR10,5 visualizzazione osservata '+clock(frame.time),
+              pane:map.getPane?.('trajectorySatellite')?'trajectorySatellite':undefined}).addTo(map);
+          satelliteOverlay.on?.('error',()=>{
+            satelliteStatus('Il PNG MTG IR10,5 non è caricabile: osservazione satellitare non verificabile.');
+          });
+        }
+        fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();return;
+      }
       const config=SATELLITE_LAYERS[satelliteView];
       if(config&&typeof window.L.tileLayer?.wms==='function'){
         satelliteOverlay=window.L.tileLayer.wms(MTG_WMS,{
@@ -452,10 +513,23 @@
     document.querySelectorAll('[data-satellite-view]').forEach(button=>{
       button.addEventListener('click',()=>{
         const view=button.dataset.satelliteView;
-        if(view!=='radar'&&!SATELLITE_LAYERS[view])return;
+        if(view!=='radar'&&view!=='infrared'&&!SATELLITE_LAYERS[view])return;
         if(lastModel?.demo&&view!=='radar')return;
         satelliteView=view;
         pause();forecastHorizon=0;updateOverlay();
+        if(view==='infrared'){
+          loadInfrared().then(()=>{
+            if(satelliteView==='infrared'&&document.getElementById('trajectoryGeoMap'))updateOverlay();
+          });
+        }
+      });
+    });
+    document.querySelectorAll('[data-ir-frame]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        if(satelliteView!=='infrared')return;
+        const idx=Number(button.dataset.irFrame);
+        if(!infraredManifest?.frames?.[idx])return;
+        infraredIndex=idx;updateOverlay();
       });
     });
     play?.addEventListener('click',()=>{
