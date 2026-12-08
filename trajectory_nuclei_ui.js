@@ -267,6 +267,7 @@
       '.trajectory-live-legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;font-size:11px;border-top:1px solid var(--line)}',
       '.trajectory-live-legend span{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);padding:5px 8px;border-radius:20px}',
       '.trajectory-live-legend i{display:inline-block;width:11px;height:11px;border-radius:3px}',
+      '.trajectory-radar-legend[hidden],.trajectory-radar-controls[hidden]{display:none!important}',
       '.trajectory-geo-map .trajectory-motion-icon{border:0;background:transparent}',
       '.trajectory-geo-map .trajectory-motion-icon span{display:block;white-space:nowrap;transform:translate(-50%,-100%);background:rgba(17,55,80,.95);border:1px solid #fff;color:#fff;padding:3px 6px;border-radius:6px;font-size:11px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.2)}',
       '.trajectory-integrated-head strong{font-size:16px}',
