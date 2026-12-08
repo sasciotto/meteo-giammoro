@@ -367,6 +367,12 @@
     if(!map||!vectors||!lastModel)return;
     vectors.clearLayers();
     const L=window.L,m=lastModel;
+    // The user's operational observation footprint, not an alert boundary.
+    if(typeof L.circle==='function'){
+      L.circle(CENTER,{radius:30000,color:'#147f62',weight:2,
+        opacity:.75,fillColor:'#147f62',fillOpacity:.035,
+        dashArray:'7 7',interactive:false}).addTo(vectors);
+    }
     if(satelliteView!=='radar'){
       L.circleMarker(CENTER,{radius:17,color:'#147f62',weight:0,
         fillColor:'#147f62',fillOpacity:.22,interactive:false}).addTo(vectors);
