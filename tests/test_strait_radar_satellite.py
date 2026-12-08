@@ -10,7 +10,7 @@ NOW=datetime(2026,12,8,15,0,tzinfo=timezone.utc)
 
 def row(minutes_ago=5,rain=True,coverage=True):
     return {"time":(NOW-timedelta(minutes=minutes_ago)).isoformat(),
-            "strait":{"coverage":"verified" if coverage else "unverified",
+            "area_30km":{"coverage":"verified" if coverage else "unverified",
                       "valid_fraction":0.95 if coverage else 0.02,
                       "rain_detected":rain if coverage else None,
                       "echo_pixels":20 if rain and coverage else 0 if coverage else None,
@@ -63,7 +63,7 @@ def test_stale_data_is_not_claimed_current():
     assert outcome["satellite"]["time"] is None
 
 
-def test_strait_stats_of_original_raster_require_geographic_coverage():
+def test_legacy_strait_stats_of_original_raster_require_geographic_coverage():
     arr=np.zeros((radar_frames.HEIGHT,radar_frames.WIDTH),dtype=np.float32)
     valid=np.ones_like(arr,dtype=bool)
     # Calculate near center of the Strait bounds, which must be inside crop.
@@ -81,6 +81,32 @@ def test_strait_stats_of_original_raster_require_geographic_coverage():
     assert radar_frames.strait_stats(arr,valid)["rain_detected"] is None
 
 
+def test_giammoro_radius_30km_includes_all_directions_not_outside():
+    arr=np.zeros((radar_frames.HEIGHT,radar_frames.WIDTH),dtype=np.float32)
+    valid=np.ones_like(arr,dtype=bool)
+    south,west,north,east=radar_frames.BOUNDS
+    def mark(lat,lon):
+        y=int((north-lat)/(north-south)*radar_frames.HEIGHT)
+        x=int((lon-west)/(east-west)*radar_frames.WIDTH)
+        arr[y:y+3,x:x+3]=3.0
+    # North, south, east and west, all within 30 km.
+    for lat,lon in [(38.43,15.31816),(37.98,15.31816),(38.2018,15.57),(38.2018,15.08)]:
+        mark(lat,lon)
+    result=radar_frames.area_30km_stats(arr,valid)
+    assert result["coverage"]=="verified"
+    assert result["rain_detected"] is True
+    assert result["echo_pixels"]==36
+    # A distant echo 40+ km to the east must not affect the area.
+    arr[:]=0.0
+    mark(38.2018,15.82)
+    result=radar_frames.area_30km_stats(arr,valid)
+    assert result["rain_detected"] is False
+    assert result["echo_pixels"]==0
+    # Insufficient spatial coverage is unknown, never classified as no rain.
+    valid[:]=False
+    assert radar_frames.area_30km_stats(arr,valid)["rain_detected"] is None
+
+
 def test_workflow_and_ui_include_diagnostic():
     workflow=Path(".github/workflows/update-weather.yml").read_text()
     assert "python strait_radar_satellite.py" in workflow
@@ -88,3 +114,6 @@ def test_workflow_and_ui_include_diagnostic():
     assert "comparison/strait.json" in js
     assert "MeteoRadar: screenshot esterno non verificato" in js
     assert "trajectoryStraitComparisonStatus" in Path("trajectory_nuclei_ui.js").read_text()
+    assert "30 km da Giammoro" in js
+    assert "radius_km" in js
+    assert "area_30km" in Path("radar_frames.py").read_text()
