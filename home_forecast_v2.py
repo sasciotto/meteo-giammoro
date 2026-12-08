@@ -190,7 +190,8 @@ def simple_nowcast(data: dict) -> dict[str, Any]:
     nearest_radar = _nearest_radar_km(data) if radar_fresh else None
     flashes20 = _lightning_count(data, 20) if lightning_fresh else None
     flashes30 = _lightning_count(data, 30) if lightning_fresh else None
-    technical_level = str((data.get("nowcast", {}) or {}).get("level") or "").lower()
+    # Technical risk levels can reflect models, pressure or broad instability:
+    # never recast them as an actual radar observation of nearby rainfall.
     incoming = _incoming_within_three_hours(data)
     indicators = _simple_indicators(
         data,
@@ -232,7 +233,6 @@ def simple_nowcast(data: dict) -> dict[str, Any]:
         nearby = bool(
             (nearest_radar is not None and nearest_radar <= 30)
             or (flashes30 is not None and flashes30 > 0)
-            or technical_level not in {"", "low", "basso"}
         )
         if nearby:
             candidates = [c for c in tracking.get("candidates", []) or [] if isinstance(c, dict)]
