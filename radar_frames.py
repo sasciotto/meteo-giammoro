@@ -194,9 +194,24 @@ def build(output: Path, now: datetime | None = None) -> dict:
         # Experimental spatial forecast from three real, time-regular frames.
         # Fail closed: never block publication of actual radar observations.
         import radar_spatial_nowcast
-        manifest["spatial_nowcast"] = radar_spatial_nowcast.forecast_layers(
-            manifest["frames"], output, list(BOUNDS), manifest["generated_at"]
-        )
+        # Prefer multi-system dense optical flow only if the hindcast has passed.
+        # Fall back to the single-vector conservative model otherwise.
+        try:
+            import radar_multivector_nowcast
+            multiple = radar_multivector_nowcast.derive(
+                manifest["frames"], output, list(BOUNDS), manifest["generated_at"]
+            )
+        except Exception as exc:
+            LOG.warning("Multi-vettore radar non disponibile: %s", exc)
+            multiple = {"status": "unavailable", "note": "Optical flow non disponibile."}
+        if multiple.get("status") == "experimental":
+            manifest["spatial_nowcast"] = multiple
+        else:
+            manifest["spatial_nowcast"] = radar_spatial_nowcast.forecast_layers(
+                manifest["frames"], output, list(BOUNDS), manifest["generated_at"]
+            )
+            manifest["spatial_nowcast"]["multi_vector_note"] = multiple.get("note")
+
         if manifest["frames"]:
             manifest["status"] = "ok" if len(manifest["frames"]) >= 2 else "single_frame"
             manifest["note"] = (
