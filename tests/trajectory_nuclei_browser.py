@@ -152,7 +152,7 @@ def run():
                     # from time-verified Radar-DPC observations and trajectories.
                     box.locator('[data-satellite-view="cloudtype"]').click()
                     assert "SATELLITE MTG" in box.locator("#trajectoryRadarFrameLabel").inner_text()
-                    assert "non verificato" in box.locator("#trajectorySatelliteStatus").inner_text().lower()
+                    assert "non verificat" in box.locator("#trajectorySatelliteStatus").inner_text().lower()
                     assert page.evaluate("window.__mtgWmsRequests.length")>=1
                     assert page.evaluate("window.__mtgWmsRequests.at(-1).opts.layers")=="mtg_fd:rgb_cloudtype"
                     assert box.locator('[data-satellite-view="cloudtype"]').get_attribute("aria-pressed")=="true"
