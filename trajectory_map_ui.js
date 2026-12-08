@@ -207,6 +207,33 @@
     const frames=infraredManifest?.frames||[];
     return frames[infraredIndex]||null;
   }
+  async function loadCalibratedCtth(){
+    const node=byId('trajectoryCtthStatus');
+    if(!node||lastModel?.demo)return;
+    const version=String(lastModel?.data?.meta?.last_check_iso||'');
+    try{
+      const response=await fetch('satellite_frames/ctth.json?v='+encodeURIComponent(version),{cache:'no-store'});
+      if(!response.ok)throw Error('CTTH unavailable');
+      const data=await response.json();
+      if(!node.isConnected||lastModel?.demo)return;
+      if(data?.schema_version==='1.0'&&data.collection==='EO:EUM:DAT:0681'&&
+         data.status==='descriptive'&&data.quality==='calibrated_l2_geolocated'&&
+         timeFresh(data.diagnostic?.timestamp_latest,45)&&
+         Number(data.diagnostic?.sample_count)>=30&&
+         Number.isFinite(Number(data.temperature_c))&&
+         Number.isFinite(Number(data.cooling_k_per_10min))){
+        node.textContent='MTG CTTH L2 verificato · '+clock(data.diagnostic.timestamp_latest)+
+          ' · sommità nuvolose mediana '+Number(data.temperature_c).toFixed(1)+' °C'+
+          ' · variazione '+Number(data.cooling_k_per_10min).toFixed(2)+
+          ' K/10 min. Confronto a coordinate fisse, NON prova di temporale o intensificazione.';
+      }else{
+        node.textContent='MTG CTTH L2 · '+String(data?.note||'Dati numerici non verificabili').slice(0,200)+
+          ' Nessun allarme derivato.';
+      }
+    }catch(_){
+      if(node.isConnected)node.textContent='MTG CTTH L2: servizio numerico non disponibile; nessuna temperatura o tendenza stimata.';
+    }
+  }
   function satelliteStatus(message){
     const node=byId('trajectorySatelliteStatus');
     if(node)node.textContent=message;
@@ -623,6 +650,7 @@
     teardownStaleMap(node);
     updateCaption();
     show();
+    loadCalibratedCtth();
   };
   // Only render in the Analisi view. Destroy animation when user changes sections.
   document.addEventListener('click',event=>{
