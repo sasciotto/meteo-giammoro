@@ -371,7 +371,17 @@
       '<button class="trajectory-control" type="button" id="trajectoryRadarPlay" disabled>Riproduci radar</button>'+
       '<input type="range" id="trajectoryRadarTimeline" min="0" max="0" value="0" disabled aria-label="Fotogramma radar SRI ufficiale">'+
       '<button class="trajectory-control" type="button" id="trajectoryRadarToggle" aria-pressed="true">Radar: visibile</button>'+
-      '</div><div class="trajectory-radar-controls" id="trajectorySpatialControls" aria-label="Proiezione radar spaziale sperimentale">'+
+      '</div><div class="trajectory-radar-controls" id="trajectorySatelliteControls" aria-label="Monitoraggio nuvolosità satellitare MTG">'+
+      '<strong style="font-size:12px">Satellite MTG · nuvolosità</strong>'+
+      '<button class="trajectory-control" type="button" data-satellite-view="radar" aria-pressed="true">Radar SRI</button>'+
+      '<button class="trajectory-control" type="button" data-satellite-view="cloudtype" aria-pressed="false">Tipi di nube · giorno</button>'+
+      '<button class="trajectory-control" type="button" data-satellite-view="geocolour" aria-pressed="false">GeoColour · giorno/notte</button>'+
+      '</div><p class="trajectory-radar-time" id="trajectorySatelliteStatus" role="status">'+
+      'Satellite MTG: seleziona un prodotto per confrontare la copertura nuvolosa con le precipitazioni. Orario satellitare non ancora verificato.</p>'+
+      '<p class="trajectory-radar-credit">Fonte satellite: <a href="https://view.eumetsat.int/productviewer/productDetails/mtg_fd%3Argb_cloudtype" target="_blank" rel="noopener noreferrer">EUMETView Cloud Type RGB</a> · '+
+      '<a href="https://view.eumetsat.int/productviewer/productDetails/mtg_fd%3Argb_geocolour" target="_blank" rel="noopener noreferrer">GeoColour RGB</a>. '+
+      'Cloud Type utilizza canali solari ed è diurno. Le immagini satellitari descrivono le nubi, non certificano la presenza o formazione di temporali; nessuna classificazione convettiva automatica attiva.</p>'+
+      '<div class="trajectory-radar-controls" id="trajectorySpatialControls" aria-label="Proiezione radar spaziale sperimentale">'+
       '<strong style="font-size:12px">Proiezione spaziale sperimentale</strong>'+
       '<button class="trajectory-control" type="button" data-spatial-horizon="0" aria-pressed="true">Osservato</button>'+
       '<button class="trajectory-control" type="button" data-spatial-horizon="15" disabled>+15 min</button>'+
