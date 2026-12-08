@@ -320,6 +320,28 @@
         body.mode-home .mode-btn,body.mode-home .weather-main *{transition:none!important}
       }
     `;
+    // Progressive disclosure keeps observations and provenance available without
+    // overwhelming the first screen. Never hide the official alert or nowcast.
+    style.textContent += `
+      body.mode-home:not(.home-details-expanded) #weatherMain .quick:nth-child(1),
+      body.mode-home:not(.home-details-expanded) #weatherMain .quick:nth-child(4),
+      body.mode-home:not(.home-details-expanded) #homeStationsOverview,
+      body.mode-home:not(.home-details-expanded) #homeObservationStrip{display:none!important}
+      body.mode-home:not(.home-details-expanded) #weatherMain .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      body.mode-home .home-details-toggle{display:flex;align-items:center;justify-content:center;gap:8px;
+        margin:12px 0 0;padding:11px 16px;width:100%;border:1px solid var(--line);border-radius:13px;
+        background:var(--surface2);color:var(--text);font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+      body.mode-home .home-details-toggle:hover{border-color:var(--accent)}
+      body.mode-home .home-details-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+      body.mode-home.home-details-expanded .home-details-toggle{margin-bottom:5px}
+      @media(max-width:440px){
+        body.mode-home:not(.home-details-expanded) #weatherMain .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      }
+      @media(max-width:330px){
+        body.mode-home:not(.home-details-expanded) #weatherMain .quick-grid{grid-template-columns:1fr}
+      }
+      html[data-theme="dark"] body.mode-home .home-details-toggle{background:#243747;color:#edf5fa;border-color:#496174}
+    `;
     document.head.appendChild(style);
   }
 
@@ -523,12 +545,33 @@
     }
     const home = card.parentElement;
     const forecast = byId('forecastDetail');
-    const stations = byId('homeStationsOverview');
-    if (active && home && forecast?.parentElement === home) {
+    // Official information remains visible before predictions even when the
+    // level cannot be verified; never silently treat unknown as green.
+    if (home && forecast?.parentElement === home) {
       home.insertBefore(card, forecast);
-    } else if (!active && home && stations?.parentElement === home) {
-      home.insertBefore(card, stations.nextSibling);
     }
+  }
+
+  function renderSimplifiedHome() {
+    const weather = byId('weatherMain');
+    if (!weather || byId('homeDetailsToggle')) return;
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.id = 'homeDetailsToggle';
+    toggle.className = 'home-details-toggle';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-controls', 'homeObservationStrip homeStationsOverview');
+    const sync = () => {
+      const expanded = document.body.classList.contains('home-details-expanded');
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.textContent = expanded ? 'Mostra meno dettagli ↑' : 'Altri dati: umidità, nuvolosità e stazioni ↓';
+    };
+    toggle.addEventListener('click', () => {
+      document.body.classList.toggle('home-details-expanded');
+      sync();
+    });
+    weather.insertAdjacentElement('afterend', toggle);
+    sync();
   }
 
   function renderRefreshStatus() {
@@ -548,6 +591,7 @@
     const status = byId('homeStatus');
     if (status?.parentElement) status.parentElement.hidden = status.textContent.trim() === 'Tranquillo';
     renderObservationStrip(data);
+    renderSimplifiedHome();
     renderForecastHeader(data);
     renderAlert(data);
   }
