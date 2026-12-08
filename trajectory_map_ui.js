@@ -341,9 +341,12 @@
     const stationsInfo='Stazioni disponibili: '+validStations.length+
       ' · coordinate non verificate: nessun punto sulla mappa';
     const radarFrame=currentFrame();
-    const radarInfo=radarFrame&&timeFresh(radarFrame.time,40)?
-      'SRI osservato: '+clock(radarFrame.time):
-      'SRI: acquisizione recente non verificabile';
+    const radarInfo=satelliteView!=='radar'
+      ? 'Vista satellitare: '+(satelliteView==='infrared'?'IR 10,5 µm':SATELLITE_LAYERS[satelliteView]?.label||'MTG')+
+        ' · SRI nascosto; nessuna sincronizzazione implicita'
+      : radarFrame&&timeFresh(radarFrame.time,40)
+        ? 'SRI osservato: '+clock(radarFrame.time)
+        : 'SRI: acquisizione recente non verificabile';
     node.innerHTML='<span>'+esc(radarInfo)+'</span>'+
       '<span>'+esc(integrated.lightning?lightning:'Fulmini: livello nascosto')+'</span>'+
       '<span>'+esc(integrated.wind?windInfo:'Vento: livello nascosto')+'</span>'+
@@ -627,7 +630,7 @@
             satelliteStatus('Il PNG MTG IR10,5 non è caricabile: osservazione satellitare non verificabile.');
           });
         }
-        fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();return;
+        fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();updateIntegratedInfo();return;
       }
       const config=SATELLITE_LAYERS[satelliteView];
       if(config&&typeof window.L.tileLayer?.wms==='function'){
@@ -642,7 +645,7 @@
         });
         satelliteOverlay.addTo(map);
       }else satelliteStatus('WMS satellitare non supportato dalla cartografia caricata. Aprire il visualizzatore ufficiale EUMETView.');
-      fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();
+      fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();updateIntegratedInfo();
       return;
     }
     const frame=currentFrame(),bounds=manifest?.bounds;
