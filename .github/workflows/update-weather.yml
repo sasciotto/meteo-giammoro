@@ -40,6 +40,7 @@ on:
       - "trajectory_observations_persist.py"
       - "radar_frames.py"
       - "radar_spatial_nowcast.py"
+      - "radar_multivector_nowcast.py"
       - "site_prepare.py"
       - "solar_monitoring.py"
       - "solar_history.py"
@@ -143,7 +144,7 @@ jobs:
       # non deve bloccare il nowcast durante gli aggiornamenti programmati.
       - name: Verifica sintassi backend operativo
         if: steps.freshness.outputs.should_run == 'true'
-        run: python -m py_compile trajectory_observations_persist.py trajectory_observations.py radar_spatial_nowcast.py radar_frames.py collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
+        run: python -m py_compile trajectory_observations_persist.py trajectory_observations.py radar_spatial_nowcast.py radar_multivector_nowcast.py radar_frames.py collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
 
       - name: Conserva ciclo precedente
         if: steps.freshness.outputs.should_run == 'true'
