@@ -167,6 +167,31 @@ def transform(html: str) -> str:
     return html
 
 
+def tester_page(html: str) -> str:
+    """Independent, public preview using the exact same live JSON and scripts."""
+    normal = transform(html)
+    body = '<body class="mode-home"><main class="wrap">'
+    if body not in normal:
+        raise RuntimeError("tester: markup principale non trovato")
+    normal = normal.replace(body,
+        '<body class="mode-home" data-tester="true"><main class="wrap">'
+        '<aside class="tester-banner" role="note">'
+        '<strong>TESTER · Anteprima nuova home</strong>'
+        '<span>Versione di prova, con gli stessi dati meteo del sito pubblico.</span>'
+        '<a href="index.html">Torna alla pagina ufficiale</a>'
+        '</aside>', 1)
+    normal = normal.replace('</head>',
+        '<meta name="robots" content="noindex,nofollow">'
+        '<style>.tester-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;'
+        'padding:11px 15px;margin-bottom:12px;border:1px solid #9bb9cd;'
+        'background:#e8f4fc;color:#163b50;border-radius:12px;font-size:13px}'
+        '.tester-banner span{flex:1}.tester-banner a{font-weight:750;color:#145b83}'
+        'html[data-theme="dark"] .tester-banner{background:#193648;color:#e5f4fb;'
+        'border-color:#5a8399}html[data-theme="dark"] .tester-banner a{color:#b4e9ff}'
+        '</style></head>', 1)
+    return normal
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--source", default="index.html")
@@ -177,7 +202,9 @@ def main() -> int:
     dest.parent.mkdir(parents=True, exist_ok=True)
     update_seismic_events()
     copy_seismic_events(dest.parent)
-    dest.write_text(transform(source.read_text(encoding="utf-8")), encoding="utf-8")
+    source_html = source.read_text(encoding="utf-8")
+    dest.write_text(transform(source_html), encoding="utf-8")
+    (dest.parent / "tester.html").write_text(tester_page(source_html), encoding="utf-8")
     captured = capture_official_radar_snapshot(dest.parent / "radar-dpc.png")
     print("Screenshot Radar-DPC acquisito" if captured else "Screenshot Radar-DPC non disponibile: uso fallback con link ufficiale")
     return 0
