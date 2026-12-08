@@ -334,6 +334,16 @@
        '<span><i class="tracked"></i>'+m.cells.length+' nuclei rilevati</span>'+
        '<span><i class="weak"></i>'+m.weakEchoes.length+' echi SRI deboli non confermati</span>'+
        '<span><i class="reference"></i>Giammoro</span></div>'+
+      (!state.demo&&!m.cells.length?
+        '<p class="trajectory-caption" role="status" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0">'+
+        '<strong>Esito del tracking SRI · '+esc(time(m.tr.timestamp))+'</strong> · '+
+        (m.sourceFresh&&m.tr.status==='no_cell'?
+          (m.weakEchoes.length?
+            'Nessun nucleo organizzato confermato; sono disponibili '+m.weakEchoes.length+' echi deboli non tracciabili.':
+            'Nessun nucleo o eco debole rilevato nel raggio di monitoraggio nel prodotto radar acquisito.'):
+          'Dati radar non disponibili o non sufficientemente recenti: nessuna conclusione sulla presenza di precipitazioni.')+
+        ' Le nubi visibili nelle immagini satellitari non equivalgono a precipitazioni radar e non permettono di stimare una traiettoria.</p>'
+        :'')+
       (!state.demo&&m.weakEchoes.length?
         '<p class="trajectory-caption" style="margin:10px 0">Radar SRI: '+m.weakEchoes.length+
         ' area/e con echi deboli osservati (0,25 mm/h fino alla soglia del tracking). '+
