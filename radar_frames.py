@@ -52,6 +52,34 @@ COLORS = (
 # Strait of Messina: a separate remote monitoring polygon, NOT Giammoro impact.
 # Rectangle [south,west,north,east] includes the northern Strait / Messina.
 STRAIT_BOUNDS = (38.05, 15.35, 38.35, 15.80)
+CENTER_LAT, CENTER_LON = 38.2018, 15.31816
+MONITOR_RADIUS_KM = 30.0
+
+
+def area_30km_stats(values: np.ndarray, valid: np.ndarray) -> dict:
+    """Actual 30 km geodesic-circle SRI coverage and echoes, independent of tracking."""
+    south,west,north,east=BOUNDS
+    lats=north-(np.arange(HEIGHT)+0.5)*(north-south)/HEIGHT
+    lons=west+(np.arange(WIDTH)+0.5)*(east-west)/WIDTH
+    dlat=np.radians(lats[:,None]-CENTER_LAT)
+    dlon=np.radians(lons[None,:]-CENTER_LON)
+    a=np.sin(dlat/2)**2+np.cos(np.radians(lats[:,None]))*math.cos(
+        math.radians(CENTER_LAT))*np.sin(dlon/2)**2
+    distance=6371.0*2*np.arcsin(np.sqrt(np.clip(a,0,1)))
+    region=distance<=MONITOR_RADIUS_KM
+    total=int(np.count_nonzero(region))
+    observed=valid&region
+    count=int(np.count_nonzero(observed))
+    if not total or count/total<0.7:
+        return {"coverage":"unverified","valid_fraction":round(count/max(total,1),3),
+                "echo_pixels":None,"max_sri_mm_h":None,"rain_detected":None}
+    vals=values[observed]
+    echoes=vals>=0.25
+    return {"coverage":"verified","valid_fraction":round(count/total,3),
+            "echo_pixels":int(np.count_nonzero(echoes)),
+            "max_sri_mm_h":round(float(np.max(vals)),2),
+            "rain_detected":bool(np.any(echoes))}
+
 LOG = logging.getLogger("radar_frames")
 
 
@@ -167,6 +195,7 @@ def render_png(tiff: bytes) -> tuple[bytes, dict]:
         "coverage_fraction": round(coverage / (WIDTH * HEIGHT), 3),
         "echo_pixels": colored,
         "strait": strait_stats(dest,valid),
+        "area_30km": area_30km_stats(dest,valid),
     }
 
 
@@ -183,6 +212,8 @@ def empty_manifest(now_ms: int) -> dict:
         "generated_at": iso(now_ms),
         "bounds": list(BOUNDS),
         "strait_bounds": list(STRAIT_BOUNDS),
+        "monitor_center": [CENTER_LAT, CENTER_LON],
+        "monitor_radius_km": MONITOR_RADIUS_KM,
         "frames": [],
         "note": "Nessun fotogramma radar utilizzabile acquisito; dato non verificabile, non equivale ad assenza di pioggia.",
     }
@@ -216,6 +247,7 @@ def build(output: Path, now: datetime | None = None) -> dict:
                     "echo_pixels": stats["echo_pixels"],
                     "coverage_fraction": stats["coverage_fraction"],
                     "strait": stats.get("strait", {"coverage":"unverified","rain_detected":None}),
+                    "area_30km": stats.get("area_30km", {"coverage":"unverified","rain_detected":None}),
                 })
             except Exception as exc:
                 LOG.warning("Frame SRI %s non acquisito: %s", iso(requested_ms), exc)
