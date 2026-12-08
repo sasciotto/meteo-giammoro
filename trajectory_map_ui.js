@@ -220,18 +220,21 @@
       if(!response.ok)throw Error('Confronto non disponibile');
       const info=await response.json();
       if(!node.isConnected||lastModel?.demo)return;
-      if(info?.schema_version!=='1.0'||info.region_name!=='Stretto di Messina settentrionale'||
+      if(info?.schema_version!=='1.0'||info.region_name!=='Giammoro e dintorni · raggio 30 km'||
+        info.radius_km!==30||!Array.isArray(info.center)||
+        Math.abs(Number(info.center[0])-CENTER[0])>0.001||
+        Math.abs(Number(info.center[1])-CENTER[1])>0.001||
         !info.radar||!info.satellite||!info.synchronization||
         !timeFresh(info.generated_at,45)){
         throw Error('Diagnostica non recente o non riconosciuta');
       }
       const radar=info.radar,satellite=info.satellite,sync=info.synchronization;
       const radarText=radar.status==='radar_echo'
-        ? 'SRI: precipitazione osservata nello Stretto'+
+        ? 'SRI: precipitazione osservata entro 30 km da Giammoro'+
           (Number.isFinite(Number(radar.max_sri_mm_h))?
             ' · massimo '+Number(radar.max_sri_mm_h).toFixed(2)+' mm/h':'')
         : radar.status==='no_radar_echo'
-          ? 'SRI: nessun eco ≥0,25 mm/h nell’area con copertura verificata'
+          ? 'SRI: nessun eco ≥0,25 mm/h entro 30 km, con copertura verificata'
           : 'SRI: copertura o scansione non verificabile';
       const satText=satellite.status==='image_available'
         ? 'MTG IR: immagine '+clock(satellite.time)+' (nessuna classificazione delle nubi)'
@@ -243,7 +246,7 @@
         ' · MeteoRadar: screenshot esterno non verificato come precipitazione. Nessuna traiettoria o allerta derivata.';
     }catch(_){
       if(node.isConnected)node.textContent=
-        'Confronto Stretto non disponibile o non recente: nessun nucleo inferito dalle nubi satellitari.';
+        'Monitoraggio 30 km non disponibile o non recente: nessun nucleo inferito dalle nubi satellitari.';
     }
   }
   async function loadCalibratedCtth(){
