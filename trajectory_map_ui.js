@@ -161,9 +161,13 @@
     });
     if(!status)return;
     const projected=rows.find(p=>Number(p.horizon_minutes)===forecastHorizon);
+    const spatial=manifest?.spatial_nowcast||{};
+    const multivector=spatial.method==='farneback_component_advection_v1';
     status.textContent=projected
       ? 'PROIEZIONE SPERIMENTALE +'+forecastHorizon+' min · stimata da SRI '+clock(projected.based_on)+
-        ' · traslazione del campo, non osservazione radar, non previsione di impatto'
+        ' · '+(multivector?'movimenti locali per nucleo (optical flow Farneback)':'traslazione dominante del campo')+
+        ' · verifica retrospettiva IoU '+(Number.isFinite(Number(spatial.hindcast_iou))?Number(spatial.hindcast_iou).toFixed(2):'n.d.')+
+        ' · NON osservazione radar, NON previsione di impatto'
       : 'Proiezione spaziale: '+note+' Nessun ETA o allerta derivato.';
   }
   function updateCaption(){
@@ -211,8 +215,32 @@
       radius:8,color:'#fff',weight:3,fillColor:'#147f62',fillOpacity:1
     }).addTo(vectors);
     reference.bindPopup('<strong>Giammoro</strong><br>Punto di riferimento, non osservazione di pioggia');
-    // Never draw current/historical observed centroids over an extrapolated raster.
-    if(forecastHorizon&&projectionRows().some(p=>Number(p.horizon_minutes)===forecastHorizon))return;
+    // Never draw observed centroid tracks over forecast imagery. Direction
+    // arrows are independent *derived* local flow vectors, never observations.
+    if(forecastHorizon&&projectionRows().some(p=>Number(p.horizon_minutes)===forecastHorizon)){
+      const spatial=manifest?.spatial_nowcast||{};
+      if(spatial.method==='farneback_component_advection_v1'){
+        (Array.isArray(spatial.vectors)?spatial.vectors:[]).slice(0,12).forEach(v=>{
+          const lat=Number(v.lat),lon=Number(v.lon),bearing=Number(v.bearing_deg);
+          const speed=Number(v.speed_kmh);
+          if(!Number.isFinite(lat+lon+bearing+speed)||speed<=0||speed>100||
+             !validPoint({lat,lon}))return;
+          const km=Math.min(9,Math.max(3,speed/6));
+          const rad=bearing*Math.PI/180;
+          const end=[lat+km*Math.cos(rad)/111.32,
+                     lon+km*Math.sin(rad)/(111.32*Math.cos(lat*Math.PI/180))];
+          L.polyline([[lat,lon],end],{color:'#07548c',weight:4,opacity:.9})
+            .addTo(vectors).bindPopup(
+              'Vettore sperimentale optical flow · '+speed.toFixed(1)+' km/h'+
+              ' · direzione '+bearing.toFixed(0)+'° · non previsione d\'impatto');
+          L.circleMarker([lat,lon],{radius:6,color:'#fff',weight:2,
+            fillColor:'#07548c',fillOpacity:1}).addTo(vectors);
+          L.circleMarker(end,{radius:3,color:'#07548c',weight:1,
+            fillColor:'#fff',fillOpacity:1}).addTo(vectors);
+        });
+      }
+      return;
+    }
     const frame=currentFrame();
     const match=radarMatch(m);
     // Historical cursor and radar carousel are separate controls: never draw a
