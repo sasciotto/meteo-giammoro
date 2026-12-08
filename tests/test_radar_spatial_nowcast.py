@@ -78,7 +78,7 @@ def test_projection_is_separate_from_official_radar_data():
     script=Path("trajectory_map_ui.js").read_text(encoding="utf-8")
     assert "PROIEZIONE SPERIMENTALE" in script
     assert "projectionRows()" in script
-    assert "radar_frames/projection-" in script
+    assert "projection-(15|30|60)" in script
     assert "forecastHorizon=0" in script
     html=Path("trajectory_nuclei_ui.js").read_text(encoding="utf-8")
     for minute in ("15","30","60"):
