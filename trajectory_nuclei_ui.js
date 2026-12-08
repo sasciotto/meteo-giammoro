@@ -386,6 +386,7 @@
       '<a href="https://view.eumetsat.int/productviewer/productDetails/mtg_fd%3Argb_geocolour" target="_blank" rel="noopener noreferrer">GeoColour RGB</a> · '+
       '<a href="https://view.eumetsat.int/productviewer/productDetails/mtg_fd%3Air105_hrfi" target="_blank" rel="noopener noreferrer">IR10,5 µm</a>. '+
       'Cloud Type utilizza canali solari ed è diurno. Il confronto IR10,5 mostra due immagini visualizzate dal WMS con orari controllati; NON misura raffreddamento in °C, e non certifica formazione di temporali. Nessuna classificazione convettiva automatica attiva.</p>'+
+      '<p class="trajectory-radar-time" id="trajectoryCtthStatus" role="status">Temperatura sommità nuvolose MTG CTTH L2: verifiche non ancora disponibili.</p>'+
       '<div class="trajectory-radar-controls" id="trajectorySpatialControls" aria-label="Proiezione radar spaziale sperimentale">'+
       '<strong style="font-size:12px">Proiezione spaziale sperimentale</strong>'+
       '<button class="trajectory-control" type="button" data-spatial-horizon="0" aria-pressed="true">Osservato</button>'+
