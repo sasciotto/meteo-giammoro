@@ -404,6 +404,7 @@
       '<strong id="trajectoryUnifiedClock" style="font-size:12px">Orario da verificare</strong>'+
       '<div id="trajectoryUnifiedStatus" class="trajectory-unified-status" role="status">Caricamento orari radar e satellite.</div>'+
       '<div id="trajectoryUnifiedSources" class="trajectory-unified-sources" aria-label="Disponibilità dei dati all’istante selezionato"></div>'+
+      '<button class="trajectory-control" type="button" id="trajectoryUnifiedCompare" disabled aria-pressed="false">Sovrapponi SRI + IR (±5 min)</button>'+
       '</div>'+
       '<div class="trajectory-integrated-info" id="trajectoryIntegratedInfo" role="status" aria-label="Stato dei livelli del radar">'+
       '<span>Radar: caricamento dati osservati</span><span>Fulmini: verifica osservazione</span><span>Vento e stazioni: informazioni di contesto</span></div>'+
