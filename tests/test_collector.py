@@ -131,3 +131,47 @@ def test_cms_repeated_footer_headers_do_not_discard_all_rows():
     rows = collector.parse_cms_table(html)
     assert len(rows) == 1
     assert collector._match_cms_station(rows, "Milazzo - Piana")["temperature"] == 24.1
+
+
+
+def test_regional_official_https_fallback_uses_verified_dated_notice(monkeypatch):
+    from datetime import date
+    from requests.exceptions import SSLError
+    class Clock:
+        @staticmethod
+        def date():
+            return date(2026, 12, 8)
+    class Today:
+        def date(self):
+            return date(2026, 12, 8)
+    monkeypatch.setattr(collector, "now_local", lambda: Today())
+    calls = []
+    def fetch(url):
+        calls.append(url)
+        if url == collector.DRPC_ALERTS_URL:
+            raise SSLError("certificate validation failed")
+        if url == collector.DRPC_ALERTS_URLS[1]:
+            return ('<a href="/it/news/notice123.asp">'
+                    'Avviso Rischio Idrogeologico per il 08-09/12/2026</a>')
+        return '<a href="/docs/avviso.pdf">PDF ufficiale</a>'
+    monkeypatch.setattr(collector, "fetch_text", fetch)
+    value = collector._fetch_regional_alert_reference()
+    assert value["listing_url"] == collector.DRPC_ALERTS_URLS[1]
+    assert value["url"] == "https://www.protezionecivilesicilia.it/docs/avviso.pdf"
+    assert len(calls) == 3
+
+
+def test_regional_sources_reject_unofficial_or_insecure_links(monkeypatch):
+    from datetime import date
+    class Today:
+        def date(self):
+            return date(2026, 12, 8)
+    monkeypatch.setattr(collector, "now_local", lambda: Today())
+    monkeypatch.setattr(collector, "fetch_text", lambda url:
+        '<a href="https://attacker.example/notice">'
+        'Avviso Rischio Idrogeologico per il 08-09/12/2026</a>')
+    import pytest
+    with pytest.raises(ValueError):
+        collector._fetch_regional_alert_reference()
+    assert not collector._official_regional_url("http://www.protezionecivilesicilia.it/it/news/")
+    assert not collector._official_regional_url("https://attacker.example/notices")
