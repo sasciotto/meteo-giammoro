@@ -49,7 +49,33 @@ COLORS = (
     (20.0, (163, 56, 122, 232)),
     (40.0, (112, 62, 158, 238)),
 )
+# Strait of Messina: a separate remote monitoring polygon, NOT Giammoro impact.
+# Rectangle [south,west,north,east] includes the northern Strait / Messina.
+STRAIT_BOUNDS = (38.05, 15.35, 38.35, 15.80)
 LOG = logging.getLogger("radar_frames")
+
+
+def strait_stats(values: np.ndarray, valid: np.ndarray) -> dict:
+    """Summarise the original calibrated SRI grid, not the coloured PNG pixels."""
+    south,west,north,east=BOUNDS
+    s,w,n,e=STRAIT_BOUNDS
+    rows=np.arange(HEIGHT)
+    cols=np.arange(WIDTH)
+    lat=north-(rows+0.5)*(north-south)/HEIGHT
+    lon=west+(cols+0.5)*(east-west)/WIDTH
+    region=(lat[:,None]>=s)&(lat[:,None]<=n)&(lon[None,:]>=w)&(lon[None,:]<=e)
+    total=int(np.count_nonzero(region))
+    observed=valid&region
+    count=int(np.count_nonzero(observed))
+    if total==0 or count/total<0.7:
+        return {"coverage":"unverified","valid_fraction":round(count/max(total,1),3),
+                "echo_pixels":None,"max_sri_mm_h":None,"rain_detected":None}
+    values_in=values[observed]
+    echo_count=int(np.count_nonzero(values_in>=0.25))
+    return {"coverage":"verified","valid_fraction":round(count/total,3),
+            "echo_pixels":echo_count,"max_sri_mm_h":round(float(np.max(values_in)),2),
+            "rain_detected":bool(echo_count)}
+
 
 
 def iso(ms: int) -> str:
@@ -140,6 +166,7 @@ def render_png(tiff: bytes) -> tuple[bytes, dict]:
     return buffer.getvalue(), {
         "coverage_fraction": round(coverage / (WIDTH * HEIGHT), 3),
         "echo_pixels": colored,
+        "strait": strait_stats(dest,valid),
     }
 
 
@@ -155,6 +182,7 @@ def empty_manifest(now_ms: int) -> dict:
         "license_url": LICENSE_URL,
         "generated_at": iso(now_ms),
         "bounds": list(BOUNDS),
+        "strait_bounds": list(STRAIT_BOUNDS),
         "frames": [],
         "note": "Nessun fotogramma radar utilizzabile acquisito; dato non verificabile, non equivale ad assenza di pioggia.",
     }
@@ -187,6 +215,7 @@ def build(output: Path, now: datetime | None = None) -> dict:
                     "file": f"radar_frames/{name}",
                     "echo_pixels": stats["echo_pixels"],
                     "coverage_fraction": stats["coverage_fraction"],
+                    "strait": stats.get("strait", {"coverage":"unverified","rain_detected":None}),
                 })
             except Exception as exc:
                 LOG.warning("Frame SRI %s non acquisito: %s", iso(requested_ms), exc)
