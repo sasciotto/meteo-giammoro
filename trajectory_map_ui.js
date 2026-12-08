@@ -500,7 +500,7 @@
         :'SATELLITE MTG IR10,5 non disponibile: nessuna osservazione verificata';
       return;
     }
-    if(!frames.length){el.textContent='Radar-DPC: fotogrammi non disponibili o non verificati. La mappa mostra soltanto i punti di tracking; la copertura radar non è verificabile.';return;}
+    if(!frames.length&&satelliteView==='radar'){el.textContent='Radar-DPC: fotogrammi non disponibili o non verificati. La mappa mostra soltanto i punti di tracking; la copertura radar non è verificabile.';return;}
     if(forecastHorizon && projectionRows().some(p=>Number(p.horizon_minutes)===forecastHorizon)){
       el.textContent='PROIEZIONE SPERIMENTALE: il radar osservato è nascosto per evitare confusione. '+
         'Torna su Osservato per consultare i fotogrammi originali.';
