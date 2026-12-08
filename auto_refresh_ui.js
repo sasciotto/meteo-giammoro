@@ -146,18 +146,43 @@
     const now = Date.now();
     let pagesTimestamp = NaN;
     try {
-      const response = await fetch(`data.json?_=${now}`, {
-        cache: 'no-store',
-        headers: {'Cache-Control': 'no-cache'},
-      });
-      if (response.ok) {
-        const data = await response.json();
-        pagesTimestamp = Date.parse(dataStamp(data) || '');
-        await applyNewer(data, false, initial);
-        // If Pages catches up, clear the diagnostic note without reloading.
-        if (Number.isFinite(pagesTimestamp) &&
-            pagesTimestamp >= Date.parse(window.meteoRenderedStamp || '')) {
-          showDataSource(false);
+      // Cheap, cache-independent version check: only fetch 280+ KB of data if
+      // the site is newer than the rendered dataset. Older deploys without a
+      // manifest transparently fall back to the original full-data polling.
+      let shouldFetchData = true;
+      try {
+        const stampResponse = await fetch(`status.json?_=${now}`, {
+          cache: 'no-store',
+        });
+        if (stampResponse.ok) {
+          const status = await stampResponse.json();
+          if (status?.schema_version === '1.0' &&
+              status?.meteo_schema === '2.1') {
+            pagesTimestamp = Date.parse(status.meteo_stamp || '');
+            const rendered = Date.parse(window.meteoRenderedStamp || '');
+            if (Number.isFinite(pagesTimestamp) && Number.isFinite(rendered) &&
+                pagesTimestamp <= rendered) {
+              shouldFetchData = false;
+              if (pagesTimestamp >= rendered) showDataSource(false);
+            }
+          }
+        }
+      } catch (_) {
+        // The small manifest is optional during a rolling Pages deployment.
+      }
+      if (shouldFetchData) {
+        const response = await fetch(`data.json?_=${now}`, {
+          cache: 'no-store',
+          headers: {'Cache-Control': 'no-cache'},
+        });
+        if (response.ok) {
+          const data = await response.json();
+          pagesTimestamp = Date.parse(dataStamp(data) || '');
+          await applyNewer(data, false, initial);
+          if (Number.isFinite(pagesTimestamp) &&
+              pagesTimestamp >= Date.parse(window.meteoRenderedStamp || '')) {
+            showDataSource(false);
+          }
         }
       }
     } catch (_) {
