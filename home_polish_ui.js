@@ -549,6 +549,14 @@
     // level cannot be verified; never silently treat unknown as green.
     if (document.body.dataset.tester === 'true' && home && forecast?.parentElement === home) {
       home.insertBefore(card, forecast);
+    } else if (document.body.dataset.tester !== 'true') {
+      // Preserve the established home ordering outside the experiment.
+      const stations = byId('homeStationsOverview');
+      if (active && home && forecast?.parentElement === home) {
+        home.insertBefore(card, forecast);
+      } else if (!active && home && stations?.parentElement === home) {
+        home.insertBefore(card, stations.nextSibling);
+      }
     }
   }
 
