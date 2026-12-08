@@ -746,11 +746,24 @@
         Number(active.lon)+arrowKm*Math.sin(angle)/
           (111.32*Math.cos(Number(active.lat)*Math.PI/180))
       ];
+      const names=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+      const deg=((Number(m.motion.direction_deg)%360)+360)%360;
+      const compass=names[Math.round(deg/22.5)%16];
+      const tendency=m.motion.approaching===true?'in avvicinamento':
+        Number(m.motion.approach_rate_kmh)<-3?'in allontanamento':'transito non diretto';
       L.polyline([[active.lat,active.lon],arrowEnd],{
         color:'#125f91',weight:5,opacity:.95
       }).addTo(vectors).bindPopup(
-        (m.demo?'SIMULAZIONE · ':'')+'Direzione stimata di spostamento, non previsione di impatto');
+        (m.demo?'SIMULAZIONE · ':'')+'Movimento radar verificato verso '+compass+
+        ' · '+Number(m.motion.speed_kmh).toFixed(0)+' km/h · '+tendency+
+        '<br>Direzione del nucleo, NON previsione di arrivo di pioggia');
       const tip=arrowEnd,rotation=Number(m.motion.direction_deg)-90;
+      if(typeof L.marker==='function'&&typeof L.divIcon==='function'){
+        L.marker([Number(active.lat),Number(active.lon)],{interactive:false,
+          icon:L.divIcon({className:'trajectory-motion-icon',
+            html:'<span>Verso '+compass+' · '+tendency+'</span>',
+            iconSize:[1,1],iconAnchor:[0,26]})}).addTo(vectors);
+      }
       L.marker(tip,{interactive:false,icon:L.divIcon({
         className:'trajectory-direction-icon',
         html:'<span style="transform:rotate('+rotation+'deg)">➤</span>',
