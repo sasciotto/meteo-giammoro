@@ -331,7 +331,7 @@
     target.innerHTML=
       '<header class="trajectory-head"><div><h2>Radar Meteo Integrato</h2>'+
       '<p>Mappa unica: precipitazioni SRI, satellite Meteosat, nuclei e informazioni territoriali su fulmini, vento e stazioni. '+
-      'Ogni fonte mantiene il proprio orario e la propria affidabilità. Le proiezioni sono sperimentali.</p></div>'+
+      'Ogni fonte mantiene il proprio orario e la propria affidabilità: le proiezioni non sono previsioni autonome e restano sperimentali.</p></div>'+
       '<div class="trajectory-choices"><button type="button" id="trajectoryDemoToggle" class="trajectory-control">'+
       (state.demo?'Torna ai dati reali':'Prova simulazione')+'</button>'+
       '<a class="source-link trajectory-control" href="'+RADAR_URL+
