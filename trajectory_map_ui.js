@@ -5,6 +5,12 @@
   const CENTER=[38.2018,15.31816];
   const SOURCE='https://radar.protezionecivile.it/#/pages/dashboard?zoom=6';
   const OSM='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  // Official EUMETView WMS, outside the Radar-DPC acquisition pipeline.
+  const MTG_WMS='https://view.eumetsat.int/geoserver/wms';
+  const SATELLITE_LAYERS={
+    cloudtype:{layer:'mtg_fd:rgb_cloudtype',label:'Cloud Type RGB · solo giorno'},
+    geocolour:{layer:'mtg_fd:rgb_geocolour',label:'GeoColour RGB · giorno e notte'}
+  };
   const LEAFLET_CSS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
   const LEAFLET_JS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
   const byId=id=>document.getElementById(id);
@@ -23,9 +29,9 @@
   const timeFresh=(value,maxMinutes)=>{const t=parseTime(value);
     return t!==null&&t<=Date.now()+5*60000&&Date.now()-t<=maxMinutes*60000;
   };
-  let leafletPromise=null, map=null, mapNode=null, overlay=null, vectors=null,
+  let leafletPromise=null, map=null, mapNode=null, overlay=null, satelliteOverlay=null, vectors=null,
     frameIndex=-1, playing=null, generation=0, lastModel=null,
-    manifest=null, loading=null, version='', showRadar=true, forecastHorizon=0;
+    manifest=null, loading=null, version='', showRadar=true, forecastHorizon=0, satelliteView='radar';
 
   function styles(){
     if(byId('trajectoryMapStyles'))return;
@@ -38,6 +44,7 @@
       'html[data-theme="dark"] .trajectory-geo-map .leaflet-control-zoom a{background:#243747;color:#edf5fa}',
       '.trajectory-geo-map [data-map-issue]{font-size:12px;padding:12px;color:var(--muted)}',
       '.trajectory-geo-map .trajectory-direction-icon{background:transparent;border:0}',
+      '#trajectorySatelliteControls .trajectory-control[aria-pressed="true"]{font-weight:800;outline:2px solid var(--accent);outline-offset:1px}',
       '.trajectory-geo-map .trajectory-direction-icon span{display:block;color:#125f91;font-weight:900;font-size:26px;text-shadow:0 0 3px #fff,0 0 5px #fff}',
     ].join('\n');
     document.head.appendChild(style);
@@ -170,6 +177,27 @@
         ' · NON osservazione radar, NON previsione di impatto'
       : 'Proiezione spaziale: '+note+' Nessun ETA o allerta derivato.';
   }
+  function satelliteStatus(message){
+    const node=byId('trajectorySatelliteStatus');
+    if(node)node.textContent=message;
+  }
+  function updateSatelliteControls(){
+    document.querySelectorAll('[data-satellite-view]').forEach(button=>{
+      const selected=button.dataset.satelliteView===satelliteView;
+      button.setAttribute('aria-pressed',String(selected));
+      button.classList.toggle('active',selected);
+      button.disabled=!!lastModel?.demo&&button.dataset.satelliteView!=='radar';
+    });
+    if(lastModel?.demo){
+      satelliteStatus('SIMULAZIONE: immagini satellitari reali disattivate.');return;
+    }
+    if(satelliteView==='radar'){
+      satelliteStatus('Vista radar SRI: mostra precipitazioni osservate. Le nubi senza pioggia richiedono il satellite.');
+    }else{
+      const meta=SATELLITE_LAYERS[satelliteView];
+      satelliteStatus(meta.label+' · richiesta WMS EUMETView. Orario effettivo e freschezza del satellite NON verificati. Nessuna allerta derivata.');
+    }
+  }
   function updateCaption(){
     const el=byId('trajectoryRadarFrameLabel');
     const slider=byId('trajectoryRadarTimeline');
@@ -209,6 +237,14 @@
     if(!map||!vectors||!lastModel)return;
     vectors.clearLayers();
     const L=window.L,m=lastModel;
+    if(satelliteView!=='radar'){
+      L.circleMarker(CENTER,{radius:17,color:'#147f62',weight:0,
+        fillColor:'#147f62',fillOpacity:.22,interactive:false}).addTo(vectors);
+      L.circleMarker(CENTER,{radius:8,color:'#fff',weight:3,
+        fillColor:'#147f62',fillOpacity:1}).addTo(vectors)
+        .bindPopup('Giammoro · riferimento geografico; immagine MTG non validata temporalmente');
+      return;
+    }
     L.circleMarker(CENTER,{radius:17,color:'#147f62',weight:0,
       fillColor:'#147f62',fillOpacity:.22,interactive:false}).addTo(vectors);
     const reference=L.circleMarker(CENTER,{
@@ -366,6 +402,24 @@
   function updateOverlay(){
     if(!map||!window.L)return;
     if(overlay){map.removeLayer(overlay);overlay=null;}
+    if(satelliteOverlay){map.removeLayer(satelliteOverlay);satelliteOverlay=null;}
+    if(satelliteView!=='radar'&&!lastModel?.demo){
+      const config=SATELLITE_LAYERS[satelliteView];
+      if(config&&typeof window.L.tileLayer?.wms==='function'){
+        satelliteOverlay=window.L.tileLayer.wms(MTG_WMS,{
+          layers:config.layer,styles:'',format:'image/png',transparent:true,
+          version:'1.1.1',opacity:.87,attribution:'MTG FCI © EUMETSAT',
+          pane:map.getPane?.('trajectorySatellite')?'trajectorySatellite':undefined,
+          updateWhenIdle:true
+        });
+        satelliteOverlay.on?.('tileerror',()=>{
+          satelliteStatus('EUMETView WMS: caricamento non verificabile o errore. Consultare il prodotto ufficiale; nessuna osservazione satellitare confermata.');
+        });
+        satelliteOverlay.addTo(map);
+      }else satelliteStatus('WMS satellitare non supportato dalla cartografia caricata. Aprire il visualizzatore ufficiale EUMETView.');
+      fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();
+      return;
+    }
     const frame=currentFrame(),bounds=manifest?.bounds;
     const projected=projectionRows().find(p=>Number(p.horizon_minutes)===forecastHorizon);
     const image=projected||frame;
@@ -384,14 +438,24 @@
     fitAndDraw();
     updateCaption();
     updateSpatialStatus();
+    updateSatelliteControls();
   }
   function attachControls(){
     const play=byId('trajectoryRadarPlay'),slider=byId('trajectoryRadarTimeline'),
       toggle=byId('trajectoryRadarToggle');
+    document.querySelectorAll('[data-satellite-view]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        const view=button.dataset.satelliteView;
+        if(view!=='radar'&&!SATELLITE_LAYERS[view])return;
+        if(lastModel?.demo&&view!=='radar')return;
+        satelliteView=view;
+        pause();forecastHorizon=0;updateOverlay();
+      });
+    });
     play?.addEventListener('click',()=>{
       if(lastModel?.demo||!manifest?.frames||manifest.frames.length<2)return;
       if(playing!==null){pause();return;}
-      forecastHorizon=0;
+      satelliteView='radar';forecastHorizon=0;
       if(frameIndex>=manifest.frames.length-1)frameIndex=-1;
       playing=setInterval(()=>{
         if(!document.body.classList.contains('mode-expert')||lastModel?.demo){pause();return;}
@@ -401,24 +465,24 @@
       updateCaption();
     });
     slider?.addEventListener('input',()=>{
-      pause();forecastHorizon=0;frameIndex=Number(slider.value);updateOverlay();
+      pause();satelliteView='radar';forecastHorizon=0;frameIndex=Number(slider.value);updateOverlay();
     });
     toggle?.addEventListener('click',()=>{
-      pause();forecastHorizon=0;showRadar=!showRadar;updateOverlay();
+      pause();satelliteView='radar';forecastHorizon=0;showRadar=!showRadar;updateOverlay();
     });
     document.querySelectorAll('[data-spatial-horizon]').forEach(button=>{
       button.addEventListener('click',()=>{
         const horizon=Number(button.dataset.spatialHorizon);
         if(horizon&&!projectionRows().some(p=>Number(p.horizon_minutes)===horizon))return;
         if(lastModel?.demo&&horizon)return;
-        pause();forecastHorizon=horizon;updateOverlay();
+        pause();satelliteView='radar';forecastHorizon=horizon;updateOverlay();
       });
     });
   }
   function teardownStaleMap(node){
     if(map && mapNode!==node){
       try{map.remove();}catch(_){}
-      map=null;mapNode=null;overlay=null;vectors=null;
+      map=null;mapNode=null;overlay=null;satelliteOverlay=null;vectors=null;
     }
   }
   function createMap(node){
@@ -433,6 +497,8 @@
     map.attributionControl?.addAttribution?.('SRI: Radar-DPC · CC BY-SA 4.0');
     const radarPane=map.createPane?.('trajectoryRadar');
     if(radarPane){radarPane.style.zIndex='350';radarPane.style.pointerEvents='none';}
+    const satellitePane=map.createPane?.('trajectorySatellite');
+    if(satellitePane){satellitePane.style.zIndex='360';satellitePane.style.pointerEvents='none';}
     vectors=L.layerGroup().addTo(map);
     map.fitBounds([[37.72,14.67],[38.69,15.99]],{padding:[12,12],maxZoom:10});
     window.setTimeout(()=>map?.invalidateSize?.(),0);
@@ -464,7 +530,7 @@
   window.renderTrajectoryMap=m=>{
     lastModel=m;
     pause();
-    if(m.demo){frameIndex=manifest?.frames?.length-1||-1;}
+    if(m.demo){satelliteView='radar';frameIndex=manifest?.frames?.length-1||-1;}
     // Existing trajectory rendering replaces its innerHTML; map must be remounted.
     const node=byId('trajectoryGeoMap');
     teardownStaleMap(node);
