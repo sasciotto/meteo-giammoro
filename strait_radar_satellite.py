@@ -12,7 +12,9 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-STRAIT_BOUNDS = [38.05, 15.35, 38.35, 15.80]
+CENTER = [38.2018, 15.31816]
+MONITOR_RADIUS_KM = 30
+# File name kept for historical links; geographic scope is now the full circle.
 MAX_RADAR_AGE_MINUTES = 40
 MAX_IR_AGE_MINUTES = 40
 MAX_ALIGNMENT_MINUTES = 5
@@ -47,13 +49,13 @@ def choose_latest(rows, now, minutes):
 def classify_radar(frame):
     if not frame:
         return ("unavailable", "Nessun fotogramma radar SRI recente verificato.")
-    strait = frame.get("strait") or {}
+    strait = frame.get("area_30km") or {}
     if strait.get("coverage") != "verified":
-        return ("coverage_unverified", "Copertura SRI nello Stretto non verificata.")
+        return ("coverage_unverified", "Copertura SRI nel raggio di 30 km da Giammoro non verificata.")
     if strait.get("rain_detected") is True and isinstance(strait.get("echo_pixels"), int) and strait["echo_pixels"] > 0:
-        return ("radar_echo", "Precipitazione SRI rilevata nello Stretto; intensità e copertura non implicano un nucleo tracciato.")
+        return ("radar_echo", "Precipitazione SRI rilevata entro 30 km da Giammoro; non implica un nucleo tracciato né un impatto locale.")
     if strait.get("rain_detected") is False and strait.get("echo_pixels") == 0:
-        return ("no_radar_echo", "Nessuna precipitazione SRI >= 0,25 mm/h nell'area verificata dello Stretto, in questo fotogramma.")
+        return ("no_radar_echo", "Nessuna precipitazione SRI >= 0,25 mm/h nel raggio verificato di 30 km, in questo fotogramma.")
     return ("coverage_unverified", "Risposta SRI incompleta: segnale non classificabile.")
 
 
@@ -89,16 +91,17 @@ def create(radar, infrared, now=None):
         "schema_version": "1.0",
         "status": "synchronized" if aligned and radar_status not in {"unavailable", "coverage_unverified"} else "partial",
         "generated_at": iso(now),
-        "region_name": "Stretto di Messina settentrionale",
-        "bounds": STRAIT_BOUNDS,
+        "region_name": "Giammoro e dintorni · raggio 30 km",
+        "center": CENTER,
+        "radius_km": MONITOR_RADIUS_KM,
         "radar": {
             "source": "Radar-DPC SRI",
             "time": iso(radar_time) if radar_time else None,
             "status": radar_status,
             "note": radar_note,
-            "coverage_fraction": (radar_frame or {}).get("strait", {}).get("valid_fraction"),
-            "echo_pixels": (radar_frame or {}).get("strait", {}).get("echo_pixels"),
-            "max_sri_mm_h": (radar_frame or {}).get("strait", {}).get("max_sri_mm_h"),
+            "coverage_fraction": (radar_frame or {}).get("area_30km", {}).get("valid_fraction"),
+            "echo_pixels": (radar_frame or {}).get("area_30km", {}).get("echo_pixels"),
+            "max_sri_mm_h": (radar_frame or {}).get("area_30km", {}).get("max_sri_mm_h"),
         },
         "satellite": {
             "source": "EUMETSAT EUMETView MTG FCI IR10,5 WMS",
@@ -120,7 +123,7 @@ def create(radar, infrared, now=None):
         },
         "impact_on_giammoro": "not_assessed",
         "trajectory": "not_inferred",
-        "note": "La classificazione riguarda precipitazione radar in un'area dello Stretto, non addensamenti visibili né la formazione certa di temporali.",
+        "note": "La classificazione riguarda le precipitazioni nel raggio di 30 km da Giammoro, non nubi visibili né la formazione certa di temporali.",
     }
 
 
@@ -143,7 +146,7 @@ def main():
     parser.add_argument("--output", default="_site/comparison/strait.json")
     args = parser.parse_args()
     result = build(Path(args.radar), Path(args.satellite), Path(args.output))
-    print("Stretto: SRI =", result["radar"]["status"],
+    print("Giammoro 30 km: SRI =", result["radar"]["status"],
           "satellite =", result["satellite"]["status"],
           "aligned =", result["synchronization"]["aligned"])
 
