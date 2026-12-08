@@ -1,5 +1,39 @@
 # PROJECT_CONTEXT.md — Meteo Giammoro
 
+## Addendum operativo — 8 dicembre 2026, consolidamento P0/P1
+
+Il checkpoint del 29 ottobre 2026 riportato di seguito è **storico**, non una
+fotografia dello stato corrente di `main`. Verificare sempre workflow e JSON
+effettivi prima di interventi o affermazioni sullo stato live.
+
+- **Allerta regionale**: la fonte ufficiale DRPC è interrogata attraverso un
+  elenco limitato di URL HTTPS della sola Protezione Civile siciliana, senza
+  disabilitare controlli TLS. Le date devono essere valide; in caso di mancata
+  verifica, il livello resta `unknown`/«Da verificare». Il livello colore
+  richiede comunque conferma indipendente nazionale, non il link regionale.
+- **Nowcast**: `nowcast_audit.py` produce una diagnostica **soltanto leggibile**
+  su `_site/diagnostics/nowcast.json`, con POD, precisione, falsi allarmi e
+  CSI per 30/60/120 minuti dalle metriche cumulative e cause esplorative
+  dell'archivio limitato. Nessuna soglia/ETA/alert viene modificata.
+- **Prestazioni frontend**: `site_status.py` pubblica un piccolo
+  `_site/status.json` contenente timestamp e versione meteo. Il browser
+  consulta prima tale stato; scarica `data.json` quando cambia e mantiene
+  il precedente percorso di recupero se manca il manifest. Il fallback
+  GitHub Raw resta una lettura di emergenza, non fonte di allerta.
+- **Backup**: ramo `backup-pre-consolidamento-2026-12-08` punta alla versione
+  precedente alle tre ottimizzazioni (`cbdbf4becad5e9c8f968e288ee459cea2524c4fc`).
+- **Validazione**: suite completa di `validate-code.yml` e pubblicazione
+  `update-weather.yml`; non dedurre l'esito dai soli commit.
+- **Baseline metrica** esaminata: per l'orizzonte 30 min POD 46,1%;
+  60 min POD 30,6%; 120 min POD 3,6% (verifica cumulativa
+  `local-event-v2`). Le cifre sono storiche, non stime in tempo reale.
+- **Futuro**: indagare certificati server regionali senza whitelist generiche,
+  valutare replay di casi miss/false alarm e contenere i runner heartbeat
+  solo dopo misure documentate della frequenza di aggiornamento.
+
+---
+
+
 Checkpoint operativo aggiornato: **29 ottobre 2026, circa 08:32 CET** (`Europe/Rome`).
 
 Repository: `sasciotto/meteo-giammoro`  
