@@ -63,6 +63,7 @@ def prepare(root: Path) -> None:
 # are exercised against a deterministic, browser-executed spatial API stub.
 LEAFLET_STUB = """
 window.__radarMapUrls=[];
+window.__mtgWmsRequests=[];
 window.__radarMapMapCount=0;
 window.__radarMapRemoved=0;
 window.L = {
@@ -84,6 +85,10 @@ window.L = {
     window.__radarMapUrls.push({url,bounds,opts});
     return {addTo(){return this;},on(){return this;},removed:false};
   },
+};
+window.L.tileLayer.wms = (url, opts) => {
+  window.__mtgWmsRequests.push({url, opts});
+  return {addTo(){return this;}, on(){return this;}};
 };
 """
 
@@ -143,7 +148,21 @@ def run():
                     box.locator("#trajectoryRadarToggle").click()
                     assert "Radar: visibile" in box.inner_text()
 
+                    # MTG cloud imagery must be from the official WMS, separate
+                    # from time-verified Radar-DPC observations and trajectories.
+                    box.locator('[data-satellite-view="cloudtype"]').click()
+                    assert "SATELLITE MTG" in box.locator("#trajectoryRadarFrameLabel").inner_text()
+                    assert "non verificato" in box.locator("#trajectorySatelliteStatus").inner_text().lower()
+                    assert page.evaluate("window.__mtgWmsRequests.length")>=1
+                    assert page.evaluate("window.__mtgWmsRequests.at(-1).opts.layers")=="mtg_fd:rgb_cloudtype"
+                    assert box.locator('[data-satellite-view="cloudtype"]').get_attribute("aria-pressed")=="true"
+                    box.locator('[data-satellite-view="geocolour"]').click()
+                    assert page.evaluate("window.__mtgWmsRequests.at(-1).opts.layers")=="mtg_fd:rgb_geocolour"
+                    box.locator('[data-satellite-view="radar"]').click()
+                    assert "SRI osservato" in box.locator("#trajectoryRadarFrameLabel").inner_text()
+
                     box.locator("#trajectoryDemoToggle").click()
+                    assert box.locator('[data-satellite-view="cloudtype"]').is_disabled()
                     assert box.locator(".trajectory-demo-banner").is_visible(), (
                         "Demo state/render error: "+str(page_errors)+
                         " / text="+box.inner_text()[:1000]
