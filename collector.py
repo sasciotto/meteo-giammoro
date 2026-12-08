@@ -26,7 +26,7 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 from zoneinfo import ZoneInfo
 
 import requests
@@ -47,6 +47,13 @@ REF = CONFIG["reference"]
 TZ = ZoneInfo(REF["timezone"])
 CMS_URL = "https://www.centrometeosicilia.it/stations/database.php"
 DRPC_ALERTS_URL = "https://www.protezionecivilesicilia.it/it/news/default.asp?pageid=75"
+# Only official regional HTTPS endpoints; TLS validation is never disabled.
+DRPC_ALERTS_URLS = (
+    DRPC_ALERTS_URL,
+    "https://www.protezionecivilesicilia.it/it/news/?pageid=75",
+    "https://protezionecivilesicilia.it/it/news/?pageid=75",
+)
+DRPC_ALLOWED_HOSTS = frozenset({"www.protezionecivilesicilia.it", "protezionecivilesicilia.it"})
 DPC_BULLETIN_URL = "https://mappe.protezionecivile.gov.it/it/mappe-rischi/bollettino-di-criticita/index.html"
 DPC_TARGET_ZONE = "Nord-Orientale, versante tirrenico e isole Eolie"
 OPEN_METEO = "https://api.open-meteo.com/v1/forecast"
@@ -640,41 +647,67 @@ def _regional_alert_dates(title: str):
     return None
 
 
-def _fetch_regional_alert_reference() -> dict[str, str]:
-    """Get a *current* DRPC document link without requiring regional PDF parsing.
+def _official_regional_url(url: str) -> bool:
+    """Reject third-party destinations and insecure links in regional listings."""
+    parsed = urlparse(url)
+    return (parsed.scheme == "https"
+            and parsed.hostname in DRPC_ALLOWED_HOSTS
+            and parsed.username is None and parsed.password is None)
 
-    The current official color is attributed only through the independently
-    checked national bulletin. TLS verification stays fully enabled.
+
+def _fetch_regional_alert_reference() -> dict[str, str]:
+    """Look for a CURRENT official regional notice through verified HTTPS URLs.
+
+    Retry alternate official listing paths after TLS/network errors or stale
+    listings. Never use verify=False, http://, cached colours or unofficial
+    mirrors. National DPC still independently validates any displayed colour.
     """
-    html = fetch_text(DRPC_ALERTS_URL)
-    soup = BeautifulSoup(html, "html.parser")
-    candidates = []
-    for link in soup.find_all("a", href=True):
-        title = link.get_text(" ", strip=True)
-        if "Avviso Rischio Idrogeologico" not in title:
+    failures = []
+    for listing in DRPC_ALERTS_URLS:
+        if not _official_regional_url(listing):
             continue
-        dates = _regional_alert_dates(title)
-        if dates:
-            candidates.append((dates[0], dates[1], title, urljoin(DRPC_ALERTS_URL, link["href"])))
-    if not candidates:
-        raise ValueError("nessun avviso regionale con data verificabile trovato")
-    start, end, title, href = max(candidates, key=lambda item: item[0])
-    if not start <= now_local().date() <= end:
-        raise ValueError("ultimo avviso regionale fuori validità")
-    url = href
-    if not href.lower().endswith(".pdf"):
         try:
-            detail_html = fetch_text(href)
-            detail = BeautifulSoup(detail_html, "html.parser")
-            pdf_link = next(
-                (a for a in detail.find_all("a", href=True)
-                 if ".pdf" in a["href"].lower()), None,
-            )
-            if pdf_link:
-                url = urljoin(href, pdf_link["href"])
-        except requests.RequestException:
-            pass  # The current official article link remains usable.
-    return {"title": title, "url": url}
+            html = fetch_text(listing)
+            soup = BeautifulSoup(html, "html.parser")
+            candidates = []
+            for link in soup.find_all("a", href=True):
+                title = link.get_text(" ", strip=True)
+                if "avviso rischio idrogeologico" not in title.casefold():
+                    continue
+                dates = _regional_alert_dates(title)
+                href = urljoin(listing, link["href"])
+                if dates and _official_regional_url(href):
+                    candidates.append((dates[0], dates[1], title, href))
+            if not candidates:
+                raise ValueError("nessun avviso regionale datato nella pagina")
+            start, end, title, href = max(candidates, key=lambda item: item[0])
+            if not start <= now_local().date() <= end:
+                raise ValueError("ultimo avviso regionale fuori validità")
+            url = href
+            if not href.lower().endswith(".pdf"):
+                try:
+                    detail_html = fetch_text(href)
+                    detail = BeautifulSoup(detail_html, "html.parser")
+                    pdf_link = next((
+                        absolute for a in detail.find_all("a", href=True)
+                        if ".pdf" in a["href"].lower()
+                        and _official_regional_url(
+                            absolute := urljoin(href, a["href"]))
+                    ), None)
+                    if pdf_link:
+                        url = pdf_link
+                except requests.RequestException:
+                    pass  # The dated official article remains a safe reference.
+            return {"title": title, "url": url, "listing_url": listing}
+        except (requests.RequestException, ValueError) as exc:
+            failures.append(type(exc).__name__)
+    # A diagnostic category is safe to log; never put request URLs or HTML in
+    # published errors (upstream redirects might otherwise expose tokens).
+    category = "SSLError" if "SSLError" in failures else (
+        failures[-1] if failures else "Unavailable")
+    raise requests.exceptions.SSLError("regional official HTTPS sources unavailable") if category == "SSLError" else ValueError(
+        "regional official sources not current or unavailable")
+
 
 
 def fetch_alert() -> dict[str, Any]:
