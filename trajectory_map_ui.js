@@ -517,11 +517,17 @@
           ' · il radar SRI e le proiezioni sono nascosti. Ora acquisizione satellitare non verificata.';
       return;
     }
-    const frame=currentFrame(),age=timeFresh(frame.time,40);
+    const frame=currentFrame();
+    if(!frame){
+      el.textContent='SRI: nessun fotogramma radar compatibile (±5 min) con l’istante selezionato. '+
+        'Nessuna precipitazione radar o nucleo dedotto in assenza del dato.';
+      return;
+    }
+    const age=timeFresh(frame.time,40);
     const latest=timeFresh(frames[frames.length-1]?.time,40);
     const gaps=frames.length>1?frames.slice(1).some((f,i)=>parseTime(f.time)-parseTime(frames[i].time)>11*60000):false;
     const match=radarMatch(lastModel);
-    el.textContent='SRI osservato · '+clock(frame.time)+' · fotogramma '+(frameIndex+1)+'/'+frames.length+
+    el.textContent='SRI osservato · '+clock(frame.time)+' · fotogramma '+(frames.indexOf(frame)+1)+'/'+frames.length+
       (age&&latest?' · recente':' · ARCHIVIO NON RECENTE')+
       (gaps?' · alcuni intervalli mancanti':'')+
       (showRadar?'':' · overlay disattivato')+
