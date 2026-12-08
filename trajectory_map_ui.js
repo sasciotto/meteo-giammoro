@@ -249,17 +249,18 @@
     const active=unifiedTime!==null?unifiedTime:
       (parseTime(manifest?.frames?.[manifest.frames.length-1]?.time)??ticks[ticks.length-1]??null);
     const index=ticks.indexOf(active);
-    const enabled=ticks.length>0&&!lastModel?.demo&&forecastHorizon===0;
+    const wmsUnverified=satelliteView==='cloudtype'||satelliteView==='geocolour';
+    const enabled=ticks.length>0&&!lastModel?.demo&&forecastHorizon===0&&!wmsUnverified;
     slider.min='0';slider.max=String(Math.max(0,ticks.length-1));
     slider.value=String(Math.max(0,index));
     slider.disabled=!enabled;
     play.disabled=!enabled||ticks.length<2;
     play.textContent=unifiedPlay?'Ferma animazione':'Riproduci osservazioni';
-    clockNode.textContent=active===null?'Orario non verificato':clock(new Date(active).toISOString());
+    clockNode.textContent=wmsUnverified?'WMS: orario non verificato':
+      active===null?'Orario non verificato':clock(new Date(active).toISOString());
     const radar=active===null?null:nearestAt(manifest?.frames||[],active);
     const ir=active===null?null:nearestAt(infraredManifest?.frames||[],active);
     const skew=radar&&ir?Math.abs(parseTime(radar.time)-parseTime(ir.time))/60000:null;
-    const wmsUnverified=satelliteView==='cloudtype'||satelliteView==='geocolour';
     const forecast=forecastHorizon>0;
     status.textContent=lastModel?.demo?
       'SIMULAZIONE: cronologia delle osservazioni reali disattivata.':
@@ -868,7 +869,9 @@
         const horizon=Number(button.dataset.spatialHorizon);
         if(horizon&&!projectionRows().some(p=>Number(p.horizon_minutes)===horizon))return;
         if(lastModel?.demo&&horizon)return;
-        pause();satelliteView='radar';forecastHorizon=horizon;compareAligned=false;updateOverlay();
+        pause();satelliteView='radar';forecastHorizon=horizon;compareAligned=false;
+        if(horizon>0)unifiedTime=parseTime(manifest?.frames?.[manifest.frames.length-1]?.time);
+        updateOverlay();
       });
     });
   }
