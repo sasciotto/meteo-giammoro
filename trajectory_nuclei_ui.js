@@ -378,9 +378,9 @@
       '<div id="trajectoryGeoMap" class="trajectory-geo-map" role="region" aria-label="Mappa geografica interattiva dei nuclei radar intorno a Giammoro">'+
       '<div class="trajectory-fallback">Mappa in preparazione. Schema geografico disponibile qui sotto.</div></div>'+
       '<div class="trajectory-box" id="trajectoryStraitComparison" aria-live="polite" style="margin:10px 0;padding:12px">'+
-      '<strong>Confronto Stretto di Messina · Radar SRI / Satellite MTG</strong>'+
+      '<strong>Monitoraggio 30 km da Giammoro · Radar SRI / Satellite MTG</strong>'+
       '<p id="trajectoryStraitComparisonStatus" class="trajectory-caption">Verifica osservazioni e allineamento temporale in corso.</p>'+
-      '<p class="trajectory-caption">Il confronto riguarda la precipitazione radar nell’area dello Stretto; le nuvole visualizzate da MeteoRadar non sono automaticamente nuclei radar e non forniscono da sole una traiettoria.</p>'+
+      '<p class="trajectory-caption">Il confronto copre un cerchio di 30 km centrato su Giammoro, in ogni direzione (costa, mare, rilievi e parte dello Stretto). Le nubi satellitari non sono automaticamente precipitazioni radar o nuclei tracciabili.</p>'+
       '</div>'+
       '<div class="trajectory-radar-controls" id="trajectoryRadarControls">'+
       '<button class="trajectory-control" type="button" id="trajectoryRadarPlay" disabled>Riproduci radar</button>'+
