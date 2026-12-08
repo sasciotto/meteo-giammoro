@@ -191,6 +191,12 @@ def build(output: Path, now: datetime | None = None) -> dict:
             except Exception as exc:
                 LOG.warning("Frame SRI %s non acquisito: %s", iso(requested_ms), exc)
         manifest["frames"].reverse()
+        # Experimental spatial forecast from three real, time-regular frames.
+        # Fail closed: never block publication of actual radar observations.
+        import radar_spatial_nowcast
+        manifest["spatial_nowcast"] = radar_spatial_nowcast.forecast_layers(
+            manifest["frames"], output, list(BOUNDS), manifest["generated_at"]
+        )
         if manifest["frames"]:
             manifest["status"] = "ok" if len(manifest["frames"]) >= 2 else "single_frame"
             manifest["note"] = (
@@ -199,6 +205,11 @@ def build(output: Path, now: datetime | None = None) -> dict:
             )
     except Exception as exc:
         LOG.warning("Sequenza Radar-DPC non disponibile: %s", exc)
+    if "spatial_nowcast" not in manifest:
+        manifest["spatial_nowcast"] = {
+            "status": "unavailable", "forecast": [],
+            "note": "Radar non acquisito: nessuna proiezione spaziale creata.",
+        }
     (output / "frames.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return manifest
 
