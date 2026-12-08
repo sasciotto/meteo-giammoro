@@ -659,10 +659,11 @@ def _fetch_regional_alert_reference() -> dict[str, str]:
     """Look for a CURRENT official regional notice through verified HTTPS URLs.
 
     Retry alternate official listing paths after TLS/network errors or stale
-    listings. Never use verify=False, http://, cached colours or unofficial
-    mirrors. National DPC still independently validates any displayed colour.
+    listings. Never disable certificate validation, use insecure schemes,
+    reuse cached colours or consult unofficial mirrors. National DPC still independently validates any displayed colour.
     """
     failures = []
+    expired = False
     for listing in DRPC_ALERTS_URLS:
         if not _official_regional_url(listing):
             continue
@@ -701,12 +702,17 @@ def _fetch_regional_alert_reference() -> dict[str, str]:
             return {"title": title, "url": url, "listing_url": listing}
         except (requests.RequestException, ValueError) as exc:
             failures.append(type(exc).__name__)
+            if isinstance(exc, ValueError) and "fuori validità" in str(exc):
+                expired = True
     # A diagnostic category is safe to log; never put request URLs or HTML in
     # published errors (upstream redirects might otherwise expose tokens).
     category = "SSLError" if "SSLError" in failures else (
         failures[-1] if failures else "Unavailable")
-    raise requests.exceptions.SSLError("regional official HTTPS sources unavailable") if category == "SSLError" else ValueError(
-        "regional official sources not current or unavailable")
+    if category == "SSLError":
+        raise requests.exceptions.SSLError("regional official HTTPS sources unavailable")
+    if expired:
+        raise ValueError("ultimo avviso regionale fuori validità")
+    raise ValueError("regional official sources not current or unavailable")
 
 
 
