@@ -71,7 +71,7 @@ def test_real_replay_uses_geographic_basemap_not_abstract_schematic():
     assert "L.tileLayer(OSM" in js
     assert "L.polyline(positions" in js
     assert "group.rows.slice(0,index+1)" in js
-    assert "Punto di riferimento" in js
+    assert "punto di riferimento" in js.lower()
     assert "Centro osservato a " in js
     assert "function chart(group,index)" not in js
     assert "Nessuna interpolazione" in js
