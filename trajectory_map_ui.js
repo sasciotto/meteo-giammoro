@@ -477,6 +477,64 @@
         fillColor:'#177d79',fillOpacity:1}).addTo(vectors);
     }
   }
+  function updateLiveLegend(){
+    const node=byId('trajectoryLiveLegend'),scale=byId('trajectoryIntensityLegend');
+    if(!node||!lastModel)return;
+    const m=lastModel,frame=currentFrame();
+    const forecast=forecastHorizon>0&&projectionRows().some(p=>Number(p.horizon_minutes)===forecastHorizon);
+    const radarVisible=satelliteView==='radar'&&showRadar&&!m.demo&&!forecast&&!!frame;
+    const measured=radarVisible&&Number.isFinite(Number(frame.echo_pixels))&&Number(frame.echo_pixels)>0;
+    if(scale)scale.hidden=!measured;
+    let items=['<span><i style="background:#147f62"></i>Giammoro · raggio 30 km</span>'];
+    if(m.demo){
+      items.push('<span>SIMULAZIONE · nessun dato meteo reale</span>');
+    }else if(forecast){
+      items.push('<span><i style="background:#125f91"></i>Proiezione +'+forecastHorizon+' min · sperimentale, NON osservata</span>');
+    }else if(satelliteView==='infrared'){
+      const ir=infraredFrame();
+      items.push('<span>'+ (ir?'MTG IR osservato · '+esc(clock(ir.time)):'MTG IR non disponibile all’istante')+'</span>');
+      if(compareAligned&&frame&&ir)
+        items.push('<span><i style="background:#2a9b66"></i>SRI osservato sovrapposto · '+esc(clock(frame.time))+'</span>');
+    }else if(satelliteView!=='radar'){
+      items.push('<span>Nuvole MTG · orario WMS non verificato</span>');
+    }else if(!radarVisible){
+      items.push('<span>SRI: immagine assente o disattivata</span>');
+    }else if(measured){
+      items.push('<span><i style="background:#2a9b66"></i>Precipitazione SRI osservata · '+esc(clock(frame.time))+'</span>');
+    }else if(Number(frame.echo_pixels)===0&&Number(frame.coverage_fraction)>=0.7){
+      items.push('<span>SRI: nessun eco ≥0,25 mm/h nell’area rappresentata</span>');
+    }else{
+      items.push('<span>SRI: pioggia non verificabile in questo fotogramma</span>');
+    }
+    const radarMatchResult=radarVisible?radarMatch(m):{status:'none'};
+    if(integrated.nuclei&&radarVisible&&m.tr?.status==='detected'&&m.cells?.length&&
+      (radarMatchResult.status==='current'||radarMatchResult.status==='history')){
+      items.push('<span><i style="background:#e56a10"></i>Centri di nuclei SRI · '+m.cells.length+'</span>');
+    }
+    if(integrated.nuclei&&radarVisible&&m.weakEchoes?.length&&
+      compatibleTime(frame.time,m.weakEchoTimestamp))
+      items.push('<span><i style="background:#ffd08a"></i>Echi deboli non tracciabili · '+m.weakEchoes.length+'</span>');
+    const movement=Number(m.motion?.direction_deg),speed=Number(m.motion?.speed_kmh);
+    if(integrated.nuclei&&radarVisible&&m.validated&&
+       radarMatchResult.status==='current'&&Number.isFinite(movement)&&
+       Number.isFinite(speed)&&speed>0){
+      const compass=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+      const bearing=compass[Math.round((((movement%360)+360)%360)/22.5)%16];
+      const tendency=m.motion.approaching===true?'si avvicina':
+        Number(m.motion.approach_rate_kmh)<-3?'si allontana':'transito non diretto';
+      items.push('<span><i style="background:#125f91"></i>Movimento validato verso '+bearing+
+        ' · '+speed.toFixed(0)+' km/h · '+tendency+'</span>');
+    }
+    const lightning=m.data?.lightning;
+    if(integrated.lightning&&lightning?.status==='ok'&&
+       timeFresh(lightning.observed_at,35)&&
+       (unifiedTime===null||compatibleTime(lightning.observed_at,new Date(unifiedTime).toISOString(),5))&&
+       Number.isFinite(Number(lightning.radii?.['30']?.flash_count))){
+      const n=Number(lightning.radii['30'].flash_count);
+      items.push('<span>'+n+' flash MTG-LI · conteggio nel raggio 30 km</span>');
+    }
+    node.innerHTML=items.join('');
+  }
   function updateCaption(){
     const el=byId('trajectoryRadarFrameLabel');
     const slider=byId('trajectoryRadarTimeline');
@@ -740,7 +798,7 @@
         }else if(compareAligned){
           compareAligned=false;
         }
-        fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();updateIntegratedInfo();updateUnifiedTimeline();return;
+        fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();updateIntegratedInfo();updateUnifiedTimeline();updateLiveLegend();return;
       }
       const config=SATELLITE_LAYERS[satelliteView];
       if(config&&typeof window.L.tileLayer?.wms==='function'){
@@ -755,7 +813,7 @@
         });
         satelliteOverlay.addTo(map);
       }else satelliteStatus('WMS satellitare non supportato dalla cartografia caricata. Aprire il visualizzatore ufficiale EUMETView.');
-      fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();updateIntegratedInfo();updateUnifiedTimeline();
+      fitAndDraw();updateCaption();updateSpatialStatus();updateSatelliteControls();updateIntegratedInfo();updateUnifiedTimeline();updateLiveLegend();
       return;
     }
     const frame=currentFrame(),bounds=manifest?.bounds;
@@ -779,6 +837,7 @@
     updateSatelliteControls();
     updateIntegratedInfo();
     updateUnifiedTimeline();
+    updateLiveLegend();
   }
   function attachControls(){
     document.querySelectorAll('[data-integrated-layer]').forEach(button=>{
@@ -788,6 +847,7 @@
         integrated[key]=!integrated[key];
         if(map)fitAndDraw();
         updateIntegratedInfo();
+        updateLiveLegend();
       });
     });
     const play=byId('trajectoryRadarPlay'),slider=byId('trajectoryRadarTimeline'),
@@ -956,6 +1016,7 @@
     teardownStaleMap(node);
     updateCaption();
     updateIntegratedInfo();
+    updateLiveLegend();
     show();
     loadCalibratedCtth();
     loadStraitComparison();
