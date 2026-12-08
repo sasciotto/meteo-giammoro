@@ -1,0 +1,71 @@
+name: Verifica MTG CTTH L2 (indipendente)
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Aggiorna Meteo Giammoro"]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "mtg_ctth.py"
+      - ".github/workflows/update-mtg-ctth.yml"
+  schedule:
+    - cron: "11,41 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: meteo-giammoro-mtg-ctth
+  cancel-in-progress: false
+
+jobs:
+  verify-ctth:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      EUMETSAT_CONSUMER_KEY: ${{ secrets.EUMETSAT_CONSUMER_KEY }}
+      EUMETSAT_CONSUMER_SECRET: ${{ secrets.EUMETSAT_CONSUMER_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dipendenze della sola verifica CTTH
+        run: pip install "numpy>=2,<3" "netCDF4>=1.7,<2" "eumdac>=3.1,<4"
+      - name: Verifica collezione calibrata, senza acquisizioni di grandi prodotti
+        shell: bash
+        run: |
+          # Accesso EUMETSAT isolato dalla pipeline meteorologica.
+          # Nessuna credenziale o messaggio grezzo dell'API è pubblicato.
+          if timeout --signal=TERM --kill-after=5s 45s python mtg_ctth.py --output mtg_ctth.json; then
+            echo "Verifica metadata CTTH eseguita"
+          else
+            echo "::warning::Verifica CTTH non disponibile; nessuna temperatura stimata"
+            env -u EUMETSAT_CONSUMER_KEY -u EUMETSAT_CONSUMER_SECRET python mtg_ctth.py --output mtg_ctth.json
+          fi
+      - name: Persiste diagnostica CTTH separata
+        shell: bash
+        run: |
+          git config user.name "meteo-giammoro-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mtg_ctth.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Aggiorna stato indipendente MTG CTTH L2"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "::warning::Conflitto CTTH: collector meteo non interessato"
+              exit 0
+            fi
+            sleep $((2 * attempt))
+          done
+          echo "::warning::Persistenza CTTH saltata; collector meteo non interessato"
+          exit 0
