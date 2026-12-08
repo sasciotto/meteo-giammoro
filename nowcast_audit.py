@@ -15,7 +15,7 @@ from pathlib import Path
 
 HORIZONS = (30, 60, 120)
 METRIC_VERSION = "local-event-v2"
-OUTCOME_TYPES = {"miss", "false_alarm"}
+OUTCOME_TYPES = {"miss", "missed_event", "false_alarm"}
 MAX_EXAMPLES_PER_HORIZON = 5
 
 
@@ -26,6 +26,61 @@ def _safe_reason(value):
         return None
     clean = " ".join(value.strip().split())[:100]
     return clean if clean else None
+
+
+def rolling_shadow(rows: list) -> dict:
+    """Compare already stored 'watch' vs event alarms on the SAME rolling rows.
+
+    This is not a forecast replay: predicted_watch was recorded at issuance and
+    may describe monitoring, rather than a probability or proposed classifier.
+    The limited rolling window cannot replace cumulative scores, especially
+    when it has zero observed events.
+    """
+    result = {
+        "status": "not_evaluable",
+        "scope": "rolling_only",
+        "method": "paired_existing_predicted_watch_vs_predicted_event",
+        "note": (
+            "Confronto esplorativo sulle sole verifiche rolling complete. "
+            "La segnalazione watch non e' una previsione di impatto: "
+            "nessun modello o soglia viene cambiato. "
+            "Occorrono eventi positivi e negativi valutabili per ogni orizzonte."
+        ),
+        "horizons": {},
+    }
+    for horizon in HORIZONS:
+        valid = [
+            row for row in rows
+            if isinstance(row, dict)
+            and row.get("horizon_minutes") == horizon
+            and row.get("outcome") != "inconclusive"
+            and all(isinstance(row.get(k), bool)
+                    for k in ("observed_event","predicted_event","predicted_watch"))
+        ]
+        counts = {}
+        for label, field in (("current_event", "predicted_event"),
+                             ("exploratory_watch", "predicted_watch")):
+            tp=sum(1 for r in valid if r[field] and r["observed_event"])
+            fp=sum(1 for r in valid if r[field] and not r["observed_event"])
+            fn=sum(1 for r in valid if not r[field] and r["observed_event"])
+            tn=sum(1 for r in valid if not r[field] and not r["observed_event"])
+            counts[label]={"tp":tp,"fp":fp,"fn":fn,"tn":tn}
+        observed_events=sum(1 for r in valid if r["observed_event"])
+        observed_non_events=len(valid)-observed_events
+        evaluable=observed_events>=10 and observed_non_events>=10
+        result["horizons"][str(horizon)]={
+            "evaluated_rows":len(valid),
+            "observed_event_rows":observed_events,
+            "observed_non_event_rows":observed_non_events,
+            "comparison_ready":evaluable,
+            "counts":counts,
+            "warning": None if evaluable else
+              "Campione rolling con eventi/non-eventi insufficienti: "
+              "nessun miglioramento predittivo dimostrabile.",
+        }
+    if all(v["comparison_ready"] for v in result["horizons"].values()):
+        result["status"]="descriptive_only"
+    return result
 
 
 def audit(verification: dict, events: dict) -> dict:
@@ -40,6 +95,7 @@ def audit(verification: dict, events: dict) -> dict:
         "mode": "read_only_diagnostic",
         "automatic_threshold_changes": False,
         "horizons": {},
+        "shadow_baseline": rolling_shadow(verification.get("results") or []),
         "note": (
             "Le metriche cumulative per orizzonte sono ufficiali per il progetto; "
             "gli esempi e le cause provengono dall'archivio limitato degli eventi, "
@@ -78,8 +134,24 @@ def audit(verification: dict, events: dict) -> dict:
                     reason = _safe_reason(raw)
                     if reason is not None:
                         drivers[reason] += 1
+            missing_radar = sum(
+                1 for row in relevant
+                if (row.get("observation") or {}).get("radar_fresh") is False
+            )
+            causes = {
+                "radar_non_recente_alla_verifica": missing_radar,
+                "radar_recente_alla_verifica": sum(
+                    1 for row in relevant
+                    if (row.get("observation") or {}).get("radar_fresh") is True
+                ),
+                "radar_senza_metadato": len(relevant)-missing_radar-sum(
+                    1 for row in relevant
+                    if (row.get("observation") or {}).get("radar_fresh") is True
+                ),
+            }
             reasons[kind] = {
                 "archive_cases": len(relevant),
+                "observation_coverage": causes,
                 "prediction_reasons": [
                     {"reason": name, "count": n} for name, n in counter.most_common(5)
                 ],
