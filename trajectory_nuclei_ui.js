@@ -322,6 +322,8 @@
   }
   function render() {
     const target=section();if(!target)return;
+    const opened=['trajectoryQualityDetails','trajectoryTechnicalDetails','trajectorySourcesDetails']
+      .filter(id=>byId(id)?.open);
     const m=model();
     const available=m.tr.status==='detected'&&m.cells.length>0;
     const main=m.p, observed=m.point||main;
@@ -498,6 +500,7 @@
       'ETA soltanto per un possibile ingresso entro 5 km e non per l’arrivo di pioggia a Giammoro. '+
       'Le intensità sono valori radar puntuali; le variazioni non dimostrano un rafforzamento del temporale. '+
       'Non utilizzare per emergenze o decisioni di sicurezza.</p>';
+    opened.forEach(id=>{const el=byId(id);if(el)el.open=true;});
     byId('trajectoryDemoToggle')?.addEventListener('click',()=>{
       stopPlayback();
       state.demo=!state.demo;state.selected=0;state.frame=-1;render();
