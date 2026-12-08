@@ -25,7 +25,7 @@
   };
   let leafletPromise=null, map=null, mapNode=null, overlay=null, vectors=null,
     frameIndex=-1, playing=null, generation=0, lastModel=null,
-    manifest=null, loading=null, version='', showRadar=true;
+    manifest=null, loading=null, version='', showRadar=true, forecastHorizon=0;
 
   function styles(){
     if(byId('trajectoryMapStyles'))return;
@@ -90,6 +90,7 @@
     if(loading)return loading;
     if(manifest&&version===current)return manifest;
     version=current;
+    forecastHorizon=0;
     loading=(async()=>{
       try{
         const response=await fetch('radar_frames/frames.json?v='+encodeURIComponent(current),{
@@ -138,6 +139,33 @@
       Math.abs(parseTime(b.timestamp)-parseTime(frame.time))?a:b)};
     return {status:'mismatch',point:null};
   }
+  function projectionRows(){
+    const spatial=manifest?.spatial_nowcast;
+    if(spatial?.status!=='experimental'||!Array.isArray(spatial.forecast))return [];
+    const latest=manifest?.frames?.[manifest.frames.length-1];
+    if(!latest||!timeFresh(latest.time,40))return [];
+    return spatial.forecast.filter(p=>p?.kind==='experimental_projection'&&
+      [15,30,60].includes(Number(p.horizon_minutes))&&
+      /^radar_frames\/projection-(15|30|60)-\d{13}\.png$/.test(p.file||'')&&
+      p.based_on===latest.time&&parseTime(p.time)!==null);
+  }
+  function updateSpatialStatus(){
+    const rows=projectionRows();
+    const status=byId('trajectorySpatialStatus');
+    const note=manifest?.spatial_nowcast?.note||'Dati insufficienti per la proiezione.';
+    document.querySelectorAll('[data-spatial-horizon]').forEach(button=>{
+      const horizon=Number(button.dataset.spatialHorizon);
+      button.disabled=horizon!==0&&(!rows.some(p=>Number(p.horizon_minutes)===horizon)||!!lastModel?.demo);
+      button.setAttribute('aria-pressed',String(horizon===forecastHorizon));
+      button.classList.toggle('active',horizon===forecastHorizon);
+    });
+    if(!status)return;
+    const projected=rows.find(p=>Number(p.horizon_minutes)===forecastHorizon);
+    status.textContent=projected
+      ? 'PROIEZIONE SPERIMENTALE +'+forecastHorizon+' min · stimata da SRI '+clock(projected.based_on)+
+        ' · traslazione del campo, non osservazione radar, non previsione di impatto'
+      : 'Proiezione spaziale: '+note+' Nessun ETA o allerta derivato.';
+  }
   function updateCaption(){
     const el=byId('trajectoryRadarFrameLabel');
     const slider=byId('trajectoryRadarTimeline');
@@ -155,6 +183,11 @@
     if(!el)return;
     if(lastModel?.demo){el.textContent='SIMULAZIONE: fotogrammi radar reali nascosti. I nuclei sono inventati.';return;}
     if(!frames.length){el.textContent='Radar-DPC: fotogrammi non disponibili o non verificati. La mappa mostra soltanto i punti di tracking; la copertura radar non è verificabile.';return;}
+    if(forecastHorizon && projectionRows().some(p=>Number(p.horizon_minutes)===forecastHorizon)){
+      el.textContent='PROIEZIONE SPERIMENTALE: il radar osservato è nascosto per evitare confusione. '+
+        'Torna su Osservato per consultare i fotogrammi originali.';
+      return;
+    }
     const frame=currentFrame(),age=timeFresh(frame.time,40);
     const latest=timeFresh(frames[frames.length-1]?.time,40);
     const gaps=frames.length>1?frames.slice(1).some((f,i)=>parseTime(f.time)-parseTime(frames[i].time)>11*60000):false;
@@ -178,6 +211,8 @@
       radius:8,color:'#fff',weight:3,fillColor:'#147f62',fillOpacity:1
     }).addTo(vectors);
     reference.bindPopup('<strong>Giammoro</strong><br>Punto di riferimento, non osservazione di pioggia');
+    // Never draw current/historical observed centroids over an extrapolated raster.
+    if(forecastHorizon&&projectionRows().some(p=>Number(p.horizon_minutes)===forecastHorizon))return;
     const frame=currentFrame();
     const match=radarMatch(m);
     // Historical cursor and radar carousel are separate controls: never draw a
@@ -304,9 +339,12 @@
     if(!map||!window.L)return;
     if(overlay){map.removeLayer(overlay);overlay=null;}
     const frame=currentFrame(),bounds=manifest?.bounds;
-    if(showRadar&&!lastModel?.demo&&frame&&Array.isArray(bounds)&&bounds.length===4){
-      overlay=window.L.imageOverlay(frame.file,[[bounds[0],bounds[1]],[bounds[2],bounds[3]]],{
-        opacity:.82,interactive:false,alt:'Stima radar SRI reale '+clock(frame.time),
+    const projected=projectionRows().find(p=>Number(p.horizon_minutes)===forecastHorizon);
+    const image=projected||frame;
+    if((projected||showRadar)&&!lastModel?.demo&&image&&Array.isArray(bounds)&&bounds.length===4){
+      overlay=window.L.imageOverlay(image.file,[[bounds[0],bounds[1]],[bounds[2],bounds[3]]],{
+        opacity:projected?.95:.82,interactive:false,
+        alt:projected?'PROIEZIONE SPERIMENTALE non osservata +'+forecastHorizon+' min':'SRI osservato '+clock(frame.time),
         pane:map.getPane?.('trajectoryRadar')?'trajectoryRadar':undefined
       }).addTo(map);
       overlay.bringToBack?.();
@@ -317,6 +355,7 @@
     }
     fitAndDraw();
     updateCaption();
+    updateSpatialStatus();
   }
   function attachControls(){
     const play=byId('trajectoryRadarPlay'),slider=byId('trajectoryRadarTimeline'),
@@ -324,6 +363,7 @@
     play?.addEventListener('click',()=>{
       if(lastModel?.demo||!manifest?.frames||manifest.frames.length<2)return;
       if(playing!==null){pause();return;}
+      forecastHorizon=0;
       if(frameIndex>=manifest.frames.length-1)frameIndex=-1;
       playing=setInterval(()=>{
         if(!document.body.classList.contains('mode-expert')||lastModel?.demo){pause();return;}
@@ -333,10 +373,18 @@
       updateCaption();
     });
     slider?.addEventListener('input',()=>{
-      pause();frameIndex=Number(slider.value);updateOverlay();
+      pause();forecastHorizon=0;frameIndex=Number(slider.value);updateOverlay();
     });
     toggle?.addEventListener('click',()=>{
-      pause();showRadar=!showRadar;updateOverlay();
+      pause();forecastHorizon=0;showRadar=!showRadar;updateOverlay();
+    });
+    document.querySelectorAll('[data-spatial-horizon]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        const horizon=Number(button.dataset.spatialHorizon);
+        if(horizon&&!projectionRows().some(p=>Number(p.horizon_minutes)===horizon))return;
+        if(lastModel?.demo&&horizon)return;
+        pause();forecastHorizon=horizon;updateOverlay();
+      });
     });
   }
   function teardownStaleMap(node){
