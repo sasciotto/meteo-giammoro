@@ -141,6 +141,36 @@
     return 'Movimento stimato verso '+bearingName(m.motion.direction_deg)+
       ' · '+fmt(m.motion.speed_kmh,1)+' km/h · '+radialLabel(m);
   }
+  function extendedAreaStatus(m) {
+    if(m.demo)return 'SIMULAZIONE DIDATTICA: osservazioni non reali.';
+    const radius=number(m.tr.scan_radius_km);
+    if(!m.sourceFresh||radius===null||radius<105||m.tr.product!=='SRI')
+      return 'Monitoraggio esteso 105 km: copertura o scansione SRI non verificabile.';
+    const located=m.cells.filter(safePoint).map(cell=>({
+      cell,dist:pointDistance(CENTER,cell)
+    })).filter(r=>r.dist<=105).sort((a,b)=>a.dist-b.dist);
+    if(!located.length){
+      const weak=m.weakEchoes.filter(safePoint).map(cell=>pointDistance(CENTER,cell))
+        .filter(d=>d<=105).sort((a,b)=>a-b);
+      return weak.length?
+        'Nessun nucleo SRI tracciabile entro 105 km; eco debole più vicino a '+
+        fmt(weak[0],1)+' km. Nessuna rotta o ETA verificata.':
+        'Nessun nucleo SRI tracciabile entro 105 km nella scansione acquisita. '+
+        'Questo non equivale a certificare assenza di pioggia.';
+    }
+    const nearest=located[0],cell=nearest.cell;
+    const c=project(cell),p=project(CENTER);
+    const angle=(Math.atan2(c.x-p.x,p.y-c.y)*180/Math.PI+360)%360;
+    let message='Nucleo SRI a '+fmt(nearest.dist,1)+' km da Giammoro, settore '+
+      bearingName(angle)+' (posizione, non direzione di movimento).';
+    if(cell.isTracked&&m.validated){
+      message+=' Moto verificato verso '+bearingName(m.motion.direction_deg)+
+        ' · '+fmt(m.motion.speed_kmh,1)+' km/h · '+radialLabel(m)+'.';
+    }else{
+      message+=' Direzione e possibile impatto non verificabili.';
+    }
+    return message;
+  }
   function trend(m) {
     if (!m.p?.isTracked || !m.historyValid || m.tr.track_quality?.status!=='good')
       return 'Tendenza d’intensità non determinabile';
@@ -359,6 +389,8 @@
       '" target="_blank" rel="noopener noreferrer">Radar ufficiale</a></div></header>'+
       sim+
       '<div id="trajectoryRealReplay" aria-label="Replay storico di osservazioni reali"></div>'+
+      '<p id="trajectoryExtendedArea" role="status" class="trajectory-caption" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0">'+
+      '<strong>Monitoraggio esteso · 105 km</strong> · '+esc(extendedAreaStatus(m))+'</p>'+
        '<div class="trajectory-quick-status" aria-label="Legenda e conteggio osservazioni">'+
        '<span><i class="tracked"></i>'+m.cells.length+' nuclei rilevati</span>'+
        '<span><i class="weak"></i>'+m.weakEchoes.length+' echi SRI deboli non confermati</span>'+
