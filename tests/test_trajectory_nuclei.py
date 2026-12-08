@@ -8,7 +8,7 @@ def test_trajectory_script_in_build_after_verified_radar_view():
     assert scripts.index("radarViewerSection") < scripts.index("trajectoryNucleiSection")
     assert scripts.index("trajectoryNucleiSection") < scripts.index("radarSourcesView")
     page=site_prepare.transform(Path("index.html").read_text(encoding="utf-8"))
-    assert "<h2>Traiettoria nuclei</h2>" in page
+    assert "<h2>Radar Meteo Integrato</h2>" in page
     assert "SIMULAZIONE DIDATTICA" in page
     assert "Radar-DPC ufficiale" in page
     assert "trajectoryDemoToggle" in page
