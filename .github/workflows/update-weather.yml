@@ -39,6 +39,7 @@ on:
       - "trajectory_observations.py"
       - "trajectory_observations_persist.py"
       - "radar_frames.py"
+      - "strait_radar_satellite.py"
       - "mtg_infrared.py"
       - "mtg_ctth.py"
       - "radar_spatial_nowcast.py"
@@ -146,7 +147,7 @@ jobs:
       # non deve bloccare il nowcast durante gli aggiornamenti programmati.
       - name: Verifica sintassi backend operativo
         if: steps.freshness.outputs.should_run == 'true'
-        run: python -m py_compile trajectory_observations_persist.py trajectory_observations.py radar_spatial_nowcast.py radar_multivector_nowcast.py radar_frames.py mtg_infrared.py mtg_ctth.py collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
+        run: python -m py_compile trajectory_observations_persist.py trajectory_observations.py radar_spatial_nowcast.py radar_multivector_nowcast.py radar_frames.py strait_radar_satellite.py mtg_infrared.py mtg_ctth.py collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
 
       - name: Conserva ciclo precedente
         if: steps.freshness.outputs.should_run == 'true'
@@ -341,6 +342,7 @@ jobs:
           if [ -f trajectory_observations.json ]; then cp trajectory_observations.json _site/; fi
           python radar_frames.py --output _site/radar_frames
           python mtg_infrared.py --output _site/satellite_frames
+          python strait_radar_satellite.py --radar _site/radar_frames/frames.json --satellite _site/satellite_frames/frames.json --output _site/comparison/strait.json
           # Independent CTTH readiness: bounded, no alert changes or private downloads to Pages.
           if [ -f mtg_ctth.json ]; then
             cp mtg_ctth.json _site/satellite_frames/ctth.json
