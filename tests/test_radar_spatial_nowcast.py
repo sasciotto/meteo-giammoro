@@ -83,3 +83,57 @@ def test_projection_is_separate_from_official_radar_data():
     html=Path("trajectory_nuclei_ui.js").read_text(encoding="utf-8")
     for minute in ("15","30","60"):
         assert f'data-spatial-horizon="{minute}"' in html
+
+
+def test_dense_optical_flow_recovers_two_opposing_rain_systems(tmp_path):
+    import radar_multivector_nowcast as multivector
+    base=datetime(2026,12,8,1,0,tzinfo=timezone.utc)
+
+    def two_systems(index):
+        img=np.zeros((470,640,4),dtype=np.uint8)
+        img[110+index*3:155+index*3,160+index*5:210+index*5]=[78,195,86,190]
+        img[280-index*3:325-index*3,400-index*6:452-index*6]=[78,195,86,190]
+        return img
+
+    rows=[save(tmp_path,base+timedelta(minutes=10*i),two_systems(i))
+          for i in range(3)]
+    result=multivector.derive(
+        rows,tmp_path,[37.72,14.67,38.69,15.99],
+        (base+timedelta(minutes=21)).isoformat()
+    )
+    assert result["status"]=="experimental",result
+    assert result["method"]=="farneback_component_advection_v1"
+    assert result["hindcast_iou"]>=.35
+    assert len(result["vectors"])==2
+    headings=[float(v["bearing_deg"]) for v in result["vectors"]]
+    difference=abs((headings[0]-headings[1]+180)%360-180)
+    assert difference>120
+    assert {row["horizon_minutes"] for row in result["forecast"]}=={15,30,60}
+    for projection in result["forecast"]:
+        assert (tmp_path/Path(projection["file"]).name).exists()
+
+
+def test_multivector_rejects_a_single_precipitation_system(tmp_path):
+    import radar_multivector_nowcast as multivector
+    base=datetime(2026,12,8,1,0,tzinfo=timezone.utc)
+    rows=[save(tmp_path,base+timedelta(minutes=i*10),sample(i*2,i*3))
+          for i in range(3)]
+    result=multivector.derive(
+        rows,tmp_path,[37.72,14.67,38.69,15.99],
+        (base+timedelta(minutes=21)).isoformat()
+    )
+    assert result["status"]=="unavailable"
+    assert result["vectors"]==[] and result["forecast"]==[]
+
+
+def test_multivector_rejects_missing_intermediate_scan(tmp_path):
+    import radar_multivector_nowcast as multivector
+    base=datetime(2026,12,8,1,0,tzinfo=timezone.utc)
+    rows=[save(tmp_path,base+timedelta(minutes=i*15),sample(i*2,i*3))
+          for i in range(3)]
+    result=multivector.derive(
+        rows,tmp_path,[37.72,14.67,38.69,15.99],
+        (base+timedelta(minutes=31)).isoformat()
+    )
+    assert result["status"]=="unavailable"
+    assert not list(tmp_path.glob("projection-*.png"))
