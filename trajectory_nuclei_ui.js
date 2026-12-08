@@ -371,7 +371,14 @@
       '<button class="trajectory-control" type="button" id="trajectoryRadarPlay" disabled>Riproduci radar</button>'+
       '<input type="range" id="trajectoryRadarTimeline" min="0" max="0" value="0" disabled aria-label="Fotogramma radar SRI ufficiale">'+
       '<button class="trajectory-control" type="button" id="trajectoryRadarToggle" aria-pressed="true">Radar: visibile</button>'+
-      '</div><p class="trajectory-radar-time" id="trajectoryRadarFrameLabel" role="status">Fotogrammi Radar-DPC non ancora caricati.</p>'+
+      '</div><div class="trajectory-radar-controls" id="trajectorySpatialControls" aria-label="Proiezione radar spaziale sperimentale">'+
+      '<strong style="font-size:12px">Proiezione spaziale sperimentale</strong>'+
+      '<button class="trajectory-control" type="button" data-spatial-horizon="0" aria-pressed="true">Osservato</button>'+
+      '<button class="trajectory-control" type="button" data-spatial-horizon="15" disabled>+15 min</button>'+
+      '<button class="trajectory-control" type="button" data-spatial-horizon="30" disabled>+30 min</button>'+
+      '<button class="trajectory-control" type="button" data-spatial-horizon="60" disabled>+60 min</button>'+
+      '</div><p class="trajectory-radar-time" id="trajectorySpatialStatus" role="status">Proiezione sperimentale in verifica; non sostituisce osservazioni o allerte.</p>'+
+      '<p class="trajectory-radar-time" id="trajectoryRadarFrameLabel" role="status">Fotogrammi Radar-DPC non ancora caricati.</p>'+
       '<div class="trajectory-radar-legend"><span>Intensità stimata SRI (mm/h)</span>'+
       '<i style="background:#2a9b66"></i>0,25–1 <i style="background:#4ec356"></i>1–2,5 '+
       '<i style="background:#ced639"></i>2,5–5 <i style="background:#faac25"></i>5–10 '+
