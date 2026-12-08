@@ -191,8 +191,15 @@ def build(out: Path, now=None, pair=None):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output",default="_site/satellite_frames/ctth.json")
+    parser.add_argument("--file-first",help="Earlier authenticated, geolocated L2 NetCDF")
+    parser.add_argument("--file-latest",help="Later authenticated, geolocated L2 NetCDF")
+    parser.add_argument("--time-first",help="UTC timestamp of first product")
+    parser.add_argument("--time-latest",help="UTC timestamp of latest product")
     args=parser.parse_args()
-    result=build(Path(args.output))
+    fields=(args.file_first,args.file_latest,args.time_first,args.time_latest)
+    if any(fields) and not all(fields):
+        parser.error("All four paired CTTH input fields are required")
+    result=build(Path(args.output),pair=fields if all(fields) else None)
     print("MTG CTTH L2:",result["status"])
 
 
