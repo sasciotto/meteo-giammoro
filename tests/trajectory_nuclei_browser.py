@@ -189,8 +189,10 @@ def run():
                     box.locator("#trajectoryUnifiedSlider").evaluate("""el=>{
                       el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}));
                     }""")
-                    assert "MTG IR:" in box.locator("#trajectoryUnifiedSources").inner_text()
-                    assert "non disponibile all’istante" not in box.locator("#trajectoryUnifiedSources").inner_text().split("MTG IR:")[1].split("WMS")[0]
+                    page.wait_for_function(
+                        "() => document.querySelector('#trajectoryUnifiedSources')?.textContent.includes('MTG IR:') && "
+                        "!document.querySelector('#trajectoryUnifiedSources')?.textContent.includes('MTG IR: non disponibile all’istante')"
+                    )
                     box.locator('[data-satellite-view="infrared"]').click()
                     assert "timestamp WMS" in box.locator("#trajectorySatelliteStatus").inner_text()
                     assert box.locator("#trajectoryUnifiedCompare").is_enabled()
