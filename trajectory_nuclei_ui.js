@@ -376,11 +376,16 @@
       '<button class="trajectory-control" type="button" data-satellite-view="radar" aria-pressed="true">Radar SRI</button>'+
       '<button class="trajectory-control" type="button" data-satellite-view="cloudtype" aria-pressed="false">Tipi di nube · giorno</button>'+
       '<button class="trajectory-control" type="button" data-satellite-view="geocolour" aria-pressed="false">GeoColour · giorno/notte</button>'+
+      '<button class="trajectory-control" type="button" data-satellite-view="infrared" aria-pressed="false">IR 10,5 µm · orario verificato</button>'+
+      '</div><div class="trajectory-radar-controls" id="trajectoryInfraredControls" hidden>'+
+      '<button class="trajectory-control" type="button" data-ir-frame="0" disabled>IR precedente</button>'+
+      '<button class="trajectory-control" type="button" data-ir-frame="1" disabled>IR recente</button>'+
       '</div><p class="trajectory-radar-time" id="trajectorySatelliteStatus" role="status">'+
       'Satellite MTG: seleziona un prodotto per confrontare la copertura nuvolosa con le precipitazioni. Orario satellitare non ancora verificato.</p>'+
       '<p class="trajectory-radar-credit">Fonte satellite: <a href="https://view.eumetsat.int/productviewer/productDetails/mtg_fd%3Argb_cloudtype" target="_blank" rel="noopener noreferrer">EUMETView Cloud Type RGB</a> · '+
-      '<a href="https://view.eumetsat.int/productviewer/productDetails/mtg_fd%3Argb_geocolour" target="_blank" rel="noopener noreferrer">GeoColour RGB</a>. '+
-      'Cloud Type utilizza canali solari ed è diurno. Le immagini satellitari descrivono le nubi, non certificano la presenza o formazione di temporali; nessuna classificazione convettiva automatica attiva.</p>'+
+      '<a href="https://view.eumetsat.int/productviewer/productDetails/mtg_fd%3Argb_geocolour" target="_blank" rel="noopener noreferrer">GeoColour RGB</a> · '+
+      '<a href="https://view.eumetsat.int/productviewer/productDetails/mtg_fd%3Air105_hrfi" target="_blank" rel="noopener noreferrer">IR10,5 µm</a>. '+
+      'Cloud Type utilizza canali solari ed è diurno. Il confronto IR10,5 mostra due immagini visualizzate dal WMS con orari controllati; NON misura raffreddamento in °C, e non certifica formazione di temporali. Nessuna classificazione convettiva automatica attiva.</p>'+
       '<div class="trajectory-radar-controls" id="trajectorySpatialControls" aria-label="Proiezione radar spaziale sperimentale">'+
       '<strong style="font-size:12px">Proiezione spaziale sperimentale</strong>'+
       '<button class="trajectory-control" type="button" data-spatial-horizon="0" aria-pressed="true">Osservato</button>'+
