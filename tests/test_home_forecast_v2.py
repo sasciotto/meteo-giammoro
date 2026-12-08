@@ -227,3 +227,48 @@ def test_simple_nowcast_marks_lightning_within_20km_as_active():
     assert out["status"] == "active"
     assert out["title"] == "Fenomeni vicini o in corso"
     assert out["indicators"]["lightning"] == "Presenti entro 20 km"
+
+
+
+def test_broad_instability_does_not_invent_nearby_rain_when_sri_has_no_echoes():
+    data = base_data()
+    data["nowcast"] = {"level": "moderato", "note": "Instabilità modellistica"}
+    data["nowcast_tracking"].update({
+        "product": "SRI", "peak_value": 0.0, "threshold": 2.0,
+        "candidates": [], "sri_weak_echoes": [],
+    })
+    data["territory"]["metrics"]["rain_1h"] = {"value": 0.0}
+    out = h.simple_nowcast(data)
+    assert out["status"] == "calm"
+    assert out["indicators"]["radar"] == "Nessun nucleo rilevante"
+    assert "Aree di pioggia sono presenti" not in out["text"]
+
+
+def test_weak_sri_echo_nearby_is_not_presented_as_confirmed_nucleus():
+    data = base_data()
+    data["nowcast"] = {"level": "moderato"}
+    data["nowcast_tracking"].update({
+        "product": "SRI", "peak_value": 1.1, "threshold": 2.0,
+        "candidates": [], "sri_weak_echoes": [
+            {"distance_km": 22.0, "peak_value": 0.9, "pixels": 6}
+        ],
+    })
+    data["territory"]["metrics"]["rain_1h"] = {"value": 0.0}
+    out = h.simple_nowcast(data)
+    assert out["status"] == "watch"
+    assert out["title"] == "Echi deboli da monitorare"
+    assert out["indicators"]["radar"] == "Echi deboli non tracciabili"
+    assert "nessun nucleo tracciabile" in out["text"]
+    assert out["indicators"]["trajectory"] == "Non applicabile"
+
+
+def test_satellite_clouds_alone_do_not_create_tracking_or_rain_signal():
+    data = base_data()
+    data["nowcast"] = {"level": "moderato"}
+    data["nowcast_evidence"] = {
+        "satellite": "Nuvolosità alta sopra lo Stretto di Messina"
+    }
+    data["territory"]["metrics"]["rain_1h"] = {"value": 0.0}
+    out = h.simple_nowcast(data)
+    assert out["status"] == "calm"
+    assert "pioggia sono presenti" not in out["text"].lower()
