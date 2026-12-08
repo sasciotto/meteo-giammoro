@@ -144,9 +144,10 @@
   function extendedAreaStatus(m) {
     if(m.demo)return 'SIMULAZIONE DIDATTICA: osservazioni non reali.';
     const radius=number(m.tr.scan_radius_km);
-    if(!m.sourceFresh||radius===null||radius<105||m.tr.product!=='SRI')
+    if(!m.sourceFresh||radius===null||radius<105||m.tr.product!=='SRI'||
+       !['detected','no_cell'].includes(m.tr.status))
       return 'Monitoraggio esteso 105 km: copertura o scansione SRI non verificabile.';
-    const located=m.cells.filter(safePoint).map(cell=>({
+    const located=(m.tr.status==='detected'?m.cells:[]).filter(safePoint).map(cell=>({
       cell,dist:pointDistance(CENTER,cell)
     })).filter(r=>r.dist<=105).sort((a,b)=>a.dist-b.dist);
     if(!located.length){
