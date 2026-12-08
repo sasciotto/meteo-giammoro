@@ -64,7 +64,8 @@ def available_times(xml: bytes, now: datetime) -> list[datetime]:
         raise ValueError("Official MTG IR WMS layer unavailable")
     dimension = next((node for node in exact
                       if _local(node.tag) in {"Dimension", "Extent"} and
-                      node.attrib.get("name", "").lower() == "time"), None)
+                      node.attrib.get("name", "").lower() == "time"
+                      and (node.text or "").strip()), None)
     if dimension is None or not dimension.text:
         raise ValueError("IR layer has no explicit timestamp dimension")
     raw = dimension.text.strip()
