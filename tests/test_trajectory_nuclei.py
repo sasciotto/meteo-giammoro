@@ -86,7 +86,7 @@ def test_confirmed_trajectory_requires_three_coherent_observations():
 def test_radar_experience_uses_current_operational_map_not_duplicated_backend():
     scripts=site_prepare._dashboard_scripts()
     assert scripts.index("trajectoryMapStyles") < scripts.index("Radar Giammoro 2.0: UI only")
-    assert scripts.index("radar_experience_ui.js") == -1  # inlined by site_prepare
+    assert "radar_experience_ui.js" not in scripts  # inlined by site_prepare
     assert "window.renderTrajectoryMap=m=>{build(m);originalRender(m);}" in scripts
     assert "setTrajectoryMapFocus" in scripts
     assert "setTrajectoryMapExtent" in scripts
