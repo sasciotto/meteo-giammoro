@@ -324,3 +324,14 @@ def test_area_echo_is_not_presented_as_point_rain(monkeypatch):
     assert "entro ~3 km" in message
     assert "sul punto non è confermata" in message
     assert "non pluviometro" in data["home_summary"]["nowcast_simple"]["detail"]
+
+
+def test_radar_pixel_is_never_declared_ground_point_measurement(monkeypatch):
+    sri = local_product(point=0, p90_3=1.28, mean_3=0.26, max_3=1.94)
+    srt = local_product(point=0.04)
+    monkeypatch.setattr(q, "_fetch_local_product",
+                        lambda data, name: (sri if name == "SRI" else srt, None))
+    data = {"nowcast": {"level": "low"}, "model_details": []}
+    q.update_local_precipitation(data, now=datetime(2026, 10, 22, 16, 5, tzinfo=TZ))
+    assert data["local_precipitation"]["point_measurement_available"] is False
+    assert data["local_precipitation"]["radar_point_pixel_available"] is True
