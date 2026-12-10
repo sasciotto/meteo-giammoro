@@ -57,3 +57,11 @@ def test_publication_includes_historical_nowcast_replay_diagnostics():
     assert '"nowcast_historical_replay.py"' in workflow
     assert "python nowcast_historical_replay.py --history calibration_history.json --trajectory trajectory_observations.json" in workflow
     assert "_site/diagnostics/nowcast_replay.json" in workflow
+
+
+def test_data_persistence_rebase_stashes_uncommitted_collector_files():
+    from pathlib import Path
+    workflow = Path(".github/workflows/update-weather.yml").read_text(encoding="utf-8")
+    assert "git add ${DATA_FILES}" in workflow
+    assert "git -c rebase.autoStash=true rebase origin/main" in workflow
+    assert "git rebase origin/main;" not in workflow
