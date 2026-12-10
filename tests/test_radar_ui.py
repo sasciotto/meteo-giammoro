@@ -40,3 +40,13 @@ def test_radar_snapshot_is_optional_when_browser_is_missing(monkeypatch, tmp_pat
     output = tmp_path / "radar-dpc.png"
     assert site_prepare.capture_official_radar_snapshot(output) is False
     assert not output.exists()
+
+
+def test_radar_tracking_distinguishes_provisional_motion_from_arrival():
+    from pathlib import Path
+    script = Path("radar_ui.js").read_text(encoding="utf-8")
+    assert "frames >= 3" in script
+    assert "tr.track_quality?.status === 'good'" in script
+    assert "traiettoria provvisoria" in script
+    assert "nessun passaggio diretto previsto su Giammoro" in script
+    assert "pioggia sul punto non confermata" in script
