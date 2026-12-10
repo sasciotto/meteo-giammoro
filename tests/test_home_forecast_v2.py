@@ -407,3 +407,21 @@ def test_stale_tracking_cannot_be_confirmed_despite_good_score():
     }
     data["trajectory_reliability"] = {"score": 92}
     assert h.simple_nowcast(data)["status"] != "incoming"
+
+
+def test_secondary_cell_distant_closest_passage_is_not_local_arrival():
+    data = base_data()
+    data["nowcast_tracking"] = {
+        "status": "detected", "age_minutes": 5,
+        "candidates": [{"distance_km": 27}],
+        "motion": {"status": "unavailable"},
+    }
+    data["approaching_cells"] = {
+        "status": "confirmed", "count": 1,
+        "cells": [{
+            "confidence": "high", "eta_minutes": 35,
+            "closest_approach_km": 23, "closest_approach_minutes": 35,
+        }],
+    }
+    assert h._incoming_within_three_hours(data) is False
+    assert h.simple_nowcast(data)["status"] != "incoming"
