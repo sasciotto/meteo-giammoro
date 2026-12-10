@@ -104,3 +104,79 @@ Per 120 minuti servono soprattutto precursori dinamici e meteorologici
 con registrazione all'emissione; estendere automaticamente la regola
 di prossimità \`<=15 km\` a due ore sposterebbe il problema sui falsi
 allarmi, senza dimostrare la qualità della previsione.
+
+
+## Esperimento shadow 30/60 min — seconda fase (10 dicembre 2026)
+
+La stessa pipeline `nowcast_historical_replay.py` pubblica ora
+`radar_shadow_30_60` nel rapporto esistente
+`diagnostics/nowcast_replay.json`.
+
+**Stato iniziale e limite dei dati:** al primo controllo su 5.000
+verifiche, solo due righe contenevano `issuance_context`, entrambe
+con tracciamento VMI. Non vi erano ancora scansioni SRI archiviate
+come precursore indipendente. Non esiste pertanto una metrica attendibile
+dei nuovi candidati, né alcuna modifica operativa da giustificare.
+
+### Correzione del campionamento
+
+La scansione SRI degli echi deboli viene acquisita indipendentemente
+dal prodotto usato per il nucleo principale (che può essere VMI).
+`nowcast_v2.py` conserva la provenienza e lo stato della scansione
+(`sri_weak_echo_status` e `sri_weak_echo_timestamp`).
+
+Ogni nuovo `issuance_context` distingue:
+- `radar_product`: SRI/VMI del nucleo principale;
+- `weak_echo_source_product: SRI`: fonte indipendente degli echi deboli;
+- `weak_echo_scan_status`: `available` solo se il raster SRI è stato
+  acquisito e decodificato validamente, altrimenti `unavailable`;
+- `weak_echo_age_minutes`: età della scansione SRI **al momento
+  dell'emissione**, non età della successiva verifica;
+- `weak_echo_nearest_km` e `weak_echo_peak_mm_h`: precursori reali,
+  null se non vi sono echi deboli idonei in una scansione valida.
+
+Un null **con scansione disponibile** significa nessun eco debole
+qualificato. Un null **senza scansione disponibile**, un dato obsoleto
+o un record storico privo dei nuovi metadati NON significano cielo
+asciutto e vengono esclusi dal confronto causale.
+
+### Strategie predefinite, confrontate sugli stessi casi
+
+Gli orizzonti vengono valutati separatamente a **30 e 60 minuti**:
+
+1. baseline operativa registrata (`predicted_event`);
+2. watch storico (solo benchmark, **non** una previsione di impatto);
+3. baseline + eco SRI debole entro **10/15/20/30 km**;
+4. baseline + eco SRI debole entro 15 km, soltanto con tracking
+   principale di qualità buona e almeno tre scansioni.
+
+Le strategie non sono ottimizzate sui risultati; le soglie sono
+fissate prima dell'osservazione. I confronti includono le metriche
+POD, FAR, CSI e precisione, oltre ai nuovi positivi recuperati e
+agli ulteriori falsi allarmi rispetto alla baseline.
+
+Per ogni orizzonte viene usata una partizione cronologica 70/30 con
+**embargo di 120 minuti** fra la parte iniziale e quella successiva,
+per ridurre la contaminazione tra eventi vicini. Le verifiche
+sovrapposte possono comunque appartenere allo stesso temporale.
+
+### Condizioni minime per un confronto esplorativo
+
+La diagnostica resta `insufficient_issuance_data` finché non
+esistono almeno:
+- 30 verifiche positive e 100 negative con SRI recente e disponibile;
+- 10 positive e 40 negative nella parte cronologica finale;
+- positivi della parte finale distribuiti su almeno tre date diverse;
+- un insieme di training precedente, al netto dell'embargo.
+
+Il raggiungimento dei requisiti consente soltanto
+`exploratory_sample_mature_not_validated`, non l'abilitazione
+di un nuovo allarme. Nel rapporto restano sempre
+`automatic_threshold_changes: false` e
+`recommended_operational_strategy: null`.
+
+**Limite fondamentale:** l'evento `local-event-v2` è definito
+da un proxy di segnali radar, precipitazione e fulminazioni
+entro un'area locale. Non è un riscontro indipendente di pioggia
+misurata al suolo su Giammoro. Servono osservazioni indipendenti
+e replay dei raster SRI per validare una calibrazione reale.
