@@ -320,3 +320,26 @@ def test_far_eolian_nucleus_is_surveilled_not_misclassified_as_local_hazard():
     assert tr["tracked_cell"]["distance_km"]==52.0
     assert tr["hazard_cell"]=={}
     assert "oltre 45 km" in tr["hazard_note"]
+
+
+def test_two_frame_tracking_is_provisional_even_with_good_association():
+    data = {
+        "nowcast_tracking": {
+            "status": "detected",
+            "association": {
+                "status": "matched", "score": 2.0,
+                "predicted_error_km": 0.6, "implied_speed_kmh": 20,
+            },
+            "track_history": [
+                {"timestamp": "2026-12-10T15:40:00+01:00"},
+                {"timestamp": "2026-12-10T16:05:00+01:00"},
+            ],
+            "motion": {
+                "status": "tracked", "frames": 2,
+                "approaching": True, "closest_approach_km": 20,
+            },
+        },
+    }
+    quality = nowcast_v4.assess_tracking_quality(data)
+    assert quality["status"] == "degraded"
+    assert "due scansioni" in " ".join(quality["reasons"])
