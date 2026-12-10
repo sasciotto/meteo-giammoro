@@ -447,7 +447,10 @@ jobs:
 
             echo "Push rifiutato al tentativo ${attempt}: riallineo main e riprovo"
             git fetch origin main
-            if ! git rebase origin/main; then
+            # Altri collector lasciano file tracciati modificati fuori da
+            # DATA_FILES (es. archivio centroidi). Il rebase normale rifiuta
+            # il worktree sporco; autostash conserva e ripristina tali file.
+            if ! git -c rebase.autoStash=true rebase origin/main; then
               echo "::warning::Conflitto durante il rebase: Pages è già aggiornata, salto la persistenza di questo ciclo"
               git rebase --abort || true
               exit 0
