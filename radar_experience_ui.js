@@ -293,8 +293,14 @@
     ].forEach(el=>{if(el)inside.appendChild(el);});
     const diagram=root.querySelector('.trajectory-schematic');
     if(diagram&&!m.demo)inside.appendChild(diagram);
+    const liveLegend=byId('trajectoryLiveLegend');
+    if(liveLegend)inside.appendChild(liveLegend);
     const quick=root.querySelector('.trajectory-quick-status');
     if(quick)inside.appendChild(quick);
+    // Keep diagnostic paragraphs and long scientific caveats discoverable
+    // without placing them before the map on every refresh.
+    root.querySelectorAll(':scope > p.trajectory-caption, :scope > p.trajectory-foot')
+      .forEach(el=>inside.appendChild(el));
     details.addEventListener('toggle',()=>{state.expanded=details.open;});
     byId('radar2Other')?.addEventListener('click',()=>{
       state.more=!state.more;sync();
