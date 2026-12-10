@@ -124,16 +124,22 @@ def _nearest_weak_echo_km(data: dict) -> float | None:
 
 
 def _trajectory_reliable(data: dict) -> bool:
-    reliability = data.get("trajectory_reliability", {}) or {}
-    score = base.num(reliability.get("score"))
-    if score is not None:
-        return score >= 65
-
+    """Technical reliability score cannot override insufficient radar frames."""
     tracking = data.get("nowcast_tracking", {}) or {}
     motion = tracking.get("motion", {}) or {}
     quality = tracking.get("track_quality", {}) or {}
+    age = base.num(tracking.get("age_minutes"))
     frames = int(base.num(motion.get("frames")) or 0)
-    return quality.get("status") == "good" and frames >= 3
+    if not (
+        tracking.get("status") == "detected"
+        and age is not None and 0 <= age <= 35
+        and quality.get("status") == "good"
+        and frames >= 3
+    ):
+        return False
+
+    score = base.num((data.get("trajectory_reliability", {}) or {}).get("score"))
+    return score is None or score >= 65
 
 
 def _incoming_within_three_hours(data: dict) -> bool:
@@ -148,7 +154,7 @@ def _incoming_within_three_hours(data: dict) -> bool:
         eta = base.num(motion.get("eta_minutes"))
         closest = base.num(motion.get("closest_approach_km"))
         closest_minutes = base.num(motion.get("closest_approach_minutes"))
-        if eta is not None and 0 <= eta <= 180:
+        if eta is not None and 0 <= eta <= 180 and (closest is None or closest <= 15):
             return True
         if (
             closest is not None
@@ -164,7 +170,7 @@ def _incoming_within_three_hours(data: dict) -> bool:
         eta = base.num(cell.get("eta_minutes"))
         closest = base.num(cell.get("closest_approach_km"))
         closest_minutes = base.num(cell.get("closest_approach_minutes"))
-        if eta is not None and 0 <= eta <= 180:
+        if eta is not None and 0 <= eta <= 180 and (closest is None or closest <= 15):
             return True
         if (
             closest is not None

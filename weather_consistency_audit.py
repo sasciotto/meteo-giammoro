@@ -88,11 +88,20 @@ def audit(data: dict) -> dict:
         tracking.get("status") in {"detected", "no_cell"} and
         radar_age is not None and 0 <= radar_age <= 40
     ):
-        disclosed = "eco" in (
-            str(nowcast.get("detail") or "") + " " +
-            str((nowcast.get("indicators") or {}).get("eco_debole") or "") + " " +
-            str(nowcast.get("text") or "")
+        labels = " ".join(
+            str(value or "") for value in (
+                nowcast.get("detail"),
+                (nowcast.get("indicators") or {}).get("eco_debole"),
+                nowcast.get("text"),
+            )
         ).lower()
+        # Generic references to radar echoes do not disclose the weak echo.
+        disclosed = (
+            "eco" in labels and "debol" in labels
+            and any(marker in labels for marker in (
+                f"{nearest_weak:.0f} km", f"{nearest_weak:.1f} km",
+            ))
+        )
         add("weak_echo", "ok" if disclosed else "warning",
             f"Eco SRI debole a {nearest_weak:.1f} km: "
             + ("dichiarato come non tracciabile" if disclosed else "non visibile nella sintesi"))

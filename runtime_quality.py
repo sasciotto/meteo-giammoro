@@ -194,13 +194,22 @@ def resolve_obsolete_nowcast_change(data: dict, now: datetime | None = None) -> 
 
 
 def _radar_stat_max(data: dict, product: str, radius: int) -> float | None:
+    """Read only recent, locally sampled radar maxima (never old successful downloads).
+
+    VMI is reflectivity in dBZ, not an SRI precipitation intensity in mm/h.
+    The units are interpreted separately by refine_home_nowcast_radar().
+    """
     row = (((data.get("dpc_observations", {}) or {}).get("products", {}) or {}).get(product, {}) or {})
-    if not row.get("ok"):
+    age = _num(row.get("age_minutes"))
+    if (not row.get("ok") or not row.get("timestamp")
+            or age is None or not 0 <= age <= 35):
         return None
     for stat in row.get("stats", []) or []:
         try:
             if int(stat.get("radius_km", -1)) != radius:
                 continue
+            if stat.get("coverage") == "no_valid_pixels" or _num(stat.get("count")) == 0:
+                return None
             return _num(stat.get("max"))
         except (TypeError, ValueError):
             continue
@@ -219,12 +228,31 @@ def refine_home_nowcast_radar(data: dict) -> None:
     vmi15 = _radar_stat_max(data, "VMI", 15)
     vmi30 = _radar_stat_max(data, "VMI", 30)
 
-    if (sri15 or 0) >= 5 or (vmi15 or 0) >= 40:
-        indicators["radar"] = "Pioggia significativa entro ~15 km"
-    elif (sri30 or 0) >= 3 or (vmi30 or 0) >= 35:
-        indicators["radar"] = "Pioggia rilevata entro ~30 km"
-    elif (sri30 or 0) > 0.2 or (vmi30 or 0) >= 20:
-        indicators["radar"] = "Segnale debole entro ~30 km"
+    # Do not infer surface rainfall from VMI alone: maximum reflectivity
+    # can occur aloft without local precipitation measured at ground level.
+    vmi_only = False
+    if (sri15 or 0) >= 5:
+        indicators["radar"] = "Eco precipitativo SRI intenso entro ~15 km"
+    elif (sri30 or 0) >= 3:
+        indicators["radar"] = "Eco precipitativo SRI entro ~30 km"
+    elif (sri30 or 0) > 0.2:
+        indicators["radar"] = "Eco precipitativo SRI debole entro ~30 km"
+    elif (vmi15 or 0) >= 40:
+        indicators["radar"] = "Riflettività VMI elevata entro ~15 km"
+        vmi_only = True
+    elif (vmi30 or 0) >= 35:
+        indicators["radar"] = "Riflettività VMI elevata entro ~30 km"
+        vmi_only = True
+    elif (vmi30 or 0) >= 20:
+        indicators["radar"] = "Riflettività VMI entro ~30 km"
+        vmi_only = True
+
+    if vmi_only:
+        note = ("La riflettività radar VMI non conferma pioggia al suolo "
+                "né l'avvicinamento di un nucleo tracciabile.")
+        detail = str(simple.get("detail") or "")
+        if note not in detail:
+            simple["detail"] = (detail + " " + note).strip()
 
     tracking = data.get("nowcast_tracking", {}) or {}
     distances = []

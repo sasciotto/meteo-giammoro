@@ -84,10 +84,11 @@ def test_home_radar_indicator_distinguishes_area_echo_from_trackable_cell():
         "dpc_observations": {
             "products": {
                 "SRI": {
-                    "ok": True,
+                    "ok": True, "timestamp": "2026-12-10T18:45+01:00",
+                    "age_minutes": 5,
                     "stats": [
-                        {"radius_km": 15, "max": 0.0},
-                        {"radius_km": 30, "max": 11.2},
+                        {"radius_km": 15, "max": 0.0, "count": 100},
+                        {"radius_km": 30, "max": 11.2, "count": 300},
                     ],
                 }
             }
@@ -98,7 +99,7 @@ def test_home_radar_indicator_distinguishes_area_echo_from_trackable_cell():
     }
     q.refine_home_nowcast_radar(data)
     indicators = data["home_summary"]["nowcast_simple"]["indicators"]
-    assert indicators["radar"] == "Pioggia rilevata entro ~30 km"
+    assert indicators["radar"] == "Eco precipitativo SRI entro ~30 km"
     assert indicators["distance"] == "Nucleo tracciabile ~37 km"
 
 
@@ -353,3 +354,64 @@ def test_active_local_echo_keeps_weak_echo_detail_and_indicator(monkeypatch):
     assert nowcast["indicators"]["eco_debole"] == "Eco SRI debole a ~6 km"
     assert "5.9 km" in nowcast["detail"]
     assert "nessuna traiettoria" in nowcast["detail"]
+
+
+def _radar_summary_product(maximum, age=5, count=100):
+    return {
+        "ok": True, "timestamp": "2026-12-10T18:45+01:00",
+        "age_minutes": age,
+        "stats": [
+            {"radius_km": 15, "max": maximum, "count": count},
+            {"radius_km": 30, "max": maximum, "count": count},
+        ],
+    }
+
+
+def test_home_radar_never_calls_vmi_reflectivity_surface_rain():
+    data = {
+        "home_summary": {"nowcast_simple": {
+            "status": "calm", "text": "Nessun nucleo significativo",
+            "indicators": {"radar": "Nessun nucleo rilevante"},
+        }},
+        "dpc_observations": {"products": {
+            "SRI": _radar_summary_product(0),
+            "VMI": _radar_summary_product(41),
+        }},
+        "nowcast_tracking": {"status": "no_cell", "candidates": []},
+    }
+    q.refine_home_nowcast_radar(data)
+    simple = data["home_summary"]["nowcast_simple"]
+    assert simple["status"] == "calm"
+    assert simple["indicators"]["radar"] == "Riflettività VMI elevata entro ~15 km"
+    assert "non conferma pioggia al suolo" in simple["detail"]
+    assert "Pioggia rilevata" not in simple["indicators"]["radar"]
+
+
+def test_stale_radar_products_do_not_override_current_nowcast_indicator():
+    data = {
+        "home_summary": {"nowcast_simple": {"indicators": {
+            "radar": "Dato non disponibile",
+        }}},
+        "dpc_observations": {"products": {
+            "SRI": _radar_summary_product(11.0, age=55),
+            "VMI": _radar_summary_product(50.0, age=55),
+        }},
+        "nowcast_tracking": {"status": "no_data", "candidates": []},
+    }
+    q.refine_home_nowcast_radar(data)
+    assert data["home_summary"]["nowcast_simple"]["indicators"]["radar"] == "Dato non disponibile"
+
+
+def test_invalid_coverage_or_missing_timestamp_does_not_trigger_vmi_label():
+    data = {
+        "home_summary": {"nowcast_simple": {"indicators": {"radar": "Nessun nucleo"}}},
+        "dpc_observations": {"products": {
+            "VMI": _radar_summary_product(45, count=0),
+            "SRI": {"ok": True, "age_minutes": 5, "stats": [
+                {"radius_km": 30, "max": 15, "count": 200}
+            ]},
+        }},
+        "nowcast_tracking": {},
+    }
+    q.refine_home_nowcast_radar(data)
+    assert data["home_summary"]["nowcast_simple"]["indicators"]["radar"] == "Nessun nucleo"

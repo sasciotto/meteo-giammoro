@@ -358,3 +358,70 @@ def test_nearby_hazard_cell_never_overrides_model_cloud_consensus():
     assert out["description"] == "Stima modelli: cielo variabile"
     assert out["short_term"]["title"] == "Fenomeni molto vicini"
     assert out["storm"]["title"] == "Pioggia nelle vicinanze"
+
+
+def test_high_trajectory_score_cannot_bypass_two_scans():
+    data = base_data()
+    data["nowcast_tracking"] = {
+        "status": "detected", "age_minutes": 5,
+        "candidates": [{"distance_km": 27}],
+        "motion": {
+            "status": "tracked", "approaching": True,
+            "frames": 2, "eta_minutes": 42, "closest_approach_km": 3,
+        },
+        "track_quality": {"status": "degraded"},
+    }
+    data["trajectory_reliability"] = {"score": 96, "status": "good"}
+    assert h._trajectory_reliable(data) is False
+    assert h.simple_nowcast(data)["status"] != "incoming"
+
+
+def test_good_trajectory_to_distant_area_is_not_local_arrival():
+    data = base_data()
+    data["nowcast_tracking"] = {
+        "status": "detected", "age_minutes": 5,
+        "candidates": [{"distance_km": 29}],
+        "motion": {
+            "status": "tracked", "approaching": True,
+            "frames": 3, "eta_minutes": 42,
+            "closest_approach_km": 22.0,
+            "closest_approach_minutes": 42,
+        },
+        "track_quality": {"status": "good"},
+    }
+    data["trajectory_reliability"] = {"score": 96, "status": "good"}
+    assert h._trajectory_reliable(data) is True
+    assert h._incoming_within_three_hours(data) is False
+
+
+def test_stale_tracking_cannot_be_confirmed_despite_good_score():
+    data = base_data()
+    data["nowcast_tracking"] = {
+        "status": "detected", "age_minutes": 38,
+        "candidates": [{"distance_km": 25}],
+        "motion": {
+            "status": "tracked", "approaching": True,
+            "frames": 3, "eta_minutes": 28, "closest_approach_km": 3,
+        },
+        "track_quality": {"status": "good"},
+    }
+    data["trajectory_reliability"] = {"score": 92}
+    assert h.simple_nowcast(data)["status"] != "incoming"
+
+
+def test_secondary_cell_distant_closest_passage_is_not_local_arrival():
+    data = base_data()
+    data["nowcast_tracking"] = {
+        "status": "detected", "age_minutes": 5,
+        "candidates": [{"distance_km": 27}],
+        "motion": {"status": "unavailable"},
+    }
+    data["approaching_cells"] = {
+        "status": "confirmed", "count": 1,
+        "cells": [{
+            "confidence": "high", "eta_minutes": 35,
+            "closest_approach_km": 23, "closest_approach_minutes": 35,
+        }],
+    }
+    assert h._incoming_within_three_hours(data) is False
+    assert h.simple_nowcast(data)["status"] != "incoming"
