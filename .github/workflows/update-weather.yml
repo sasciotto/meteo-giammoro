@@ -350,6 +350,9 @@ jobs:
           cp forecast_dashboard.js data.json history.json solar_history.json verification.json events.json station_rain_history.json ais_history.json .nojekyll _site/
           python site_prepare.py --source index.html --dest _site/index.html
           python site_status.py --data data.json --output _site/status.json
+          # Distinguish observed historical displacement from ETA and forecasts.
+          mkdir -p _site/diagnostics
+          cp radar_track_diagnostics.json _site/diagnostics/radar_tracks.json
           # Read-only regression diagnostics; no automatic nowcast threshold changes.
           python nowcast_audit.py --verification verification.json --events events.json --output _site/diagnostics/nowcast.json
           # Replays the archived issued signals and historical radar centroids,
