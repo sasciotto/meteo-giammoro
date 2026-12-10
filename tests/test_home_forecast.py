@@ -28,7 +28,7 @@ def base_data():
         "nowcast": {"level": "moderato"},
         "territory": {"metrics": {"rain_1h": {"value": 0}, "cloud_cover": {"value": 60}}},
         "nowcast_tracking": {
-            "status": "detected",
+            "status": "detected", "age_minutes": 5,
             "product": "SRI",
             "hazard_cell": {"distance_km": 12, "peak_value": 8},
             "cell": {"distance_km": 30, "peak_value": 20},
@@ -106,3 +106,46 @@ def test_lightning_unavailable_does_not_suppress_valid_nearby_radar_cell():
     current = h.current_summary(data, datetime(2026, 10, 10, 22, 30, tzinfo=TZ))
     assert current["storm"]["title"] == "Pioggia nelle vicinanze"
     assert "Fulminazioni non verificabili" in current["storm"]["text"]
+
+
+def test_stale_radar_hazard_cannot_describe_current_local_rain():
+    data = base_data()
+    data["nowcast_tracking"]["age_minutes"] = 95
+    out = h.current_summary(data, datetime(2026, 10, 10, 22, 30, tzinfo=TZ))
+    assert "Fenomeni molto vicini" != out["short_term"]["title"]
+    assert out["storm"]["title"] != "Pioggia nelle vicinanze"
+
+
+def test_unconfirmed_two_frame_eta_cannot_claim_local_arrival():
+    data = base_data()
+    data["nowcast_tracking"]["motion"].update({
+        "approaching": True, "frames": 2, "eta_minutes": 25,
+        "closest_approach_km": 2,
+    })
+    data["nowcast_tracking"]["track_quality"] = {"status": "degraded"}
+    out = h.current_summary(data, datetime(2026, 10, 10, 22, 30, tzinfo=TZ))
+    assert out["short_term"]["title"] != "Possibile arrivo di pioggia"
+    assert out["storm"]["title"] != "Cella tracciata in avvicinamento"
+
+
+def test_confirmed_trajectory_with_local_passage_can_expose_eta():
+    data = base_data()
+    data["nowcast_tracking"]["motion"].update({
+        "approaching": True, "frames": 3, "eta_minutes": 25,
+        "closest_approach_km": 4,
+    })
+    data["nowcast_tracking"]["track_quality"] = {"status": "good"}
+    out = h.current_summary(data, datetime(2026, 10, 10, 22, 30, tzinfo=TZ))
+    assert out["short_term"]["title"] == "Possibile arrivo di pioggia"
+    assert out["storm"]["title"] == "Cella tracciata in avvicinamento"
+
+
+def test_good_track_with_distant_closest_approach_is_not_local_eta():
+    data = base_data()
+    data["nowcast_tracking"]["motion"].update({
+        "approaching": True, "frames": 3, "eta_minutes": 25,
+        "closest_approach_km": 22,
+    })
+    data["nowcast_tracking"]["track_quality"] = {"status": "good"}
+    out = h.current_summary(data, datetime(2026, 10, 10, 22, 30, tzinfo=TZ))
+    assert out["short_term"]["title"] != "Possibile arrivo di pioggia"
