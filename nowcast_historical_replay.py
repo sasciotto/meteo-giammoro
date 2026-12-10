@@ -155,7 +155,8 @@ def _shadow_weak_echo(rows: list[dict], radius_km: int) -> dict:
     eligible: list[dict] = []
     for r in rows:
         ctx = r.get("issuance_context")
-        if not isinstance(ctx, dict) or ctx.get("radar_product") != "SRI":
+        if (not isinstance(ctx, dict) or ctx.get("source") != "issuance_only"
+            or ctx.get("radar_product") != "SRI"):
             continue
         if ctx.get("radar_fresh") is not True:
             continue
@@ -218,7 +219,20 @@ def verification_replay(history: dict) -> dict:
         extra_false = watch["false_positive"] - baseline["false_positive"]
         misses = [r for r in subset if r["observed_event"] and not r["predicted_event"]]
         drivers = Counter(str(driver)[:80] for r in misses for driver in r.get("event_drivers", []) or [] if driver)
+        coverage_rows = [
+            r for r in subset if isinstance(r.get("verification_radar_fresh"), bool)
+        ]
         result["horizons"][str(horizon)] = {
+            "verification_radar_coverage": {
+                "metadata_available_rows": len(coverage_rows),
+                "radar_fresh": sum(r["verification_radar_fresh"] for r in coverage_rows),
+                "radar_missing_or_stale": sum(not r["verification_radar_fresh"] for r in coverage_rows),
+                "false_alarm_with_missing_radar": sum(
+                    r["predicted_event"] and not r["observed_event"]
+                    and not r["verification_radar_fresh"] for r in coverage_rows
+                ),
+                "note": "Freschezza alla VERIFICA: analisi della copertura, non variabile previsionale.",
+            },
             "operational_baseline": baseline,
             "recorded_watch_not_an_alarm": watch,
             "additional_true_positives_if_watch_promoted": recovered,
