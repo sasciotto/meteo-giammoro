@@ -40,6 +40,7 @@ on:
       - "trajectory_observations_persist.py"
       - "radar_frames.py"
       - "nowcast_audit.py"
+      - "weather_consistency_audit.py"
       - "site_status.py"
       - "strait_radar_satellite.py"
       - "mtg_infrared.py"
@@ -344,6 +345,8 @@ jobs:
           python site_status.py --data data.json --output _site/status.json
           # Read-only regression diagnostics; no automatic nowcast threshold changes.
           python nowcast_audit.py --verification verification.json --events events.json --output _site/diagnostics/nowcast.json
+          # Semantic checks are read-only and do not block access to weather data.
+          python weather_consistency_audit.py --data data.json --output _site/diagnostics/weather_consistency.json
           if [ -f trajectory_observations.json ]; then cp trajectory_observations.json _site/; fi
           python radar_frames.py --output _site/radar_frames
           python mtg_infrared.py --output _site/satellite_frames
