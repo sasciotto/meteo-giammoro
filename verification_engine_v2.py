@@ -133,6 +133,41 @@ def make_snapshot(data: dict, issued_at):
 
     home_nowcast = ((data.get("home_summary", {}) or {}).get("nowcast_simple", {}) or {})
     prediction["watch_status"] = home_nowcast.get("status")
+
+    # Record actual issuance-time evidence. Later verification-time radar
+    # distance and event drivers must NEVER become historical predictors.
+    radar_age = base.num(tr.get("age_minutes"))
+    product = str(tr.get("product") or "").upper()
+    radar_fresh = (
+        tr.get("status") in {"detected", "no_cell"}
+        and radar_age is not None
+        and 0 <= radar_age <= 35
+    )
+    weak_echoes = tr.get("sri_weak_echoes") or tr.get("weak_echoes") or []
+    valid_weak = [
+        (base.num(echo.get("distance_km")), base.num(echo.get("peak_value")))
+        for echo in weak_echoes if isinstance(echo, dict)
+    ] if radar_fresh and product == "SRI" else []
+    near_weak = sorted(
+        ((distance, peak) for distance, peak in valid_weak
+         if distance is not None and 0 <= distance <= 105
+         and peak is not None and peak >= 0.25),
+        key=lambda item: item[0],
+    )
+    motion = tr.get("motion", {}) or {}
+    prediction["issuance_context"] = {
+        "source": "issuance_only",
+        "radar_product": product or None,
+        "radar_status": tr.get("status"),
+        "radar_timestamp": tr.get("timestamp"),
+        "radar_age_minutes": radar_age,
+        "radar_fresh": radar_fresh,
+        "nearest_structured_km": radar.get("local_nearest_distance_km"),
+        "weak_echo_nearest_km": near_weak[0][0] if near_weak else None,
+        "weak_echo_peak_mm_h": near_weak[0][1] if near_weak else None,
+        "trajectory_quality": (tr.get("track_quality", {}) or {}).get("status"),
+        "trajectory_frames": int(base.num(motion.get("frames")) or 0),
+    }
     return snapshot
 
 
@@ -258,6 +293,7 @@ def evaluate_snapshot(snapshot: dict, current: dict, now) -> list[dict[str, Any]
             "predicted_watch": bool(pred["watch"]),
             "observed_event": bool(obs.get("event")) if obs.get("evaluable") else None,
             "nearby_signal": bool(obs.get("nearby_signal")) if obs.get("evaluable") else None,
+            "issuance_context": (snapshot.get("prediction", {}) or {}).get("issuance_context"),
             "prediction_reasons": pred.get("reasons", []),
             "watch_reasons": pred.get("watch_reasons", []),
             "confidence_score": base.num((snapshot.get("prediction", {}) or {}).get("confidence_score")),
