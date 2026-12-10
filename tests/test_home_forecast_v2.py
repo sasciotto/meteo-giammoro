@@ -272,3 +272,64 @@ def test_satellite_clouds_alone_do_not_create_tracking_or_rain_signal():
     out = h.simple_nowcast(data)
     assert out["status"] == "calm"
     assert "pioggia sono presenti" not in out["text"].lower()
+
+
+def test_cloud_consensus_is_model_estimate_with_explicit_disagreement():
+    now = datetime(2026, 12, 10, 16, 12, tzinfo=TZ)
+    data = base_data()
+    data["territory"]["metrics"]["cloud_cover"] = {"value": 56}
+    data["model_details"] = [
+        {"ok": True, "label": label,
+         "current": {"time": "2026-12-10T16:00", "cloud_cover": value}}
+        for label, value in (("ICON-2I", 56), ("DWD", 86), ("ECMWF", 44), ("GFS", 32))
+    ]
+    out = h.current_summary(data, now)
+    assert out["sky_estimate"]["model_count"] == 4
+    assert out["sky_estimate"]["cloud_cover"] == 50.0
+    assert out["sky_estimate"]["spread"] == 54.0
+    assert out["sky_estimate"]["disagreement"] is True
+    assert out["label"] == "Cielo variabile"
+    assert out["description"].startswith("Stima modelli:")
+
+
+def test_cloud_consensus_rejects_stale_and_missing_model_times():
+    now = datetime(2026, 12, 10, 16, 12, tzinfo=TZ)
+    data = base_data()
+    data["model_details"] = [
+        {"ok": True, "current": {"time": "2026-12-10T10:00", "cloud_cover": 100}},
+        {"ok": True, "current": {"cloud_cover": 0}},
+    ]
+    out = h.current_summary(data, now)
+    assert out["sky_estimate"]["status"] == "unavailable"
+    assert out["condition_available"] is False
+
+
+def test_cloud_consensus_does_not_override_observed_nearby_radar_rain():
+    now = datetime(2026, 12, 10, 16, 12, tzinfo=TZ)
+    data = base_data()
+    data["territory"]["metrics"]["cloud_cover"] = {"value": 40}
+    data["territory"]["metrics"]["rain_1h"] = {"value": 0.5}
+    data["model_details"] = [
+        {"ok": True, "current": {"time": "2026-12-10T16:00", "cloud_cover": 5}},
+        {"ok": True, "current": {"time": "2026-12-10T16:00", "cloud_cover": 10}},
+    ]
+    out = h.current_summary(data, now)
+    assert out["kind"] == "rain"
+    assert out["sky_estimate"]["status"] == "model_consensus"
+
+
+def test_weak_echo_closer_than_structured_cell_remains_visible():
+    data = base_data()
+    data["territory"]["metrics"]["rain_1h"] = {"value": 0}
+    data["nowcast_tracking"] = {
+        "status": "detected", "age_minutes": 5,
+        "candidates": [{"distance_km": 21}],
+        "sri_weak_echoes": [{"distance_km": 5.9, "peak_value": 1.94}],
+        "motion": {"status": "tracked", "approaching": True,
+                   "closest_approach_km": 21.7, "frames": 2},
+        "track_quality": {"status": "degraded"},
+    }
+    out = h.simple_nowcast(data)
+    assert out["status"] == "watch"
+    assert "5 km" in out["detail"] or "6 km" in out["detail"]
+    assert out["indicators"]["trajectory"] == "Nessun arrivo confermato"

@@ -455,7 +455,7 @@ def update_local_precipitation(data: dict, previous: dict | None = None, now: da
 
     if detected is True:
         observation_status = "active"
-        observation_label = "Pioggia rilevata nell'area di Giammoro"
+        observation_label = "Eco di precipitazione rilevato dal radar nell'area di Giammoro"
     elif recent_detected_rows or recent_accumulation is True:
         observation_status = "recent"
         observation_label = "Pioggia rilevata recentemente nell'area"
@@ -480,7 +480,9 @@ def update_local_precipitation(data: dict, previous: dict | None = None, now: da
         "observation_valid": sri_valid,
         "coverage_status": "verified" if sri_valid else "unavailable",
         "observation_basis": "Radar-DPC multi-raggio 1/3/5 km + persistenza temporale",
-        "point_measurement_available": bool(_num(_stat(srt1, 1).get("point")) is not None),
+        # A radar pixel estimate is not an on-site rain gauge measurement.
+        "point_measurement_available": False,
+        "radar_point_pixel_available": bool(_num(_stat(srt1, 1).get("point")) is not None),
         "area_values_are_not_point_measurements": True,
         "last_detected_at": last_detected_at,
         "current_detection_basis": detection_basis,
@@ -504,9 +506,36 @@ def update_local_precipitation(data: dict, previous: dict | None = None, now: da
     if observation_status == "active":
         simple["status"] = "active"
         simple["title"] = "Fenomeni vicini o in corso"
-        simple["text"] = "Pioggia rilevata nell'area di Giammoro. Il segnale radar locale ha priorità sui modelli nel brevissimo termine."
-        simple["detail"] = "Rilevamento areale entro pochi chilometri; non è una misura pluviometrica puntuale."
-        indicators["radar"] = "Pioggia locale rilevata"
+        if detection_basis == "pixel radar sul punto":
+            simple["text"] = (
+                "Eco di precipitazione nel pixel radar di Giammoro. "
+                "Non equivale a una misura di pioggia al suolo."
+            )
+        else:
+            simple["text"] = (
+                f"Eco radar di precipitazione nell'intorno di Giammoro ({detection_basis}). "
+                "La pioggia sul punto non è confermata."
+            )
+        simple["detail"] = (
+            "Osservazione radar areale SRI, non pluviometro locale; "
+            "gli echi deboli non costituiscono necessariamente un nucleo tracciabile."
+        )
+        indicators["radar"] = "Eco radar locale (areale)"
+        weak_echoes = ((data.get("nowcast_tracking", {}) or {}).get("sri_weak_echoes") or [])
+        nearby_weak = sorted(
+            ((distance, _num(echo.get("peak_value")))
+             for echo in weak_echoes if isinstance(echo, dict)
+             if (distance := _num(echo.get("distance_km"))) is not None
+             and 0 <= distance <= 15),
+            key=lambda row: row[0],
+        )
+        if nearby_weak:
+            weak_distance, weak_peak = nearby_weak[0]
+            indicators["eco_debole"] = f"Eco SRI debole a ~{weak_distance:.0f} km"
+            simple["detail"] += (
+                f" Eco radar debole a circa {weak_distance:.1f} km "
+                "sotto la soglia del nucleo tracciabile; nessuna traiettoria deducibile."
+            )
     elif observation_status == "recent":
         simple["status"] = "watch"
         simple["title"] = "Da monitorare"

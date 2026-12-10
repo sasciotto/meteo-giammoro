@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 from datetime import datetime
+from statistics import median
 from typing import Any
 
 import home_forecast as base
@@ -38,6 +39,59 @@ def _lightning_count(data: dict, radius: int) -> int | None:
     value = item.get("flash_count", item.get("frequency_sum"))
     number = base.num(value)
     return int(number) if number is not None else 0
+
+
+def _cloud_consensus(data: dict, now: datetime) -> dict | None:
+    """Current model sky estimate, never a measured satellite or local observation.
+
+    Reject stale/undated points and use the same validated result on backend
+    and browser instead of recomputing different cloud labels independently.
+    """
+    values = []
+    labels = []
+    for model in data.get("model_details", []) or []:
+        if not isinstance(model, dict) or not model.get("ok"):
+            continue
+        current = model.get("current", {}) or {}
+        amount = base.num(current.get("cloud_cover"))
+        stamp = _local_dt(current.get("time"), now)
+        if amount is None or not 0 <= amount <= 100 or stamp is None:
+            continue
+        age = (now - stamp).total_seconds() / 60
+        if not -20 <= age <= 120:
+            continue
+        values.append(amount)
+        labels.append(str(model.get("label") or model.get("id") or "modello"))
+    if len(values) < 2:
+        return None
+
+    center = round(float(median(values)), 1)
+    spread = round(max(values) - min(values), 1)
+    night = now.hour >= 19 or now.hour < 7
+    if spread >= 35:
+        label, icon, kind = "Cielo variabile", "☁" if night else "⛅", "cloudy"
+    elif center >= 80:
+        label, icon, kind = "Cielo molto nuvoloso", "☁", "cloudy"
+    elif center >= 45:
+        label, icon, kind = "Cielo parzialmente nuvoloso", "☁" if night else "⛅", "cloudy"
+    elif center >= 20:
+        label, icon, kind = "Cielo poco nuvoloso", "☁" if night else "🌤", "cloudy"
+    else:
+        # Even two agreeing models are not proof of an observed clear sky.
+        label, icon, kind = "Cielo poco nuvoloso", "☾" if night else "🌤", "calm"
+
+    return {
+        "status": "model_consensus",
+        "source": "previsione multi-modello, non osservazione locale",
+        "cloud_cover": center,
+        "spread": spread,
+        "model_count": len(values),
+        "models": labels,
+        "disagreement": spread >= 35,
+        "label": label,
+        "icon": icon,
+        "kind": kind,
+    }
 
 
 def _nearest_radar_km(data: dict) -> float | None:
@@ -205,7 +259,7 @@ def simple_nowcast(data: dict) -> dict[str, Any]:
     flashes30 = _lightning_count(data, 30) if lightning_fresh else None
     # Technical risk levels can reflect models, pressure or broad instability:
     # never recast them as an actual radar observation of nearby rainfall.
-    incoming = _incoming_within_three_hours(data)
+    incoming = radar_fresh and _incoming_within_three_hours(data)
     indicators = _simple_indicators(
         data,
         radar_fresh=radar_fresh,
@@ -217,8 +271,15 @@ def simple_nowcast(data: dict) -> dict[str, Any]:
     )
 
     detail = None
-    if nearest_radar is not None and nearest_radar <= 30:
-        detail = f"Segnale radar più vicino: circa {nearest_radar:.0f} km."
+    if nearest_weak is not None and nearest_weak <= 15 and (
+        nearest_radar is None or nearest_weak < nearest_radar
+    ):
+        detail = (
+            f"Eco SRI debole a circa {nearest_weak:.0f} km, sotto la soglia del nucleo tracciabile; "
+            "non conferma pioggia sul punto né una traiettoria."
+        )
+    elif nearest_radar is not None and nearest_radar <= 30:
+        detail = f"Nucleo radar tracciabile più vicino: circa {nearest_radar:.0f} km."
     elif flashes20 is not None and flashes20 > 0:
         detail = "Fulmini rilevati entro 20 km."
     elif flashes30 is not None and flashes30 > 0:
@@ -311,7 +372,31 @@ def current_summary(data: dict, now: datetime) -> dict[str, Any]:
         })
     else:
         out["condition_available"] = True
-    out["description"] = out.get("label") or "Situazione attuale"
+
+    sky = _cloud_consensus(data, now)
+    if sky is not None:
+        out["sky_estimate"] = sky
+        if out.get("kind") not in {"rain", "storm"}:
+            out.update({
+                "icon": sky["icon"],
+                "kind": sky["kind"],
+                "label": sky["label"],
+                "condition_available": True,
+            })
+            out["description"] = "Stima modelli: " + sky["label"].lower()
+        else:
+            out["description"] = out.get("label") or "Situazione attuale"
+    else:
+        out["sky_estimate"] = {
+            "status": "single_model" if cloud is not None else "unavailable",
+            "source": "modello singolo" if cloud is not None else "dati di copertura nuvolosa assenti",
+            "cloud_cover": cloud,
+        }
+        out["description"] = (
+            "Stima modello: " + str(out.get("label") or "").lower()
+            if cloud is not None and out.get("kind") not in {"rain", "storm"}
+            else out.get("label") or "Situazione attuale"
+        )
     return out
 
 

@@ -309,3 +309,47 @@ def test_model_first_fallback_reports_no_models_without_claiming_dry(monkeypatch
     assert simple["title"] == "Radar locale: dati non disponibili"
     assert "né previsioni modellistiche" in simple["text"]
     assert "asciutto" not in simple["text"]
+
+
+def test_area_echo_is_not_presented_as_point_rain(monkeypatch):
+    sri = local_product(point=0, p90_3=1.28, mean_3=0.26, max_3=1.94)
+    srt = local_product()
+    monkeypatch.setattr(q, "_fetch_local_product",
+                        lambda data, name: (sri if name == "SRI" else srt, None))
+    data = {"nowcast": {"level": "low"}, "model_details": [],
+            "home_summary": {"nowcast_simple": {"status": "watch",
+                                                  "indicators": {}}}}
+    q.update_local_precipitation(data, now=datetime(2026, 10, 22, 16, 5, tzinfo=TZ))
+    message = data["home_summary"]["nowcast_simple"]["text"]
+    assert "entro ~3 km" in message
+    assert "sul punto non è confermata" in message
+    assert "non pluviometro" in data["home_summary"]["nowcast_simple"]["detail"]
+
+
+def test_radar_pixel_is_never_declared_ground_point_measurement(monkeypatch):
+    sri = local_product(point=0, p90_3=1.28, mean_3=0.26, max_3=1.94)
+    srt = local_product(point=0.04)
+    monkeypatch.setattr(q, "_fetch_local_product",
+                        lambda data, name: (sri if name == "SRI" else srt, None))
+    data = {"nowcast": {"level": "low"}, "model_details": []}
+    q.update_local_precipitation(data, now=datetime(2026, 10, 22, 16, 5, tzinfo=TZ))
+    assert data["local_precipitation"]["point_measurement_available"] is False
+    assert data["local_precipitation"]["radar_point_pixel_available"] is True
+
+
+def test_active_local_echo_keeps_weak_echo_detail_and_indicator(monkeypatch):
+    sri = local_product(point=0, p90_3=1.28, mean_3=0.26, max_3=1.94)
+    srt = local_product()
+    monkeypatch.setattr(q, "_fetch_local_product",
+                        lambda data, name: (sri if name == "SRI" else srt, None))
+    data = {"nowcast": {"level": "low"}, "model_details": [],
+            "nowcast_tracking": {"sri_weak_echoes": [
+                {"distance_km": 5.9, "peak_value": 1.94}
+            ]},
+            "home_summary": {"nowcast_simple": {"status": "watch",
+                                                  "indicators": {}}}}
+    q.update_local_precipitation(data, now=datetime(2026, 10, 22, 16, 5, tzinfo=TZ))
+    nowcast = data["home_summary"]["nowcast_simple"]
+    assert nowcast["indicators"]["eco_debole"] == "Eco SRI debole a ~6 km"
+    assert "5.9 km" in nowcast["detail"]
+    assert "nessuna traiettoria" in nowcast["detail"]

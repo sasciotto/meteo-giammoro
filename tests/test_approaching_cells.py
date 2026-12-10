@@ -276,3 +276,48 @@ def test_update_exposes_monitor_in_data_and_evidence():
 
     assert data["approaching_cells"] is monitor
     assert data["nowcast_evidence"]["approaching_cells"] == monitor["summary"]
+
+
+def test_two_frame_main_motion_does_not_claim_confirmed_approach():
+    previous = tracking(
+        "2026-12-10T15:40:00+01:00",
+        [{"lat": RLAT, "lon": 15.85, "distance_km": 46.6,
+          "peak_value": 2.4, "pixels": 40}],
+    )
+    candidate = {"lat": RLAT, "lon": 15.76, "distance_km": 38.9,
+                 "peak_value": 3.1, "pixels": 46}
+    current = tracking(
+        "2026-12-10T16:05:00+01:00", [candidate],
+        cell=dict(candidate), tracked_cell=dict(candidate),
+        track_id="SRI-two-frame", track_quality={"status": "degraded"},
+        motion={"status": "tracked", "frames": 2, "speed_kmh": 21.6,
+                "approaching": True, "approach_rate_kmh": 17.9,
+                "direction_deg": 236.8, "direction": "WSW",
+                "closest_approach_km": 21.7, "closest_approach_minutes": 90},
+    )
+    monitor = approaching_cells.build_monitor(current, previous, RLAT, RLON)
+    assert monitor["count"] == 0
+    assert monitor["status"] == "unconfirmed"
+    assert monitor["unconfirmed_count"] == 1
+    assert monitor["unconfirmed_cells"][0]["confirmed_frames"] == 2
+
+
+def test_degraded_three_frame_main_track_needs_quality_confirmation():
+    previous = tracking(
+        "2026-10-19T08:40:00+02:00",
+        [{"lat": 38.05, "lon": RLON, "distance_km": 16.9,
+          "peak_value": 8, "pixels": 20}],
+    )
+    candidate = {"lat": 38.12, "lon": RLON, "distance_km": 9.1,
+                 "peak_value": 10, "pixels": 22}
+    current = tracking(
+        "2026-10-19T08:55:00+02:00", [candidate],
+        cell=dict(candidate), tracked_cell=dict(candidate),
+        track_quality={"status": "degraded"},
+        motion={"status": "tracked", "frames": 3, "speed_kmh": 20,
+                "approach_rate_kmh": 19, "direction_deg": 0,
+                "approaching": True, "closest_approach_km": 1},
+    )
+    monitor = approaching_cells.build_monitor(current, previous, RLAT, RLON)
+    assert monitor["status"] == "unconfirmed"
+    assert monitor["count"] == 0

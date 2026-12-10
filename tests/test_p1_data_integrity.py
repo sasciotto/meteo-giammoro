@@ -30,7 +30,9 @@ def test_frontend_missing_cloud_values_are_not_zeros():
     assert "value === null || value === undefined || value === ''" in home
     assert "typeof value === 'string' && !value.trim()" in home
     assert "const x = Number(value)" in home
-    assert ".map(row => num(row.current.cloud_cover))" in home
+    assert "data?.home_summary?.current?.sky_estimate" in home
+    assert "if (!sky)" in home
+    assert "Stima modelli:" in home
 
 
 def test_source_statuses_are_independent_and_stay_in_footer():

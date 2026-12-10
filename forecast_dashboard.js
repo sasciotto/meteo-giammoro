@@ -162,16 +162,22 @@
       ['Modelli 0–3 h', indicators.modelli_0_3h],
       ['Traiettoria', indicators.trajectory],
       ['Fulmini', indicators.lightning],
-      ['Distanza', indicators.distance]
+      ['Distanza', indicators.distance],
+      ['Eco debole', indicators.eco_debole]
     ].filter(([, value]) => value);
     const signalsHtml = signalRows.length
       ? `<div class="home-nowcast-signals">${signalRows.map(([label, value]) => `<div class="home-nowcast-signal"><span>${esc(label)}:</span><b>${esc(value)}</b></div>`).join('')}</div>`
-      : (row.detail ? `<div class="home-nowcast-detail">${esc(row.detail)}</div>` : '');
+      : '';
+    // A weak echo or source limitation must remain visible even with signal chips.
+    const detailHtml = row.detail
+      ? `<div class="home-nowcast-detail">${esc(row.detail)}</div>`
+      : '';
     return `<div class="home-nowcast ${status}" id="homeNowcastSimple" aria-label="Nowcasting semplificato prossime 3 ore">
       <div class="home-nowcast-k">Prossime 3 ore</div>
       <div class="home-nowcast-title">${esc(row.title)}</div>
       <div class="home-nowcast-text">${esc(row.text)}</div>
       ${signalsHtml}
+      ${detailHtml}
     </div>`;
   }
 

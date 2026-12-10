@@ -42,3 +42,10 @@ def test_seismic_persistence_is_explicitly_managed_by_workflow():
     assert 'DATA_FILES="data.json history.json solar_history.json verification.json events.json seismic_events.json station_rain_history.json ais_history.json"' in workflow
     assert "git diff --cached --quiet -- ${DATA_FILES}" in workflow
     assert "git add ${DATA_FILES}" in workflow
+
+
+def test_publication_includes_read_only_weather_consistency_audit():
+    from pathlib import Path
+    workflow = Path(".github/workflows/update-weather.yml").read_text(encoding="utf-8")
+    assert '"weather_consistency_audit.py"' in workflow
+    assert "python weather_consistency_audit.py --data data.json --output _site/diagnostics/weather_consistency.json" in workflow
