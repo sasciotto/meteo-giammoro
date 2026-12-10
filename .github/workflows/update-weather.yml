@@ -40,6 +40,7 @@ on:
       - "trajectory_observations_persist.py"
       - "radar_frames.py"
       - "nowcast_audit.py"
+      - "nowcast_historical_replay.py"
       - "weather_consistency_audit.py"
       - "site_status.py"
       - "strait_radar_satellite.py"
@@ -150,7 +151,7 @@ jobs:
       # non deve bloccare il nowcast durante gli aggiornamenti programmati.
       - name: Verifica sintassi backend operativo
         if: steps.freshness.outputs.should_run == 'true'
-        run: python -m py_compile trajectory_observations_persist.py trajectory_observations.py radar_spatial_nowcast.py radar_multivector_nowcast.py radar_frames.py strait_radar_satellite.py mtg_infrared.py mtg_ctth.py nowcast_audit.py site_status.py collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
+        run: python -m py_compile trajectory_observations_persist.py trajectory_observations.py radar_spatial_nowcast.py radar_multivector_nowcast.py radar_frames.py strait_radar_satellite.py mtg_infrared.py mtg_ctth.py nowcast_audit.py nowcast_historical_replay.py site_status.py collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
 
       - name: Conserva ciclo precedente
         if: steps.freshness.outputs.should_run == 'true'
@@ -345,6 +346,9 @@ jobs:
           python site_status.py --data data.json --output _site/status.json
           # Read-only regression diagnostics; no automatic nowcast threshold changes.
           python nowcast_audit.py --verification verification.json --events events.json --output _site/diagnostics/nowcast.json
+          # Replays the archived issued signals and historical radar centroids,
+          # never modifies forecasts or sets new thresholds.
+          python nowcast_historical_replay.py --history calibration_history.json --trajectory trajectory_observations.json --verification verification.json --output _site/diagnostics/nowcast_replay.json
           # Semantic checks are read-only and do not block access to weather data.
           python weather_consistency_audit.py --data data.json --output _site/diagnostics/weather_consistency.json
           if [ -f trajectory_observations.json ]; then cp trajectory_observations.json _site/; fi
