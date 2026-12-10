@@ -69,3 +69,28 @@ def test_audit_rejects_arrival_with_stale_radar():
     assert "nowcast_freshness" in {
         row["id"] for row in out["checks"] if row["status"] == "error"
     }
+
+
+def test_generic_echo_mention_does_not_count_as_disclosed_nearby_weak_echo():
+    import weather_consistency_audit as audit
+    data = {
+        "home_summary": {
+            "current": {"sky_estimate": {"status": "unavailable"}},
+            "nowcast_simple": {
+                "status": "watch", "text": "Eco radar disponibile",
+                "detail": "Riflettività presente", "indicators": {},
+            },
+        },
+        "nowcast_tracking": {
+            "status": "detected", "age_minutes": 8,
+            "sri_weak_echoes": [{"distance_km": 5.9, "peak_value": 1.94}],
+        },
+        "approaching_cells": {"status": "none", "count": 0},
+        "local_precipitation": {"point_measurement_available": False},
+    }
+    result = audit.audit(data)
+    weak = next(row for row in result["checks"] if row["id"] == "weak_echo")
+    assert weak["status"] == "warning"
+    data["home_summary"]["nowcast_simple"]["detail"] = "Eco SRI debole a circa 6 km, non tracciabile"
+    weak = next(row for row in audit.audit(data)["checks"] if row["id"] == "weak_echo")
+    assert weak["status"] == "ok"
