@@ -282,9 +282,6 @@ def _issued_strategy(row: dict, strategy: str) -> bool:
         return row["predicted_watch"]
     ctx = row["issuance_context"]
     distance = _weak_distance(ctx)
-    if strategy.startswith("baseline_plus_weak_"):
-        radius = int(strategy.rsplit("_", 1)[-1].removesuffix("km"))
-        return bool(baseline or (distance is not None and distance <= radius))
     if strategy == "baseline_plus_weak_15km_track_good":
         frames = _num(ctx.get("trajectory_frames"))
         return bool(baseline or (
@@ -292,6 +289,9 @@ def _issued_strategy(row: dict, strategy: str) -> bool:
             and ctx.get("trajectory_quality") == "good"
             and frames is not None and frames >= 3
         ))
+    if strategy in {f"baseline_plus_weak_{r}km" for r in SHADOW_RADII_KM}:
+        radius = int(strategy.rsplit("_", 1)[-1].removesuffix("km"))
+        return bool(baseline or (distance is not None and distance <= radius))
     raise ValueError(f"Unknown shadow strategy: {strategy}")
 
 
