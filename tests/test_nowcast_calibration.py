@@ -49,3 +49,29 @@ def test_update_uses_cumulative_event_count_only_for_maturity_status():
     assert report["cumulative_event_samples_reference"] == 48
     assert report["dataset_event_samples"] == 1
     assert report["overall"]["event_samples"] == 1
+
+
+def test_compact_keeps_issuance_precursors_separate_from_verification_radar():
+    from nowcast_calibration import _compact
+    row = _row("a", 30, False, True, driver="radar_15km")
+    row["issuance_context"] = {
+        "source": "issuance_only", "radar_product": "SRI",
+        "radar_status": "detected", "radar_fresh": True,
+        "radar_age_minutes": 7, "weak_echo_nearest_km": 11.5,
+        "weak_echo_peak_mm_h": 1.2, "trajectory_frames": 2,
+    }
+    row["observation"]["radar_fresh"] = False
+    row["observation"]["radar_distance_km"] = 2.0
+    compact = _compact(row)
+    assert compact["issuance_context"]["weak_echo_nearest_km"] == 11.5
+    assert compact["issuance_context"]["radar_age_minutes"] == 7
+    assert compact["verification_radar_fresh"] is False
+    assert compact["radar_distance_km"] == 2.0
+
+
+def test_historical_row_without_issuance_data_cannot_infer_precursors_from_outcome():
+    from nowcast_calibration import _compact
+    row = _row("legacy", 60, False, True, driver="radar_15km")
+    row["observation"]["radar_distance_km"] = 3.0
+    compact = _compact(row)
+    assert compact["issuance_context"] is None

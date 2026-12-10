@@ -49,3 +49,11 @@ def test_publication_includes_read_only_weather_consistency_audit():
     workflow = Path(".github/workflows/update-weather.yml").read_text(encoding="utf-8")
     assert '"weather_consistency_audit.py"' in workflow
     assert "python weather_consistency_audit.py --data data.json --output _site/diagnostics/weather_consistency.json" in workflow
+
+
+def test_publication_includes_historical_nowcast_replay_diagnostics():
+    from pathlib import Path
+    workflow = Path(".github/workflows/update-weather.yml").read_text(encoding="utf-8")
+    assert '"nowcast_historical_replay.py"' in workflow
+    assert "python nowcast_historical_replay.py --history calibration_history.json --trajectory trajectory_observations.json" in workflow
+    assert "_site/diagnostics/nowcast_replay.json" in workflow

@@ -62,6 +62,26 @@ def _compact(row: dict[str, Any]) -> dict[str, Any] | None:
         "radar_distance_km": _num(obs.get("radar_distance_km")),
         "rain_1h_mm": _num(obs.get("rain_1h_mm")),
         "lightning_20km": _num(obs.get("lightning_20km")),
+        # Labels below are observations at VERIFICATION time, for stratifying
+        # validation coverage only. They are never predictor inputs.
+        "verification_radar_fresh": obs.get("radar_fresh") if isinstance(obs.get("radar_fresh"), bool) else None,
+        # No retrospective reconstruction from observed radar distance.
+        "issuance_context": (
+            {
+                "source": "issuance_only",
+                "radar_product": ctx.get("radar_product"),
+                "radar_status": ctx.get("radar_status"),
+                "radar_age_minutes": _num(ctx.get("radar_age_minutes")),
+                "radar_fresh": ctx.get("radar_fresh"),
+                "nearest_structured_km": _num(ctx.get("nearest_structured_km")),
+                "weak_echo_nearest_km": _num(ctx.get("weak_echo_nearest_km")),
+                "weak_echo_peak_mm_h": _num(ctx.get("weak_echo_peak_mm_h")),
+                "trajectory_quality": ctx.get("trajectory_quality"),
+                "trajectory_frames": _num(ctx.get("trajectory_frames")),
+            } if isinstance((ctx := row.get("issuance_context")), dict)
+            and ctx.get("source") == "issuance_only"
+            else None
+        ),
     }
 
 
