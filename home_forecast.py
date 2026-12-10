@@ -60,20 +60,15 @@ def current_summary(data: dict, now: datetime) -> dict[str, Any]:
     rain = num((metrics.get("rain_1h", {}) or {}).get("value"))
     cloud = num((metrics.get("cloud_cover", {}) or {}).get("value"))
     flashes20 = _lightning_count(data, 20)
-    hazard_distance = num(hazard.get("distance_km"))
-    hazard_peak = num(hazard.get("peak_value")) or 0.0
-    product = str(tr.get("product") or "SRI").upper()
-    radar_near = hazard_distance is not None and hazard_distance <= 15 and (
-        (product == "SRI" and hazard_peak >= 1.0) or (product == "VMI" and hazard_peak >= 30.0)
-    )
+    # A precipitation cell near Giammoro is not a measurement of cloud cover
+    # or proof of precipitation on the reference pixel. Keep it in the
+    # short-term/storm summaries, not in the current-sky condition.
     night = now.hour >= 19 or now.hour < 7
 
     if flashes20 is not None and flashes20 > 0:
         style = {"icon": "⛈", "kind": "storm", "label": "Temporali nelle vicinanze"}
     elif rain is not None and rain >= 0.2:
         style = {"icon": "☂", "kind": "rain", "label": "Pioggia in corso o appena rilevata"}
-    elif radar_near:
-        style = {"icon": "☂", "kind": "rain", "label": "Precipitazioni nelle vicinanze"}
     elif cloud is not None and cloud >= 80:
         style = {"icon": "☁", "kind": "cloudy", "label": "Cielo molto nuvoloso"}
     elif cloud is not None and cloud >= 45:
