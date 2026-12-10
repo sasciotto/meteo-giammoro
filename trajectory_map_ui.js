@@ -695,7 +695,7 @@
           const rad=bearing*Math.PI/180;
           const end=[lat+km*Math.cos(rad)/111.32,
                      lon+km*Math.sin(rad)/(111.32*Math.cos(lat*Math.PI/180))];
-          L.polyline([[lat,lon],end],{color:'#07548c',weight:4,opacity:.9})
+          L.polyline([[lat,lon],end],{color:'#07548c',weight:4,opacity:.9,dashArray:'6 6'})
             .addTo(vectors).bindPopup(
               'Vettore sperimentale optical flow · '+speed.toFixed(1)+' km/h'+
               ' · direzione '+bearing.toFixed(0)+'° · non previsione d\'impatto');
