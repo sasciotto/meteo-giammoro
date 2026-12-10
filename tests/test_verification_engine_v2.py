@@ -145,3 +145,42 @@ def test_summary_exposes_horizon_metrics_and_miss_drivers():
     assert summary["miss_diagnostics"]["by_event_driver"]["lightning_20km"] == 2
     assert summary["miss_diagnostics"]["by_event_driver"]["multiple"] == 1
     assert summary["watch_metrics"]["event_coverage_percent"] == 66.7
+
+
+def test_snapshot_captures_fresh_weak_echo_only_at_issuance():
+    data = multi_cell_data()
+    data["nowcast_tracking"].update({
+        "product": "SRI", "timestamp": "2026-10-21T11:55:00+00:00",
+        "sri_weak_echoes": [
+            {"distance_km": 10.1, "peak_value": 1.6},
+            {"distance_km": 5.9, "peak_value": 1.3},
+            {"distance_km": 3.0, "peak_value": 0.1},
+        ],
+        "track_quality": {"status": "degraded"},
+    })
+    data["nowcast_tracking"]["motion"]["frames"] = 2
+    when = datetime(2026, 10, 21, 12, 0, tzinfo=timezone.utc)
+    snap = v2.make_snapshot(data, when)
+    issued = snap["prediction"]["issuance_context"]
+    assert issued["source"] == "issuance_only"
+    assert issued["radar_fresh"] is True
+    assert issued["weak_echo_nearest_km"] == 5.9
+    assert issued["weak_echo_peak_mm_h"] == 1.3
+    assert issued["trajectory_quality"] == "degraded"
+    assert issued["trajectory_frames"] == 2
+
+    results = v2.evaluate_snapshot(snap, data, datetime(2026, 10, 21, 12, 30, tzinfo=timezone.utc))
+    assert results[0]["issuance_context"] == issued
+    assert results[0]["observation"]["radar_distance_km"] == 10.0
+
+
+def test_stale_radar_weak_echo_is_not_stored_as_issuance_precursor():
+    data = multi_cell_data()
+    data["nowcast_tracking"].update({
+        "product": "SRI", "age_minutes": 70,
+        "sri_weak_echoes": [{"distance_km": 4.0, "peak_value": 1.8}],
+    })
+    issued = v2.make_snapshot(data, datetime(2026, 10, 21, 12, tzinfo=timezone.utc))
+    context = issued["prediction"]["issuance_context"]
+    assert context["radar_fresh"] is False
+    assert context["weak_echo_nearest_km"] is None
