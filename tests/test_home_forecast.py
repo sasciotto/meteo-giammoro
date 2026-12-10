@@ -38,10 +38,11 @@ def base_data():
     }
 
 
-def test_current_summary_uses_hazard_cell():
+def test_nearby_radar_cell_stays_in_nowcast_without_replacing_current_sky():
     out = h.current_summary(base_data(), datetime(2026, 10, 10, 22, 30, tzinfo=TZ))
-    assert out["kind"] == "rain"
+    assert out["kind"] == "cloudy"
     assert out["short_term"]["title"] == "Fenomeni molto vicini"
+    assert out["storm"]["title"] == "Pioggia nelle vicinanze"
 
 
 def test_hourly_forecast_returns_future_hours():

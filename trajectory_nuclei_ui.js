@@ -113,7 +113,7 @@
     const validated = !!(state.demo || sourceFresh) && !!p?.isTracked && onLast &&
       tr.status==='detected' && tr.association?.status==='matched' &&
       quality==='good' && motion.status==='tracked' &&
-      history.length>=2 && coherentInterval && number(motion.speed_kmh)!==null &&
+      history.length>=3 && number(motion.frames)>=3 && coherentInterval && number(motion.speed_kmh)!==null &&
       number(motion.direction_deg)!==null && motion.speed_kmh>0 && motion.speed_kmh<=90;
     const historyValid=history.length>=2 && coherentInterval && sourceFresh;
     return {data,tr,cells,weakEchoes,weakEchoTimestamp,p,history,selectedFrame,onLast,motion,validated,sourceFresh,historyValid,demo:state.demo,
@@ -382,7 +382,7 @@
       'Posizione dei nuclei non verificabile in questo ciclo';
     target.innerHTML=
       '<header class="trajectory-head"><div><h2>Radar Meteo Integrato</h2>'+
-      '<p>Pioggia, nuvole e movimento intorno a Giammoro · raggio 30 km. '+
+      '<p>Echi di precipitazione e movimento intorno a Giammoro · raggio 30 km. '+
       'Orari distinti per fonte: le proiezioni non sono previsioni autonome.</p></div>'+
       '<div class="trajectory-choices"><button type="button" id="trajectoryDemoToggle" class="trajectory-control">'+
       (state.demo?'Torna ai dati reali':'Prova simulazione')+'</button>'+

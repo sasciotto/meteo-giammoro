@@ -333,3 +333,28 @@ def test_weak_echo_closer_than_structured_cell_remains_visible():
     assert out["status"] == "watch"
     assert "5 km" in out["detail"] or "6 km" in out["detail"]
     assert out["indicators"]["trajectory"] == "Nessun arrivo confermato"
+
+
+def test_nearby_hazard_cell_never_overrides_model_cloud_consensus():
+    now = datetime(2026, 12, 10, 16, 40, tzinfo=TZ)
+    data = base_data()
+    data["territory"]["metrics"] = {
+        "rain_1h": {"value": 0.04}, "cloud_cover": {"value": 60}
+    }
+    data["nowcast_tracking"] = {
+        "status": "detected", "age_minutes": 5, "product": "SRI",
+        "hazard_cell": {"distance_km": 6.4, "peak_value": 3.2},
+        "cell": {"distance_km": 6.4, "peak_value": 3.2},
+        "motion": {"status": "tracked", "frames": 2, "eta_minutes": None},
+    }
+    data["model_details"] = [
+        {"ok": True, "label": label,
+         "current": {"time": "2026-12-10T16:30", "cloud_cover": cover}}
+        for label, cover in (("ICON-2I", 58), ("DWD", 90), ("ECMWF", 49), ("GFS", 51))
+    ]
+    out = h.current_summary(data, now)
+    assert out["kind"] == "cloudy"
+    assert out["label"] == "Cielo variabile"
+    assert out["description"] == "Stima modelli: cielo variabile"
+    assert out["short_term"]["title"] == "Fenomeni molto vicini"
+    assert out["storm"]["title"] == "Pioggia nelle vicinanze"

@@ -75,3 +75,9 @@ def test_real_replay_uses_geographic_basemap_not_abstract_schematic():
     assert "Centro osservato a " in js
     assert "function chart(group,index)" not in js
     assert "Nessuna interpolazione" in js
+
+
+def test_confirmed_trajectory_requires_three_coherent_observations():
+    js = Path("trajectory_nuclei_ui.js").read_text(encoding="utf-8")
+    assert "history.length>=3 && number(motion.frames)>=3" in js
+    assert "Echi di precipitazione e movimento intorno a Giammoro" in js

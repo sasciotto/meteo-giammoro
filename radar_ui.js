@@ -95,8 +95,19 @@
     }
     const parts = [`cella a ${fmt(cell.distance_km,1)} km ${esc(cell.bearing || '')}`];
     if (motion.status === 'tracked') {
-      parts.push(`moto ${esc(motion.direction || '—')} a ${fmt(motion.speed_kmh,1)} km/h`);
-      parts.push(motion.approaching ? `avvicinamento ${fmt(motion.approach_rate_kmh,1)} km/h` : 'traiettoria non diretta verso Giammoro');
+      const frames = num(motion.frames);
+      const confirmed = tr.track_quality?.status === 'good' && frames != null && frames >= 3;
+      parts.push(`moto ${confirmed ? 'verificato' : 'indicativo'} ${esc(motion.direction || '—')} a ${fmt(motion.speed_kmh,1)} km/h`);
+      if (!confirmed) {
+        parts.push('traiettoria provvisoria: servono tre scansioni coerenti e associazione affidabile');
+      } else if (motion.approaching) {
+        const closest = num(motion.closest_approach_km);
+        parts.push(closest != null && closest > 15
+          ? `si avvicina, ma minima distanza proiettata ~${fmt(closest,1)} km: nessun passaggio diretto previsto su Giammoro`
+          : 'in avvicinamento geometrico; pioggia sul punto non confermata');
+      } else {
+        parts.push('traiettoria non diretta verso Giammoro');
+      }
     }
     return `<div class="radar-info"><strong>Tracking locale</strong><p>${parts.join(' · ')}.</p></div>`;
   }
