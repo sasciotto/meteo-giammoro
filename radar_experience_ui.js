@@ -7,6 +7,7 @@
   const byId = id => document.getElementById(id);
   const CENTER = [38.2018, 15.31816];
   const state = {focus:'rain', more:false, expanded:false, radius:30};
+  let lastModel=null;
   const num = v => v === null || v === undefined || v === '' ||
     !Number.isFinite(Number(v)) ? null : Number(v);
   const fresh = time => {
@@ -114,6 +115,27 @@
       message:'Posizioni inventate per prova: non sono osservazioni o allerte reali.',
       note:'Per tornare alle osservazioni usa “Torna ai dati reali”.'
     };
+    if(state.focus==='clouds')return {
+      label:'Nuvole · satellite MTG',
+      message:'Visualizzazione infrarossa MTG, se disponibile. Le immagini mostrano strutture nuvolose, non certificano la copertura del cielo o precipitazioni al suolo su Giammoro.',
+      note:'Le immagini IR sono selezionate con orario verificato; le viste Cloud Type e GeoColour WMS hanno invece un orario non verificato.'
+    };
+    if(state.focus==='lightning'){
+      const lightning=m.data?.lightning||{};
+      const count=num(lightning.radii?.['30']?.flash_count);
+      const available=lightning.status==='ok'&&fresh(lightning.observed_at)&&count!==null&&count>=0;
+      return available?{
+        label:'Fulmini · raggio 30 km',
+        message:count===0?'Nessun flash MTG-LI conteggiato nel periodo osservato.':
+          count+' flash MTG-LI conteggiati nel raggio di 30 km da Giammoro.',
+        note:'Osservazione delle '+localClock(lightning.observed_at)+
+          '. È un conteggio areale, non la posizione dei singoli fulmini.'
+      }:{
+        label:'Fulmini · dato non verificabile',
+        message:'La sorgente MTG-LI non offre un conteggio recente verificato per il raggio di 30 km.',
+        note:'La mancanza di dati non dimostra assenza di attività elettrica.'
+      };
+    }
     const tr=m.tr||{};
     if(!m.sourceFresh||!['detected','no_cell'].includes(tr.status))return {
       label:'Dati radar non verificabili',
@@ -123,19 +145,21 @@
     const cells=(m.cells||[]).map(p=>({p,d:dist(p)})).filter(x=>x.d!==null&&x.d<=105)
       .sort((a,b)=>a.d-b.d);
     const local=cells.filter(x=>x.d<=30);
-    const weak=fresh(m.weakEchoTimestamp)?
+    const weakAvailable=m.tr?.sri_weak_echo_status==='available'&&fresh(m.weakEchoTimestamp);
+    const weak=weakAvailable?
       (m.weakEchoes||[]).map(p=>({p,d:dist(p)}))
         .filter(x=>x.d!==null&&x.d<=30).sort((a,b)=>a.d-b.d):[];
     const nearest=local[0]||cells[0]||null;
+    const displayed=m.p&&dist(m.p)!==null?{p:m.p,d:dist(m.p)}:nearest;
     let message='';
-    if(!nearest){
+    if(!displayed){
       message=weak.length?
         'Nessun nucleo tracciabile nel raggio di 30 km. Eco SRI debole a '+
           km(weak[0].d)+': non ha traiettoria o ETA.':
         'Nessun nucleo tracciabile entro 30 km nella scansione disponibile.';
     }else{
-      message='Nucleo a '+km(nearest.d)+' a '+sector(nearest.p)+' di Giammoro'+
-        (nearest.d>30?' (oltre il raggio iniziale)':'')+'. ';
+      message='Nucleo a '+km(displayed.d)+' a '+sector(displayed.p)+' di Giammoro'+
+        (displayed.d>30?' (oltre il raggio iniziale)':'')+'. ';
       if(!m.validated){
         message+='Movimento non confermato: servono scansioni coerenti.';
       }else{
@@ -154,10 +178,12 @@
       if(weak.length)message+=' Echi SRI deboli nell’area: '+weak.length+' (non tracciati).';
     }
     return {
-      label:local.length+' nuclei entro 30 km · '+weak.length+' echi deboli',
+      label:local.length+' nuclei entro 30 km · '+
+        (weakAvailable?weak.length+' echi deboli':'echi deboli da verificare'),
       message,
       note:'Radar '+(tr.product||'non identificato')+' · '+localClock(tr.timestamp)+
-        '. SRI: echi precipitativi, non nuvole né misure di pioggia al suolo.'
+        (tr.product==='VMI'?'. VMI: riflettività dBZ, non prova di pioggia al suolo.':
+          '. SRI: echi precipitativi, non nuvole né misura di pioggia al suolo.')
     };
   }
   const shell=[
@@ -184,7 +210,7 @@
         '<small>I WMS mostrano immagini con orario non verificato. Vento e stazioni sono informazioni attuali, non replay storico.</small>',
       '</div>',
       '<div class="radar2-summary" id="radar2Summary" role="status" aria-live="polite">',
-        '<div class="radar2-summary-head"><strong id="radar2SummaryTitle"></strong><small>Giammoro · raggio 30 km</small></div>',
+        '<div class="radar2-summary-head"><strong id="radar2SummaryTitle"></strong><small id="radar2MapScope">Giammoro · vista 30 km</small></div>',
         '<p id="radar2SummaryText"></p><p class="radar2-note" id="radar2SummaryNote"></p>',
       '</div>',
     '</div>'
@@ -198,6 +224,8 @@
     '</div>'
   ].join('');
   function sync(){
+    const scope=byId('radar2MapScope');
+    if(scope)scope.textContent='Giammoro · vista '+state.radius+' km';
     document.querySelectorAll('[data-radar2-focus]').forEach(button=>{
       button.setAttribute('aria-pressed',String(button.dataset.radar2Focus===state.focus));
     });
@@ -213,7 +241,15 @@
       button.setAttribute('aria-pressed',control?.getAttribute('aria-pressed')||'false');
     });
   }
+  function updateSummary(){
+    if(!lastModel||!byId('radar2Summary'))return;
+    const reading=status(lastModel);
+    byId('radar2SummaryTitle').textContent=reading.label;
+    byId('radar2SummaryText').textContent=reading.message;
+    byId('radar2SummaryNote').textContent=reading.note;
+  }
   function build(m){
+    lastModel=m;
     styles();
     const root=byId('trajectoryNucleiSection');
     const layout=root?.querySelector('.trajectory-layout');
@@ -226,10 +262,7 @@
     const box=document.createElement('div');
     box.innerHTML=shell;
     layout.insertAdjacentElement('beforebegin',box.firstElementChild);
-    const reading=status(m);
-    byId('radar2SummaryTitle').textContent=reading.label;
-    byId('radar2SummaryText').textContent=reading.message;
-    byId('radar2SummaryNote').textContent=reading.note;
+    updateSummary();
     const timeline=byId('trajectoryUnifiedTimeline');
     if(timeline)mapNode.insertAdjacentElement('afterend',timeline);
     const timestamps=byId('trajectoryUnifiedSources');
@@ -270,6 +303,7 @@
       button.addEventListener('click',()=>{
         state.focus=button.dataset.radar2Focus;
         root.dataset.focus=state.focus;
+        updateSummary();
         window.setTrajectoryMapFocus?.(state.focus);
         sync();
       });
@@ -289,7 +323,7 @@
     root.querySelectorAll('[data-radar2-satellite]').forEach(button=>{
       button.addEventListener('click',()=>{
         root.querySelector('[data-satellite-view="'+button.dataset.radar2Satellite+'"]')?.click();
-        state.focus='clouds';root.dataset.focus='clouds';sync();
+        state.focus='clouds';root.dataset.focus='clouds';updateSummary();sync();
       });
     });
     sync();
@@ -299,6 +333,7 @@
       state.focus=focus;
       const root=byId('trajectoryNucleiSection');
       if(root)root.dataset.focus=focus;
+      updateSummary();
       sync();
     }
   };
