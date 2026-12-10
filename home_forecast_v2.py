@@ -170,7 +170,7 @@ def _incoming_within_three_hours(data: dict) -> bool:
         eta = base.num(cell.get("eta_minutes"))
         closest = base.num(cell.get("closest_approach_km"))
         closest_minutes = base.num(cell.get("closest_approach_minutes"))
-        if eta is not None and 0 <= eta <= 180:
+        if eta is not None and 0 <= eta <= 180 and (closest is None or closest <= 15):
             return True
         if (
             closest is not None
