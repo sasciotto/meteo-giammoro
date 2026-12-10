@@ -142,6 +142,7 @@ def extract_candidates(content: bytes, rlat: float, rlon: float, product: str, r
                     "unit":"mm/h","status":"unconfirmed_echo",
                 })
             weak_echoes.sort(key=lambda c:(-c["pixels"],c["distance_km"]))
+            weak_echoes_truncated=len(weak_echoes)>20
             weak_echoes=weak_echoes[:20]
         candidates=[]
         for comp in comps:
@@ -175,7 +176,8 @@ def extract_candidates(content: bytes, rlat: float, rlon: float, product: str, r
             "status":"detected" if candidates else "no_cell","product":product,"unit":unit,
             "threshold":round(threshold,2),"peak_value":round(global_peak,2),
             "candidate_count":len(candidates),"candidates":candidates,
-            "weak_echoes":weak_echoes,"scan_radius_km":radius_km,
+            "weak_echoes":weak_echoes,"weak_echoes_truncated":weak_echoes_truncated if product=="SRI" else False,
+            "scan_radius_km":radius_km,
             "weak_echo_note":"Echi SRI osservati sotto la soglia del tracking: non sono nuclei validati, non producono ETA.",
         }
 
@@ -479,11 +481,15 @@ def run(data_path: Path, previous_path: Path|None=None, history_path: Path|None=
             stamp=datetime.fromtimestamp(ts/1000,tz=ZoneInfo("UTC")).astimezone(collector.TZ); timestamp=stamp.isoformat(timespec="minutes"); age=max(0,int((collector.now_local()-stamp).total_seconds()/60))
             if product=="SRI":
                 # Missing SRI raster != verified absence of weak echoes.
-                sri_weak_echo_status=(
-                    "available" if detection.get("status") in {"detected","no_cell"}
-                    and isinstance(detection.get("weak_echoes"),list) else "unavailable"
+                sri_valid=(
+                    detection.get("status") in {"detected","no_cell"}
+                    and isinstance(detection.get("weak_echoes"),list)
                 )
-                if sri_weak_echo_status=="available":
+                sri_weak_echo_status=(
+                    "partial" if sri_valid and detection.get("weak_echoes_truncated")
+                    else "available" if sri_valid else "unavailable"
+                )
+                if sri_weak_echo_status in {"available","partial"}:
                     sri_weak_echoes=detection["weak_echoes"]
                     sri_echo_timestamp=timestamp
             candidate_tracking=build_tracking(detection,prev.get("nowcast_tracking") if prev else None,timestamp,age,rlat,rlon)
