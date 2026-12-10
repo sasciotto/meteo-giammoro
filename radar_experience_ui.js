@@ -294,7 +294,7 @@
     const diagram=root.querySelector('.trajectory-schematic');
     if(diagram&&!m.demo)inside.appendChild(diagram);
     const quick=root.querySelector('.trajectory-quick-status');
-    if(quick)byId('radar2Summary').appendChild(quick);
+    if(quick)inside.appendChild(quick);
     details.addEventListener('toggle',()=>{state.expanded=details.open;});
     byId('radar2Other')?.addEventListener('click',()=>{
       state.more=!state.more;sync();
