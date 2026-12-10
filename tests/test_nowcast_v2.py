@@ -224,3 +224,11 @@ def test_eolie_strong_nucleus_is_included_in_extended_sri_scan():
         result=extract_candidates(mem.read(),38.2018,15.31816,"SRI")
     assert result["status"]=="detected"
     assert any(45 < c["distance_km"] < 105 for c in result["candidates"])
+
+
+def test_sri_weak_echo_scan_reports_whether_candidate_list_is_complete():
+    from nowcast_v2 import extract_candidates
+    found = extract_candidates(make_tif(), 38.2, 15.2, "SRI")
+    assert found["status"] in {"detected", "no_cell"}
+    assert found["weak_echoes_truncated"] is False
+    assert isinstance(found["weak_echoes"], list)
