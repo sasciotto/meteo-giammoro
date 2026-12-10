@@ -35,6 +35,40 @@
     infraredManifest=null, infraredLoading=null, infraredVersion='', infraredIndex=1,
     unifiedTime=null, unifiedPlay=false, compareAligned=false;
   const integrated={nuclei:true,lightning:true,wind:false,stations:false};
+  let mapRadiusKm=30;
+  function fitArea(radius){
+    if(!map)return;
+    const r=radius===105?105:30;
+    const lat=r/111.32,lon=r/(111.32*Math.cos(CENTER[0]*Math.PI/180));
+    map.fitBounds([[CENTER[0]-lat,CENTER[1]-lon],
+                   [CENTER[0]+lat,CENTER[1]+lon]],{
+      padding:[14,14],maxZoom:r===30?11:9
+    });
+  }
+  window.setTrajectoryMapExtent=radius=>{
+    mapRadiusKm=Number(radius)===105?105:30;
+    fitArea(mapRadiusKm);
+  };
+  window.setTrajectoryMapFocus=view=>{
+    if(!['rain','clouds','lightning'].includes(view))return;
+    pause();forecastHorizon=0;compareAligned=false;
+    if(view==='clouds'){
+      satelliteView='infrared';
+      showRadar=false;
+      loadInfrared().then(()=>{
+        if(satelliteView==='infrared'&&byId('trajectoryGeoMap'))updateOverlay();
+      });
+    }else if(view==='lightning'){
+      satelliteView='radar';showRadar=false;
+      integrated.nuclei=false;integrated.lightning=true;
+    }else{
+      satelliteView='radar';showRadar=true;
+      integrated.nuclei=true;integrated.lightning=true;
+    }
+    window.radar2SetActiveFocus?.(view);
+    updateOverlay();
+    if(map)updateIntegratedInfo();
+  };
 
   function styles(){
     if(byId('trajectoryMapStyles'))return;
@@ -904,7 +938,9 @@
         if(view!=='radar'&&view!=='infrared'&&!SATELLITE_LAYERS[view])return;
         if(lastModel?.demo&&view!=='radar')return;
         satelliteView=view;
-        pause();forecastHorizon=0;compareAligned=false;updateOverlay();
+        pause();forecastHorizon=0;compareAligned=false;
+        window.radar2SetActiveFocus?.(view==='radar'?'rain':'clouds');
+        updateOverlay();
         if(view==='infrared'){
           loadInfrared().then(()=>{
             if(satelliteView==='infrared'&&document.getElementById('trajectoryGeoMap'))updateOverlay();
@@ -981,9 +1017,7 @@
     if(pairedPane){pairedPane.style.zIndex='370';pairedPane.style.pointerEvents='none';}
     vectors=L.layerGroup().addTo(map);
     // Start at the 30 km operational observation area; users can freely zoom out.
-    map.fitBounds([[37.922,14.965],[38.482,15.671]],{
-      padding:[14,14],maxZoom:11
-    });
+    fitArea(mapRadiusKm);
     window.setTimeout(()=>map?.invalidateSize?.(),0);
   }
   async function show(){
