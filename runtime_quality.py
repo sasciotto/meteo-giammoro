@@ -480,7 +480,9 @@ def update_local_precipitation(data: dict, previous: dict | None = None, now: da
         "observation_valid": sri_valid,
         "coverage_status": "verified" if sri_valid else "unavailable",
         "observation_basis": "Radar-DPC multi-raggio 1/3/5 km + persistenza temporale",
-        "point_measurement_available": bool(_num(_stat(srt1, 1).get("point")) is not None),
+        # A radar pixel estimate is not an on-site rain gauge measurement.
+        "point_measurement_available": False,
+        "radar_point_pixel_available": bool(_num(_stat(srt1, 1).get("point")) is not None),
         "area_values_are_not_point_measurements": True,
         "last_detected_at": last_detected_at,
         "current_detection_basis": detection_basis,
