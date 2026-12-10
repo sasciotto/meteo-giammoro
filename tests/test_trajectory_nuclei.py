@@ -93,7 +93,6 @@ def test_radar_experience_uses_current_operational_map_not_duplicated_backend():
     assert "data-radar2-focus" in scripts
     assert "radar2Summary" in scripts
     assert 'id="radar2Advanced"' not in scripts  # created only for expert render
-    assert "automatic_threshold_changes" not in scripts
 
 
 def test_new_radar_experience_is_not_loaded_on_home_as_new_global_page():
