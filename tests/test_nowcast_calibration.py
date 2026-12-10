@@ -75,3 +75,20 @@ def test_historical_row_without_issuance_data_cannot_infer_precursors_from_outco
     row["observation"]["radar_distance_km"] = 3.0
     compact = _compact(row)
     assert compact["issuance_context"] is None
+
+
+def test_compact_keeps_independent_sri_scan_coverage_metadata():
+    from nowcast_calibration import _compact
+    row = _row("sri-vmi", 30, False, False)
+    row["issuance_context"] = {
+        "source": "issuance_only", "radar_product": "VMI",
+        "weak_echo_source_product": "SRI",
+        "weak_echo_scan_status": "available",
+        "weak_echo_age_minutes": 7,
+        "weak_echo_nearest_km": None,
+    }
+    context = _compact(row)["issuance_context"]
+    assert context["radar_product"] == "VMI"
+    assert context["weak_echo_source_product"] == "SRI"
+    assert context["weak_echo_scan_status"] == "available"
+    assert context["weak_echo_nearest_km"] is None
