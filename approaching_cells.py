@@ -290,6 +290,19 @@ def build_monitor(data: dict, previous_data: dict, rlat: float, rlon: float) -> 
                 if pair_motion.get("status") == "tracked" and pair_motion.get("approaching"):
                     base["suppressed_by_main_track"] += 1
                 continue
+            # Two frames (or a degraded association) indicate motion but do
+            # not confirm a trajectory. Keep the echo visible as unconfirmed.
+            if confirmed_frames < 3 or quality_status != "good":
+                base["unconfirmed_count"] += 1
+                pending = _unconfirmed_cell(current, motion, rlat, rlon)
+                pending["confirmed_frames"] = confirmed_frames
+                pending["reason"] = (
+                    "servono almeno tre scansioni coerenti"
+                    if confirmed_frames < 3
+                    else "associazione radar da rivalidare"
+                )
+                base["unconfirmed_cells"].append(pending)
+                continue
             cell_confidence = _main_track_confidence(motion, track_quality)
         else:
             if pair_motion.get("status") != "tracked" or not pair_motion.get("approaching"):
@@ -371,7 +384,7 @@ def build_monitor(data: dict, previous_data: dict, rlat: float, rlon: float) -> 
             base["status"] = "unconfirmed"
             base["summary"] = (
                 f"{base['unconfirmed_count']} possibile/i cella/e in avvicinamento rilevata/e, "
-                "ma la traiettoria non è ancora confermata su tre scansioni coerenti."
+                "ma servono almeno tre scansioni coerenti e una buona qualità di associazione."
             )
         elif base["suppressed_by_main_track"]:
             base["summary"] = (
