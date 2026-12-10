@@ -257,6 +257,8 @@ def run():
                       el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}));
                     }""")
                     assert box.locator("#trajectoryUnifiedCompare").is_disabled()
+                    assert not box.locator(".radar2-sources").evaluate("el=>el.open")
+                    box.locator(".radar2-sources > summary").click()
                     assert "non disponibile all’istante" in box.locator("#trajectoryUnifiedSources").inner_text()
                     assert "nessuna osservazione" in box.locator("#trajectoryRadarFrameLabel").inner_text().lower() or "non disponibile" in box.locator("#trajectoryRadarFrameLabel").inner_text().lower()
                     assert not box.locator("#trajectoryIntensityLegend").is_visible()
