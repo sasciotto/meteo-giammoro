@@ -521,6 +521,21 @@ def update_local_precipitation(data: dict, previous: dict | None = None, now: da
             "gli echi deboli non costituiscono necessariamente un nucleo tracciabile."
         )
         indicators["radar"] = "Eco radar locale (areale)"
+        weak_echoes = ((data.get("nowcast_tracking", {}) or {}).get("sri_weak_echoes") or [])
+        nearby_weak = sorted(
+            ((distance, _num(echo.get("peak_value")))
+             for echo in weak_echoes if isinstance(echo, dict)
+             if (distance := _num(echo.get("distance_km"))) is not None
+             and 0 <= distance <= 15),
+            key=lambda row: row[0],
+        )
+        if nearby_weak:
+            weak_distance, weak_peak = nearby_weak[0]
+            indicators["eco_debole"] = f"Eco SRI debole a ~{weak_distance:.0f} km"
+            simple["detail"] += (
+                f" Eco radar debole a circa {weak_distance:.1f} km "
+                "sotto la soglia del nucleo tracciabile; nessuna traiettoria deducibile."
+            )
     elif observation_status == "recent":
         simple["status"] = "watch"
         simple["title"] = "Da monitorare"
