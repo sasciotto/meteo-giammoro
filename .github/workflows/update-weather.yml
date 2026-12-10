@@ -48,6 +48,7 @@ on:
       - "mtg_infrared.py"
       - "mtg_ctth.py"
       - "radar_spatial_nowcast.py"
+      - "radar_track_audit.py"
       - "radar_multivector_nowcast.py"
       - "site_prepare.py"
       - "solar_monitoring.py"
@@ -152,7 +153,7 @@ jobs:
       # non deve bloccare il nowcast durante gli aggiornamenti programmati.
       - name: Verifica sintassi backend operativo
         if: steps.freshness.outputs.should_run == 'true'
-        run: python -m py_compile trajectory_observations_persist.py trajectory_observations.py radar_spatial_nowcast.py radar_multivector_nowcast.py radar_frames.py strait_radar_satellite.py mtg_infrared.py mtg_ctth.py nowcast_audit.py nowcast_historical_replay.py site_status.py collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
+        run: python -m py_compile radar_track_audit.py trajectory_observations_persist.py trajectory_observations.py radar_spatial_nowcast.py radar_multivector_nowcast.py radar_frames.py strait_radar_satellite.py mtg_infrared.py mtg_ctth.py nowcast_audit.py nowcast_historical_replay.py site_status.py collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
 
       - name: Conserva ciclo precedente
         if: steps.freshness.outputs.should_run == 'true'
@@ -308,6 +309,10 @@ jobs:
       - name: Archivia osservazioni radar reali (nessuna simulazione)
         if: steps.freshness.outputs.should_run == 'true'
         run: python trajectory_observations.py --data data.json --archive trajectory_observations.json
+
+      - name: Diagnostica storica radar (sola lettura, non operativa)
+        if: steps.freshness.outputs.should_run == 'true'
+        run: python radar_track_audit.py --archive trajectory_observations.json --output radar_track_diagnostics.json
 
       - name: Convalida dataset pronto per pubblicazione e persistenza
         id: weather_data_ready
