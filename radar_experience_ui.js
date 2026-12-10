@@ -51,6 +51,7 @@
       '.radar2-views,.radar2-radius{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
       '.radar2-views button,.radar2-radius button,.radar2-more button{font:inherit;font-weight:750;font-size:13px;min-height:44px;padding:8px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);cursor:pointer}',
       '.radar2-views button[aria-pressed="true"],.radar2-radius button[aria-pressed="true"],.radar2-more button[aria-pressed="true"]{border:2px solid var(--accent);background:var(--surface2);color:var(--text)}',
+      '.radar2-views button:disabled,.radar2-more button:disabled{opacity:.55;cursor:not-allowed}',
       '.radar2 button:focus-visible,.radar2 summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}',
       '.radar2-radius span{font-size:11px;color:var(--muted)}',
       '.radar2-radius button{font-size:12px;min-height:37px;padding:6px 11px}',
@@ -258,6 +259,7 @@
     if(!root||!layout||!container||!mapNode)return;
     root.classList.add('radar2');
     root.classList.toggle('radar2-demo',!!m.demo);
+    if(m.demo)state.focus='rain';
     root.dataset.focus=state.focus;
     const box=document.createElement('div');
     box.innerHTML=shell;
@@ -297,6 +299,15 @@
     if(liveLegend)inside.appendChild(liveLegend);
     const quick=root.querySelector('.trajectory-quick-status');
     if(quick)inside.appendChild(quick);
+    root.querySelectorAll('[data-radar2-focus]').forEach(button=>{
+      button.disabled=!!m.demo&&button.dataset.radar2Focus!=='rain';
+    });
+    root.querySelectorAll('[data-radar2-satellite]').forEach(button=>{
+      button.disabled=!!m.demo;
+    });
+    root.querySelectorAll('[data-radar2-integrated]').forEach(button=>{
+      button.disabled=!!m.demo&&button.dataset.radar2Integrated!=='nuclei';
+    });
     // Keep diagnostic paragraphs and long scientific caveats discoverable
     // without placing them before the map on every refresh.
     root.querySelectorAll(':scope > p.trajectory-caption, :scope > p.trajectory-foot')
