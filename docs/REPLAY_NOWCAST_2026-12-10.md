@@ -180,3 +180,11 @@ da un proxy di segnali radar, precipitazione e fulminazioni
 entro un'area locale. Non è un riscontro indipendente di pioggia
 misurata al suolo su Giammoro. Servono osservazioni indipendenti
 e replay dei raster SRI per validare una calibrazione reale.
+
+
+Quando il raster contiene più di 20 regioni deboli, l'elenco pubblicato
+è deliberatamente troncato per il sito: il campo
+`weak_echoes_truncated` indica questa condizione e la scansione
+è etichettata `partial`. Le scansioni parziali restano consultabili
+ma **non entrano nel confronto**: l'assenza di un eco dalla lista
+incompleta non equivale ad assenza nel raster.
