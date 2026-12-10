@@ -150,17 +150,41 @@ def _holdout(rows: list[dict]) -> dict:
     }
 
 
+def _issued_sri_weak_scan(row: dict) -> dict | None:
+    """Require evidence of a recent SRI weak-echo scan at issuance.
+
+    The primary track can be VMI; the independent SRI scan must have its
+    own freshness and explicit available/failed state. A legacy null means
+    unknown coverage, never proof that no weak echoes were observed.
+    """
+    ctx = row.get("issuance_context")
+    if not isinstance(ctx, dict) or ctx.get("source") != "issuance_only":
+        return None
+    age = _num(ctx.get("weak_echo_age_minutes"))
+    if (ctx.get("weak_echo_source_product") != "SRI"
+        or ctx.get("weak_echo_scan_status") != "available"
+        or age is None or not 0 <= age <= 35):
+        return None
+    return ctx
+
+
+def _weak_distance(ctx: dict) -> float | None:
+    distance = _num(ctx.get("weak_echo_nearest_km"))
+    peak = _num(ctx.get("weak_echo_peak_mm_h"))
+    if (distance is not None and 0 <= distance <= 105
+        and peak is not None and peak >= 0.25):
+        return distance
+    return None
+
+
 def _shadow_weak_echo(rows: list[dict], radius_km: int) -> dict:
-    """Evaluate ONLY issuance-time SRI features, never verification-time radar."""
+    """Evaluate ONLY independently observed SRI issuance-time scans."""
     eligible: list[dict] = []
     for r in rows:
-        ctx = r.get("issuance_context")
-        if (not isinstance(ctx, dict) or ctx.get("source") != "issuance_only"
-            or ctx.get("radar_product") != "SRI"):
+        ctx = _issued_sri_weak_scan(r)
+        if ctx is None:
             continue
-        if ctx.get("radar_fresh") is not True:
-            continue
-        distance = _num(ctx.get("weak_echo_nearest_km"))
+        distance = _weak_distance(ctx)
         shadow = dict(r)
         shadow["candidate_signal"] = bool(r["predicted_event"] or (
             distance is not None and distance <= radius_km
@@ -193,6 +217,212 @@ def _shadow_weak_echo(rows: list[dict], radius_km: int) -> dict:
         "source": "issuance_context (registrato all'emissione, non all'esito)",
         "note": "Solo confronto esplorativo. Eco debole non significa pioggia al suolo o nucleo confermato.",
     }
+
+
+# Fixed, predeclared strategies: no retrospective threshold optimization.
+SHADOW_HORIZONS = (30, 60)
+SHADOW_RADII_KM = (10, 15, 20, 30)
+SHADOW_EMBARGO_MINUTES = 120
+MIN_SHADOW_EVENTS = 30
+MIN_SHADOW_NON_EVENTS = 100
+MIN_SHADOW_HOLDOUT_EVENTS = 10
+MIN_SHADOW_HOLDOUT_NON_EVENTS = 40
+MIN_SHADOW_EVENT_DAYS = 3
+
+
+def _chronological_shadow_split(rows: list[dict]) -> dict:
+    times = sorted({_dt(r.get("issued_at")) for r in rows if _dt(r.get("issued_at"))})
+    if len(times) < 10:
+        return {
+            "status": "insufficient_distinct_issuance_times",
+            "cutoff_utc": None, "embargo_minutes": SHADOW_EMBARGO_MINUTES,
+            "train": [], "test": [], "purged_rows": 0,
+        }
+    cutoff = times[min(len(times) - 1, max(1, int(len(times) * 0.7)))]
+    embargo = timedelta(minutes=SHADOW_EMBARGO_MINUTES)
+    train = [r for r in rows if _dt(r["issued_at"]) < cutoff - embargo]
+    test = [r for r in rows if _dt(r["issued_at"]) >= cutoff]
+    return {
+        "status": "chronological_split",
+        "cutoff_utc": cutoff.isoformat(timespec="seconds"),
+        "embargo_minutes": SHADOW_EMBARGO_MINUTES,
+        "train": train, "test": test,
+        "purged_rows": len(rows) - len(train) - len(test),
+    }
+
+
+def _shadow_cohort(rows: list[dict]) -> dict:
+    reasons = Counter()
+    cohort = []
+    for row in rows:
+        ctx = row.get("issuance_context")
+        if not isinstance(ctx, dict) or ctx.get("source") != "issuance_only":
+            reasons["legacy_without_issuance_context"] += 1
+            continue
+        if ctx.get("weak_echo_source_product") != "SRI":
+            reasons["no_independent_sri_scan_metadata"] += 1
+            continue
+        if ctx.get("weak_echo_scan_status") != "available":
+            reasons["sri_scan_unavailable_or_failed"] += 1
+            continue
+        age = _num(ctx.get("weak_echo_age_minutes"))
+        if age is None or not 0 <= age <= 35:
+            reasons["sri_scan_stale_or_undated"] += 1
+            continue
+        cohort.append(row)
+    return {"rows": cohort, "excluded": dict(reasons.most_common())}
+
+
+def _issued_strategy(row: dict, strategy: str) -> bool:
+    """NO outcome, verification radar, or future observations read here."""
+    baseline = row["predicted_event"]
+    if strategy == "operational_baseline":
+        return baseline
+    if strategy == "watch_reference_not_an_alarm":
+        return row["predicted_watch"]
+    ctx = row["issuance_context"]
+    distance = _weak_distance(ctx)
+    if strategy.startswith("baseline_plus_weak_"):
+        radius = int(strategy.rsplit("_", 1)[-1].removesuffix("km"))
+        return bool(baseline or (distance is not None and distance <= radius))
+    if strategy == "baseline_plus_weak_15km_track_good":
+        frames = _num(ctx.get("trajectory_frames"))
+        return bool(baseline or (
+            distance is not None and distance <= 15
+            and ctx.get("trajectory_quality") == "good"
+            and frames is not None and frames >= 3
+        ))
+    raise ValueError(f"Unknown shadow strategy: {strategy}")
+
+
+def _shadow_eval(rows: list[dict], strategy: str) -> dict:
+    adapted = [{**r, "shadow_signal": _issued_strategy(r, strategy)} for r in rows]
+    return _metrics(adapted, "shadow_signal")
+
+
+def _extra_shadow_cases(rows: list[dict], strategy: str) -> dict:
+    extra = [
+        r for r in rows
+        if not r["predicted_event"] and _issued_strategy(r, strategy)
+    ]
+    tp = sum(r["observed_event"] for r in extra)
+    fp = len(extra) - tp
+    return {
+        "additional_true_positives": tp,
+        "additional_false_positives": fp,
+        "additional_false_alarms_per_recovered_case":
+            round(fp / tp, 2) if tp else None,
+    }
+
+
+def radar_shadow_experiment(rows: list[dict]) -> dict:
+    """Paired 30/60 minute shadow comparison, *not* threshold selection.
+
+    Uses only recorded SRI scans available before issuance. A 70/30
+    chronological holdout with a 120-minute embargo reduces temporal
+    leakage. Overlapping storms still require external/episode validation.
+    """
+    rows = _verified_rows(rows)
+    strategies = (
+        "operational_baseline",
+        "watch_reference_not_an_alarm",
+        *(f"baseline_plus_weak_{r}km" for r in SHADOW_RADII_KM),
+        "baseline_plus_weak_15km_track_good",
+    )
+    report = {
+        "schema_version": "1.0",
+        "status": "collecting",
+        "mode": "read_only",
+        "automatic_threshold_changes": False,
+        "recommended_operational_strategy": None,
+        "label": "local-event-v2: proxy radar/pioggia/fulmini, non pluviometro locale",
+        "horizons": {},
+        "policy": {
+            "declared_strategies": list(strategies),
+            "minimum_event_samples": MIN_SHADOW_EVENTS,
+            "minimum_non_event_samples": MIN_SHADOW_NON_EVENTS,
+            "minimum_holdout_events": MIN_SHADOW_HOLDOUT_EVENTS,
+            "minimum_holdout_non_events": MIN_SHADOW_HOLDOUT_NON_EVENTS,
+            "minimum_holdout_event_days": MIN_SHADOW_EVENT_DAYS,
+            "chronological_fraction_train": 0.7,
+            "holdout_embargo_minutes": SHADOW_EMBARGO_MINUTES,
+            "watch_is_not_an_alarm": True,
+            "thresholds_were_not_optimized_on_results": True,
+        },
+        "note": (
+            "Le scansioni radar SRI devono essere registrate all'emissione. "
+            "Il track VMI può essere principale, ma non sostituisce la copertura SRI. "
+            "Righe sovrapposte ed eventi ripetuti non sono indipendenti; "
+            "nessuna strategia viene applicata al nowcast operativo."
+        ),
+    }
+    for horizon in SHADOW_HORIZONS:
+        all_rows = [r for r in rows if r["horizon_minutes"] == horizon]
+        info = _shadow_cohort(all_rows)
+        eligible = info["rows"]
+        split = _chronological_shadow_split(eligible)
+        train, test = split["train"], split["test"]
+        all_events = sum(r["observed_event"] for r in eligible)
+        all_non_events = len(eligible) - all_events
+        test_events = sum(r["observed_event"] for r in test)
+        test_non_events = len(test) - test_events
+        test_event_days = len({
+            (_dt(r["verified_at"]) or _dt(r["issued_at"])).date()
+            for r in test if r["observed_event"]
+        })
+        readiness = (
+            len(eligible) >= (MIN_SHADOW_EVENTS + MIN_SHADOW_NON_EVENTS)
+            and all_events >= MIN_SHADOW_EVENTS
+            and all_non_events >= MIN_SHADOW_NON_EVENTS
+            and test_events >= MIN_SHADOW_HOLDOUT_EVENTS
+            and test_non_events >= MIN_SHADOW_HOLDOUT_NON_EVENTS
+            and test_event_days >= MIN_SHADOW_EVENT_DAYS
+            and len(train) > 0
+        )
+        cohort_metrics = {
+            strategy: {
+                "whole_eligible_cohort": _shadow_eval(eligible, strategy),
+                "earlier_train": _shadow_eval(train, strategy),
+                "later_holdout": _shadow_eval(test, strategy),
+                "holdout_extra_vs_baseline": _extra_shadow_cases(test, strategy),
+            }
+            for strategy in strategies
+        }
+        report["horizons"][str(horizon)] = {
+            "status": "exploratory_sample_mature_not_validated" if readiness else "insufficient_issuance_data",
+            "all_verified_rows": len(all_rows),
+            "excluded": info["excluded"],
+            "eligible_sri_scans": len(eligible),
+            "eligible_positive_events": all_events,
+            "eligible_negative_events": all_non_events,
+            "eligible_with_weak_echo": sum(
+                _weak_distance(r["issuance_context"]) is not None for r in eligible
+            ),
+            "eligible_verified_no_weak_echo": sum(
+                _weak_distance(r["issuance_context"]) is None for r in eligible
+            ),
+            "chronological_split": {
+                "status": split["status"],
+                "cutoff_utc": split["cutoff_utc"],
+                "embargo_minutes": split["embargo_minutes"],
+                "train_rows": len(train), "holdout_rows": len(test),
+                "purged_rows": split["purged_rows"],
+                "holdout_event_samples": test_events,
+                "holdout_non_event_samples": test_non_events,
+                "holdout_distinct_positive_dates": test_event_days,
+            },
+            "strategies": cohort_metrics,
+            "note": (
+                "POD, FAR e CSI calcolati sul medesimo sottoinsieme SRI. "
+                "Eventi verificati sovrapposti possono essere dipendenti. "
+                "Anche un campione maturo è solo una valutazione esplorativa, "
+                "non una probabilità calibrata né un trigger di allerta."
+            ),
+        }
+    if all(r["status"] == "exploratory_sample_mature_not_validated"
+           for r in report["horizons"].values()):
+        report["status"] = "exploratory_samples_available"
+    return report
 
 
 def verification_replay(history: dict) -> dict:
@@ -336,6 +566,7 @@ def build(history: dict, trajectory: dict, cumulative: dict | None = None) -> di
         "automatic_threshold_changes": False,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "historical_verification": verification_replay(history),
+        "radar_shadow_30_60": radar_shadow_experiment(history.get("rows") or []),
         "radar_centroid_continuity": centroid_replay(trajectory),
         "cumulative_reference": {
             "metric_version": (cumulative.get("summary") or {}).get("metric_version"),
