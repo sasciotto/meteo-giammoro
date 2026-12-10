@@ -143,11 +143,24 @@ def make_snapshot(data: dict, issued_at):
         and radar_age is not None
         and 0 <= radar_age <= 35
     )
-    weak_echoes = tr.get("sri_weak_echoes") or tr.get("weak_echoes") or []
+    # The SRI weak-echo scan is acquired independently from the primary
+    # tracked product. The main tracked cell may be VMI; do not throw away
+    # valid SRI echoes or infer an empty scan from a failed SRI download.
+    sri_stamp = base.parse_iso(tr.get("sri_weak_echo_timestamp"))
+    sri_age = (
+        (issued_at - sri_stamp).total_seconds() / 60
+        if sri_stamp is not None else None
+    )
+    sri_available = (
+        tr.get("sri_weak_echo_status") == "available"
+        and isinstance(tr.get("sri_weak_echoes"), list)
+        and sri_age is not None and 0 <= sri_age <= 35
+    )
     valid_weak = [
         (base.num(echo.get("distance_km")), base.num(echo.get("peak_value")))
-        for echo in weak_echoes if isinstance(echo, dict)
-    ] if radar_fresh and product == "SRI" else []
+        for echo in (tr.get("sri_weak_echoes") or [])
+        if isinstance(echo, dict)
+    ] if sri_available else []
     near_weak = sorted(
         ((distance, peak) for distance, peak in valid_weak
          if distance is not None and 0 <= distance <= 105
@@ -163,6 +176,9 @@ def make_snapshot(data: dict, issued_at):
         "radar_age_minutes": radar_age,
         "radar_fresh": radar_fresh,
         "nearest_structured_km": radar.get("local_nearest_distance_km"),
+        "weak_echo_source_product": "SRI",
+        "weak_echo_scan_status": "available" if sri_available else "unavailable",
+        "weak_echo_age_minutes": round(sri_age, 1) if sri_age is not None else None,
         "weak_echo_nearest_km": near_weak[0][0] if near_weak else None,
         "weak_echo_peak_mm_h": near_weak[0][1] if near_weak else None,
         "trajectory_quality": (tr.get("track_quality", {}) or {}).get("status"),

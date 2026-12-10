@@ -151,6 +151,8 @@ def test_snapshot_captures_fresh_weak_echo_only_at_issuance():
     data = multi_cell_data()
     data["nowcast_tracking"].update({
         "product": "SRI", "timestamp": "2026-10-21T11:55:00+00:00",
+        "sri_weak_echo_status": "available",
+        "sri_weak_echo_timestamp": "2026-10-21T11:55:00+00:00",
         "sri_weak_echoes": [
             {"distance_km": 10.1, "peak_value": 1.6},
             {"distance_km": 5.9, "peak_value": 1.3},
@@ -178,9 +180,48 @@ def test_stale_radar_weak_echo_is_not_stored_as_issuance_precursor():
     data = multi_cell_data()
     data["nowcast_tracking"].update({
         "product": "SRI", "age_minutes": 70,
+        "sri_weak_echo_status": "available",
+        "sri_weak_echo_timestamp": "2026-10-21T10:50:00+00:00",
         "sri_weak_echoes": [{"distance_km": 4.0, "peak_value": 1.8}],
     })
     issued = v2.make_snapshot(data, datetime(2026, 10, 21, 12, tzinfo=timezone.utc))
     context = issued["prediction"]["issuance_context"]
     assert context["radar_fresh"] is False
     assert context["weak_echo_nearest_km"] is None
+
+
+def test_vmi_main_track_keeps_independent_recent_sri_weak_echo():
+    data = multi_cell_data()
+    data["nowcast_tracking"].update({
+        "product": "VMI",
+        "sri_weak_echo_status": "available",
+        "sri_weak_echo_timestamp": "2026-10-21T11:55:00+00:00",
+        "sri_weak_echoes": [{"distance_km": 8.2, "peak_value": 1.1}],
+    })
+    snap = v2.make_snapshot(data, datetime(2026, 10, 21, 12, 0, tzinfo=timezone.utc))
+    ctx = snap["prediction"]["issuance_context"]
+    assert ctx["radar_product"] == "VMI"
+    assert ctx["weak_echo_source_product"] == "SRI"
+    assert ctx["weak_echo_scan_status"] == "available"
+    assert ctx["weak_echo_nearest_km"] == 8.2
+    assert ctx["weak_echo_age_minutes"] == 5.0
+
+
+def test_empty_sri_scan_distinct_from_failed_or_stale_sri_scan():
+    data = multi_cell_data()
+    data["nowcast_tracking"].update({
+        "sri_weak_echo_status": "available",
+        "sri_weak_echo_timestamp": "2026-10-21T11:55:00+00:00",
+        "sri_weak_echoes": [],
+    })
+    now = datetime(2026, 10, 21, 12, 0, tzinfo=timezone.utc)
+    clean = v2.make_snapshot(data, now)["prediction"]["issuance_context"]
+    assert clean["weak_echo_scan_status"] == "available"
+    assert clean["weak_echo_nearest_km"] is None
+    data["nowcast_tracking"]["sri_weak_echo_status"] = "unavailable"
+    missing = v2.make_snapshot(data, now)["prediction"]["issuance_context"]
+    assert missing["weak_echo_scan_status"] == "unavailable"
+    data["nowcast_tracking"]["sri_weak_echo_status"] = "available"
+    data["nowcast_tracking"]["sri_weak_echo_timestamp"] = "2026-10-21T11:00:00+00:00"
+    stale = v2.make_snapshot(data, now)["prediction"]["issuance_context"]
+    assert stale["weak_echo_scan_status"] == "unavailable"

@@ -58,11 +58,13 @@ def test_replay_ignores_outcome_radar_as_issuance_weak_echo():
 
 def test_replay_requires_issuance_source_and_fresh_sri():
     good = {
-        "source": "issuance_only", "radar_product": "SRI", "radar_fresh": True,
-        "weak_echo_nearest_km": 12,
+        "source": "issuance_only", "radar_product": "VMI",
+        "weak_echo_source_product": "SRI",
+        "weak_echo_scan_status": "available", "weak_echo_age_minutes": 5,
+        "weak_echo_nearest_km": 12, "weak_echo_peak_mm_h": 1.1,
     }
-    stale = {**good, "radar_fresh": False}
-    vmi = {**good, "radar_product": "VMI"}
+    stale = {**good, "weak_echo_age_minutes": 80}
+    vmi = {**good, "weak_echo_source_product": "VMI"}
     rows = [
         row("good", 30, event=True, ctx=good, minute=0),
         row("stale", 30, event=True, ctx=stale, minute=15),
@@ -134,3 +136,121 @@ def test_chronological_split_never_uses_future_for_earlier_set():
     assert holdout["status"] == "descriptive_only"
     assert holdout["earlier"]["operational"]["samples"] == 21
     assert holdout["later_holdout"]["operational"]["samples"] == 9
+
+
+def issued_sri(*, weak=12.0, peak=1.1, age=5, product="VMI",
+               coverage="available", quality="good", frames=3):
+    return {
+        "source": "issuance_only",
+        "radar_product": product,
+        "weak_echo_source_product": "SRI",
+        "weak_echo_scan_status": coverage,
+        "weak_echo_age_minutes": age,
+        "weak_echo_nearest_km": weak,
+        "weak_echo_peak_mm_h": peak,
+        "trajectory_quality": quality,
+        "trajectory_frames": frames,
+    }
+
+
+def test_shadow_compares_same_30min_cases_and_vmi_primary_can_have_sri_scan():
+    rows = [
+        row("hit", 30, event=True, forecast=True, minute=0, ctx=issued_sri(weak=None, peak=None)),
+        row("recovered", 30, event=True, forecast=False, minute=15, ctx=issued_sri(weak=11)),
+        row("false-positive", 30, event=False, forecast=False, minute=30, ctx=issued_sri(weak=13)),
+        row("quiet", 30, event=False, forecast=False, minute=45, ctx=issued_sri(weak=None, peak=None)),
+        row("miss-with-no-echo", 30, event=True, forecast=False, minute=60, ctx=issued_sri(weak=None, peak=None)),
+    ]
+    got = replay.radar_shadow_experiment(rows)["horizons"]["30"]
+    assert got["status"] == "insufficient_issuance_data"
+    assert got["eligible_sri_scans"] == 5
+    assert got["eligible_with_weak_echo"] == 2
+    assert got["eligible_verified_no_weak_echo"] == 3
+    assert got["strategies"]["operational_baseline"]["whole_eligible_cohort"]["true_positive"] == 1
+    assert got["strategies"]["baseline_plus_weak_10km"]["whole_eligible_cohort"]["true_positive"] == 1
+    expanded = got["strategies"]["baseline_plus_weak_15km"]["whole_eligible_cohort"]
+    assert expanded["true_positive"] == 2
+    assert expanded["false_positive"] == 1
+    assert got["strategies"]["baseline_plus_weak_15km"]["holdout_extra_vs_baseline"]["additional_true_positives"] == 0
+    assert got["chronological_split"]["status"] == "insufficient_distinct_issuance_times"
+
+
+def test_shadow_no_coverage_is_not_interpreted_as_dry_observation():
+    rows = [
+        row("missing", 30, event=True, minute=0, ctx=issued_sri(coverage="unavailable")),
+        row("old", 30, event=True, minute=15, ctx=issued_sri(age=38)),
+        row("legacy", 30, event=True, minute=30, ctx={"radar_product": "SRI"}),
+        row("fresh-empty", 30, event=False, minute=45, ctx=issued_sri(weak=None, peak=None)),
+        row("misnamed", 30, event=False, minute=60, ctx={
+            **issued_sri(weak=2), "weak_echo_source_product": "VMI"
+        }),
+    ]
+    got = replay.radar_shadow_experiment(rows)["horizons"]["30"]
+    assert got["eligible_sri_scans"] == 1
+    assert got["eligible_verified_no_weak_echo"] == 1
+    assert got["excluded"]["sri_scan_unavailable_or_failed"] == 1
+    assert got["excluded"]["sri_scan_stale_or_undated"] == 1
+    assert got["excluded"]["no_independent_sri_scan_metadata"] == 1
+    assert got["excluded"]["legacy_without_issuance_context"] == 1
+
+
+def test_shadow_uses_only_issuance_features_not_future_radar_or_driver():
+    case = row("precursor", 60, event=True, forecast=False, minute=0,
+               ctx=issued_sri(weak=22, peak=0.9))
+    future = dict(case)
+    future["radar_distance_km"] = 0.1
+    future["event_drivers"] = ["radar_15km"]
+    baseline = replay.radar_shadow_experiment([case])["horizons"]["60"]["strategies"]
+    after = replay.radar_shadow_experiment([future])["horizons"]["60"]["strategies"]
+    assert baseline == after
+    assert after["baseline_plus_weak_20km"]["whole_eligible_cohort"]["true_positive"] == 0
+    assert after["baseline_plus_weak_30km"]["whole_eligible_cohort"]["true_positive"] == 1
+
+
+def test_shadow_quality_gating_is_distinct_from_distance_only():
+    rows = [
+        row("good", 30, event=True, minute=0, ctx=issued_sri(weak=8, frames=3, quality="good")),
+        row("degraded", 30, event=False, minute=15,
+            ctx=issued_sri(weak=8, frames=2, quality="degraded")),
+    ]
+    strategies = replay.radar_shadow_experiment(rows)["horizons"]["30"]["strategies"]
+    loose = strategies["baseline_plus_weak_15km"]["whole_eligible_cohort"]
+    strict = strategies["baseline_plus_weak_15km_track_good"]["whole_eligible_cohort"]
+    assert loose["true_positive"] == strict["true_positive"] == 1
+    assert loose["false_positive"] == 1
+    assert strict["false_positive"] == 0
+
+
+def test_shadow_holdout_purges_overlap_and_never_promotes_strategy():
+    cohort = [
+        row(f"obs{i}", 30, event=i % 4 == 0, forecast=False,
+            minute=i * 180, ctx=issued_sri(
+                weak=7 if i % 4 == 0 else None,
+                peak=1.2 if i % 4 == 0 else None,
+            ))
+        for i in range(200)
+    ]
+    report = replay.radar_shadow_experiment(cohort)
+    group = report["horizons"]["30"]
+    split = group["chronological_split"]
+    assert group["status"] == "exploratory_sample_mature_not_validated"
+    assert split["train_rows"] >= 120
+    assert split["holdout_rows"] >= 50
+    assert split["holdout_event_samples"] >= 10
+    assert split["embargo_minutes"] == 120
+    assert report["status"] == "collecting"  # 60 min horizon is still empty
+    assert report["recommended_operational_strategy"] is None
+    assert report["automatic_threshold_changes"] is False
+
+
+def test_shadow_strategies_identical_across_overlapping_horizons_if_same_issued_features():
+    rows = [
+        row("same-issue", h, event=(h == 30), forecast=False,
+            minute=0, ctx=issued_sri(weak=5, peak=1.1))
+        for h in (30, 60)
+    ]
+    output = replay.radar_shadow_experiment(rows)
+    assert output["horizons"]["30"]["eligible_sri_scans"] == 1
+    assert output["horizons"]["60"]["eligible_sri_scans"] == 1
+    assert output["horizons"]["30"]["strategies"]["baseline_plus_weak_10km"]["whole_eligible_cohort"]["true_positive"] == 1
+    assert output["horizons"]["60"]["strategies"]["baseline_plus_weak_10km"]["whole_eligible_cohort"]["false_positive"] == 1
