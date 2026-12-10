@@ -190,6 +190,15 @@ def assess_tracking_quality(data: dict) -> dict:
             penalty += 6
             reasons.append(f"residuo traiettoria {residual:.1f} km")
 
+    # Even a geometrically plausible vector based on two frames alone is
+    # provisional: it cannot substantiate a confirmed nucleus trajectory.
+    frames = int(motion.get("frames") or 0)
+    if motion.get("status") == "tracked" and 0 < frames < 3:
+        if status == "good":
+            status = "degraded"
+        penalty += 4
+        reasons.append("solo due scansioni radar: traiettoria provvisoria")
+
     if status == "suspect":
         motion["status"] = "suspect_association"
         motion["approaching"] = False
