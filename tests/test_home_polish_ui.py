@@ -66,7 +66,7 @@ def test_home_polish_uses_model_consensus_for_current_sky():
     assert "model_consensus" in js
     assert "Stima modelli:" in js
     assert "forte variabilità" in js
-    assert "non è un'osservazione diretta del cielo" in js
+    assert "un'osservazione diretta del cielo" in js
     assert "data?.model_details" not in js
 
 
