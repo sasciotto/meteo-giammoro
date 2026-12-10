@@ -291,7 +291,7 @@ def run():
                           timestamp:ts(0),track_id:id,tracked_cell:current,candidates:[current],
                           track_history:history,association:{status:'matched'},
                           track_quality:{status:'good'},
-                          motion:{status:'tracked',direction_deg:105,speed_kmh:17,
+                          motion:{status:'tracked',frames:3,direction_deg:105,speed_kmh:17,
                             approach_rate_kmh:-16,approaching:false,eta_minutes:null}
                         }
                       });
