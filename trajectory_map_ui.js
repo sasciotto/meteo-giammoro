@@ -1081,7 +1081,7 @@
   window.renderTrajectoryMap=m=>{
     lastModel=m;
     pause();
-    if(m.demo){satelliteView='radar';frameIndex=manifest?.frames?.length-1||-1;}
+    if(m.demo){viewFocus='rain';satelliteView='radar';frameIndex=manifest?.frames?.length-1||-1;}
     // Existing trajectory rendering replaces its innerHTML; map must be remounted.
     const node=byId('trajectoryGeoMap');
     teardownStaleMap(node);
