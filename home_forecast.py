@@ -55,8 +55,14 @@ def _lightning_count(data: dict, radius: int) -> int | None:
 def current_summary(data: dict, now: datetime) -> dict[str, Any]:
     metrics = ((data.get("territory", {}) or {}).get("metrics", {}) or {})
     tr = data.get("nowcast_tracking", {}) or {}
-    hazard = tr.get("hazard_cell") or tr.get("cell") or {}
-    motion = tr.get("motion", {}) or {}
+    # A cached radar cell cannot be described as a current local phenomenon.
+    radar_age = num(tr.get("age_minutes"))
+    radar_fresh = (
+        tr.get("status") == "detected"
+        and radar_age is not None and 0 <= radar_age <= 35
+    )
+    hazard = (tr.get("hazard_cell") or tr.get("cell") or {}) if radar_fresh else {}
+    motion = (tr.get("motion", {}) or {}) if radar_fresh else {}
     rain = num((metrics.get("rain_1h", {}) or {}).get("value"))
     cloud = num((metrics.get("cloud_cover", {}) or {}).get("value"))
     flashes20 = _lightning_count(data, 20)
@@ -89,9 +95,28 @@ def current_summary(data: dict, now: datetime) -> dict[str, Any]:
     return {**style, "status_label": status_label, "status_class": status_class, "short_term": short, "storm": storm}
 
 
+def _confirmed_arrival_eta(data: dict, motion: dict) -> float | None:
+    """ETA is informative only for a recent, coherent trajectory towards the area."""
+    tr = data.get("nowcast_tracking", {}) or {}
+    age = num(tr.get("age_minutes"))
+    frames = num(motion.get("frames"))
+    closest = num(motion.get("closest_approach_km"))
+    eta = num(motion.get("eta_minutes"))
+    if not (
+        tr.get("status") == "detected" and age is not None and 0 <= age <= 35
+        and (tr.get("track_quality", {}) or {}).get("status") == "good"
+        and motion.get("status") == "tracked" and motion.get("approaching") is True
+        and frames is not None and frames >= 3
+        and eta is not None and 0 <= eta <= 180
+        and (closest is None or closest <= 15)
+    ):
+        return None
+    return eta
+
+
 def short_term_summary(data: dict, hazard: dict, motion: dict, flashes20: int | None) -> dict[str, str]:
     dist = num(hazard.get("distance_km"))
-    eta = num(motion.get("eta_minutes")) if motion.get("status") == "tracked" else None
+    eta = _confirmed_arrival_eta(data, motion)
     level = str((data.get("nowcast", {}) or {}).get("level") or "").lower()
     if flashes20 is not None and flashes20 > 0:
         return {"title": "Temporali da seguire", "text": f"Osservati {flashes20} flash entro 20 km da Giammoro.", "icon": "⛈"}
@@ -110,7 +135,7 @@ def short_term_summary(data: dict, hazard: dict, motion: dict, flashes20: int | 
 
 def storm_summary(data: dict, hazard: dict, motion: dict, flashes20: int | None) -> dict[str, str]:
     dist = num(hazard.get("distance_km"))
-    eta = num(motion.get("eta_minutes")) if motion.get("status") == "tracked" else None
+    eta = _confirmed_arrival_eta(data, motion)
     if flashes20 is not None and flashes20 > 0:
         return {"title": "Fulmini nelle vicinanze", "text": f"Rilevati {flashes20} flash entro 20 km da Giammoro.", "icon": "⛈"}
     if eta is not None and eta <= 180:
