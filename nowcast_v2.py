@@ -471,15 +471,21 @@ def run(data_path: Path, previous_path: Path|None=None, history_path: Path|None=
     data=json.loads(data_path.read_text(encoding="utf-8")); prev=json.loads(previous_path.read_text(encoding="utf-8")) if previous_path and previous_path.exists() else {}
     rlat,rlon=float(collector.REF["latitude"]),float(collector.REF["longitude"])
     tr={"status":"unavailable","motion":{"status":"unavailable"}}; errors=[]
-    sri_weak_echoes=[]; sri_echo_timestamp=None
+    sri_weak_echoes=[]; sri_echo_timestamp=None; sri_weak_echo_status='unavailable'
     for product in ("SRI","VMI"):
         try:
             latest=collector.dpc_last_product(product); ts=int(latest["time"]); raw=collector.dpc_download_product(product,ts)
             detection=extract_candidates(raw,rlat,rlon,product)
             stamp=datetime.fromtimestamp(ts/1000,tz=ZoneInfo("UTC")).astimezone(collector.TZ); timestamp=stamp.isoformat(timespec="minutes"); age=max(0,int((collector.now_local()-stamp).total_seconds()/60))
             if product=="SRI":
-                sri_weak_echoes=detection.get("weak_echoes",[])
-                sri_echo_timestamp=timestamp
+                # Missing SRI raster != verified absence of weak echoes.
+                sri_weak_echo_status=(
+                    "available" if detection.get("status") in {"detected","no_cell"}
+                    and isinstance(detection.get("weak_echoes"),list) else "unavailable"
+                )
+                if sri_weak_echo_status=="available":
+                    sri_weak_echoes=detection["weak_echoes"]
+                    sri_echo_timestamp=timestamp
             candidate_tracking=build_tracking(detection,prev.get("nowcast_tracking") if prev else None,timestamp,age,rlat,rlon)
             if candidate_tracking.get("status")=="detected":
                 tr=candidate_tracking; break
@@ -491,6 +497,7 @@ def run(data_path: Path, previous_path: Path|None=None, history_path: Path|None=
     # primary tracked product. Their original acquisition time is explicit.
     tr["sri_weak_echoes"]=sri_weak_echoes
     tr["sri_weak_echo_timestamp"]=sri_echo_timestamp
+    tr["sri_weak_echo_status"]=sri_weak_echo_status
     if errors:
         tr["errors"]=errors
     lightning=fetch_lightning(collector,rlat,rlon)
