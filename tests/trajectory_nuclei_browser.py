@@ -80,13 +80,14 @@ window.__radarMapUrls=[];
 window.__mtgWmsRequests=[];
 window.__radarMapMapCount=0;
 window.__radarMapRemoved=0;
+window.__radarMapBounds=[];
 window.L = {
   map(node){
     node.dataset.mapInitialized='true';
     window.__radarMapMapCount++;
     return {
       attributionControl:{addAttribution(){}},
-      setView(){return this;},fitBounds(){return this;},
+      setView(){return this;},fitBounds(bounds){window.__radarMapBounds.push(bounds);return this;},
       invalidateSize(){},remove(){window.__radarMapRemoved++},
       removeLayer(layer){layer.removed=true}
     };
@@ -137,6 +138,16 @@ def run():
                     page.locator("#expertBtn").click()
                     box=page.locator("#trajectoryNucleiSection")
                     assert box.is_visible()
+                    assert box.locator("#radar2Top").is_visible()
+                    assert box.locator("#radar2Summary").is_visible()
+                    assert not box.locator("#radar2Advanced").evaluate("el=>el.open")
+                    assert box.locator('[data-radar2-focus="rain"]').get_attribute("aria-pressed")=="true"
+                    assert box.locator("#radar2SummaryText").is_visible()
+                    assert box.locator("#trajectoryGeoMap").is_visible()
+                    # The technical data remain available, but are collapsed in
+                    # the public view. Open them to exercise legacy controls.
+                    box.locator("#radar2Advanced > summary").click()
+                    assert box.locator("#radar2Advanced").evaluate("el=>el.open")
                     assert page.locator("#trajectoryMovement").inner_text().startswith(
                         "Movimento non verificabile"
                     ), "One-frame real observation must not claim validated motion"
@@ -152,6 +163,36 @@ def run():
                         "() => document.querySelector('#trajectoryGeoMap')?.dataset.mapInitialized==='true' && document.querySelector('#trajectoryRadarFrameLabel')?.textContent.includes('fotogramma 3/3')")
                     assert "SRI osservato" in box.locator("#trajectoryRadarFrameLabel").inner_text()
                     assert box.locator("#trajectoryRadarTimeline").is_enabled()
+                    # Radar 2.0: one map, three understandable views and a
+                    # 30/105 km extent selector that never modifies alerts.
+                    box.locator('[data-radar2-radius="105"]').click()
+                    assert box.locator('[data-radar2-radius="105"]').get_attribute("aria-pressed")=="true"
+                    assert "105 km" in box.locator("#radar2MapScope").inner_text()
+                    assert page.evaluate("window.__radarMapBounds.at(-1)[1][0]-window.__radarMapBounds.at(-1)[0][0]")>1.5
+                    box.locator('[data-radar2-radius="30"]').click()
+                    assert box.locator('[data-radar2-radius="30"]').get_attribute("aria-pressed")=="true"
+                    box.locator('[data-radar2-focus="clouds"]').click()
+                    assert box.locator('[data-radar2-focus="clouds"]').get_attribute("aria-pressed")=="true"
+                    assert "Nuvole" in box.locator("#radar2SummaryTitle").inner_text()
+                    page.wait_for_function("() => document.querySelector('#trajectorySatelliteStatus')?.textContent.includes('MTG')")
+                    box.locator('[data-radar2-focus="lightning"]').click()
+                    assert box.locator('[data-radar2-focus="lightning"]').get_attribute("aria-pressed")=="true"
+                    assert "Fulmini" in box.locator("#radar2SummaryTitle").inner_text()
+                    assert box.locator("#trajectoryUnifiedPlay").is_disabled(), "No geolocated historical lightning frames"
+                    assert "nessuna posizione" in box.locator("#trajectoryLiveLegend").inner_text()
+                    box.locator('[data-radar2-focus="rain"]').click()
+                    assert box.locator("#trajectoryUnifiedPlay").is_enabled()
+                    assert "SRI osservato" in box.locator("#trajectoryRadarFrameLabel").inner_text()
+                    box.locator("#radar2Other").click()
+                    assert box.locator("#radar2More").is_visible()
+                    assert box.locator("#radar2Other").get_attribute("aria-expanded")=="true"
+                    box.locator('[data-radar2-integrated="wind"]').click()
+                    assert box.locator('[data-radar2-integrated="wind"]').get_attribute("aria-pressed")=="true"
+                    box.locator('[data-radar2-integrated="wind"]').click()
+                    box.locator("#radar2Other").click()
+                    assert not box.locator("#radar2More").is_visible()
+                    assert box.locator("#radar2Advanced").evaluate("el=>el.open")
+
                     assert page.evaluate("window.__radarMapUrls.length")>=1
                     assert box.locator("#trajectoryTechnicalDetails").is_visible()
                     assert not box.locator("#trajectoryTechnicalDetails").evaluate("el=>el.open")
@@ -216,6 +257,8 @@ def run():
                       el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}));
                     }""")
                     assert box.locator("#trajectoryUnifiedCompare").is_disabled()
+                    assert not box.locator(".radar2-sources").evaluate("el=>el.open")
+                    box.locator(".radar2-sources > summary").click()
                     assert "non disponibile all’istante" in box.locator("#trajectoryUnifiedSources").inner_text()
                     assert "nessuna osservazione" in box.locator("#trajectoryRadarFrameLabel").inner_text().lower() or "non disponibile" in box.locator("#trajectoryRadarFrameLabel").inner_text().lower()
                     assert not box.locator("#trajectoryIntensityLegend").is_visible()

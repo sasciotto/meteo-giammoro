@@ -35,6 +35,42 @@
     infraredManifest=null, infraredLoading=null, infraredVersion='', infraredIndex=1,
     unifiedTime=null, unifiedPlay=false, compareAligned=false;
   const integrated={nuclei:true,lightning:true,wind:false,stations:false};
+  let mapRadiusKm=30;
+  let viewFocus='rain';
+  function fitArea(radius){
+    if(!map)return;
+    const r=radius===105?105:30;
+    const lat=r/111.32,lon=r/(111.32*Math.cos(CENTER[0]*Math.PI/180));
+    map.fitBounds([[CENTER[0]-lat,CENTER[1]-lon],
+                   [CENTER[0]+lat,CENTER[1]+lon]],{
+      padding:[14,14],maxZoom:r===30?11:9
+    });
+  }
+  window.setTrajectoryMapExtent=radius=>{
+    mapRadiusKm=Number(radius)===105?105:30;
+    fitArea(mapRadiusKm);
+  };
+  window.setTrajectoryMapFocus=view=>{
+    if(!['rain','clouds','lightning'].includes(view))return;
+    viewFocus=view;
+    pause();forecastHorizon=0;compareAligned=false;
+    if(view==='clouds'){
+      satelliteView='infrared';
+      showRadar=false;
+      loadInfrared().then(()=>{
+        if(satelliteView==='infrared'&&byId('trajectoryGeoMap'))updateOverlay();
+      });
+    }else if(view==='lightning'){
+      satelliteView='radar';showRadar=false;
+      integrated.nuclei=false;integrated.lightning=true;
+    }else{
+      satelliteView='radar';showRadar=true;
+      integrated.nuclei=true;integrated.lightning=true;
+    }
+    window.radar2SetActiveFocus?.(view);
+    updateOverlay();
+    if(map)updateIntegratedInfo();
+  };
 
   function styles(){
     if(byId('trajectoryMapStyles'))return;
@@ -250,7 +286,10 @@
       (parseTime(manifest?.frames?.[manifest.frames.length-1]?.time)??ticks[ticks.length-1]??null);
     const index=ticks.indexOf(active);
     const wmsUnverified=satelliteView==='cloudtype'||satelliteView==='geocolour';
-    const enabled=ticks.length>0&&!lastModel?.demo&&forecastHorizon===0&&!wmsUnverified;
+    // MTG-LI has aggregate counts, not a historically geolocated flash timeline.
+    // The same clock can replay SRI/IR, but must not animate invented flashes.
+    const enabled=ticks.length>0&&!lastModel?.demo&&forecastHorizon===0&&!wmsUnverified&&
+      viewFocus!=='lightning'&&(viewFocus!=='clouds'||(infraredManifest?.frames||[]).length>0);
     slider.min='0';slider.max=String(Math.max(0,ticks.length-1));
     slider.value=String(Math.max(0,index));
     slider.disabled=!enabled;
@@ -262,7 +301,11 @@
     const ir=active===null?null:nearestAt(infraredManifest?.frames||[],active);
     const skew=radar&&ir?Math.abs(parseTime(radar.time)-parseTime(ir.time))/60000:null;
     const forecast=forecastHorizon>0;
-    status.textContent=lastModel?.demo?
+    status.textContent=viewFocus==='lightning'&&!lastModel?.demo?
+      'Fulmini MTG-LI: solo ultimo conteggio areale osservato. Replay storico e posizioni dei singoli flash non disponibili.':
+      viewFocus==='clouds'&&!(infraredManifest?.frames||[]).length&&!lastModel?.demo?
+      'Nuvole MTG IR: nessuna immagine con orario verificato disponibile. Nessun fotogramma inventato.':
+      lastModel?.demo?
       'SIMULAZIONE: cronologia delle osservazioni reali disattivata.':
       forecast?
       'PREVISIONE SPERIMENTALE +'+forecastHorizon+' min · fuori dalla cronologia delle osservazioni. Nessun dato futuro osservato.':
@@ -430,6 +473,8 @@
     const radarInfo=satelliteView!=='radar'
       ? 'Vista satellitare: '+(satelliteView==='infrared'?'IR 10,5 µm':SATELLITE_LAYERS[satelliteView]?.label||'MTG')+
         ' · SRI nascosto; nessuna sincronizzazione implicita'
+      : !showRadar
+        ? 'SRI: livello nascosto per la vista fulmini'
       : radarFrame&&timeFresh(radarFrame.time,40)
         ? 'SRI osservato: '+clock(radarFrame.time)
         : 'SRI: acquisizione recente non verificabile';
@@ -488,6 +533,8 @@
     let items=['<span><i style="background:#147f62"></i>Giammoro · raggio 30 km</span>'];
     if(m.demo){
       items.push('<span>SIMULAZIONE · nessun dato meteo reale</span>');
+    }else if(viewFocus==='lightning'){
+      items.push('<span>Vista fulmini MTG-LI: conteggio in area 30 km; nessuna posizione geografica puntuale</span>');
     }else if(forecast){
       items.push('<span><i style="background:#125f91"></i>Proiezione +'+forecastHorizon+' min · sperimentale, NON osservata</span>');
     }else if(satelliteView==='infrared'){
@@ -551,6 +598,16 @@
       toggle.setAttribute('aria-pressed',String(showRadar));}
     if(!el)return;
     if(lastModel?.demo){el.textContent='SIMULAZIONE: fotogrammi radar reali nascosti. I nuclei sono inventati.';return;}
+    if(viewFocus==='lightning'){
+      const lightning=lastModel?.data?.lightning||{};
+      const count=Number(lightning.radii?.['30']?.flash_count);
+      el.textContent=lightning.status==='ok'&&timeFresh(lightning.observed_at,35)&&
+        Number.isFinite(count)?
+        'MTG-LI: '+count+' flash osservati entro 30 km · '+clock(lightning.observed_at)+
+          ' · non localizzati individualmente':
+        'MTG-LI: dato non disponibile o non recente; nessuna assenza di fulmini dedotta.';
+      return;
+    }
     if(satelliteView==='infrared'){
       const ir=infraredFrame();
       el.textContent=ir?'SATELLITE MTG IR10,5 osservato · '+clock(ir.time)+
@@ -638,7 +695,7 @@
           const rad=bearing*Math.PI/180;
           const end=[lat+km*Math.cos(rad)/111.32,
                      lon+km*Math.sin(rad)/(111.32*Math.cos(lat*Math.PI/180))];
-          L.polyline([[lat,lon],end],{color:'#07548c',weight:4,opacity:.9})
+          L.polyline([[lat,lon],end],{color:'#07548c',weight:4,opacity:.9,dashArray:'6 6'})
             .addTo(vectors).bindPopup(
               'Vettore sperimentale optical flow · '+speed.toFixed(1)+' km/h'+
               ' · direzione '+bearing.toFixed(0)+'° · non previsione d\'impatto');
@@ -904,7 +961,10 @@
         if(view!=='radar'&&view!=='infrared'&&!SATELLITE_LAYERS[view])return;
         if(lastModel?.demo&&view!=='radar')return;
         satelliteView=view;
-        pause();forecastHorizon=0;compareAligned=false;updateOverlay();
+        viewFocus=view==='radar'?'rain':'clouds';
+        pause();forecastHorizon=0;compareAligned=false;
+        window.radar2SetActiveFocus?.(viewFocus);
+        updateOverlay();
         if(view==='infrared'){
           loadInfrared().then(()=>{
             if(satelliteView==='infrared'&&document.getElementById('trajectoryGeoMap'))updateOverlay();
@@ -981,9 +1041,7 @@
     if(pairedPane){pairedPane.style.zIndex='370';pairedPane.style.pointerEvents='none';}
     vectors=L.layerGroup().addTo(map);
     // Start at the 30 km operational observation area; users can freely zoom out.
-    map.fitBounds([[37.922,14.965],[38.482,15.671]],{
-      padding:[14,14],maxZoom:11
-    });
+    fitArea(mapRadiusKm);
     window.setTimeout(()=>map?.invalidateSize?.(),0);
   }
   async function show(){
@@ -1023,7 +1081,7 @@
   window.renderTrajectoryMap=m=>{
     lastModel=m;
     pause();
-    if(m.demo){satelliteView='radar';frameIndex=manifest?.frames?.length-1||-1;}
+    if(m.demo){viewFocus='rain';satelliteView='radar';frameIndex=manifest?.frames?.length-1||-1;}
     // Existing trajectory rendering replaces its innerHTML; map must be remounted.
     const node=byId('trajectoryGeoMap');
     teardownStaleMap(node);

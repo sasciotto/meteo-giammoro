@@ -81,3 +81,23 @@ def test_confirmed_trajectory_requires_three_coherent_observations():
     js = Path("trajectory_nuclei_ui.js").read_text(encoding="utf-8")
     assert "history.length>=3 && number(motion.frames)>=3" in js
     assert "Echi di precipitazione e movimento intorno a Giammoro" in js
+
+
+def test_radar_experience_uses_current_operational_map_not_duplicated_backend():
+    scripts=site_prepare._dashboard_scripts()
+    assert scripts.index("trajectoryMapStyles") < scripts.index("Radar Giammoro 2.0: UI only")
+    assert "radar_experience_ui.js" not in scripts  # inlined by site_prepare
+    assert "window.renderTrajectoryMap=m=>{build(m);originalRender(m);}" in scripts
+    assert "setTrajectoryMapFocus" in scripts
+    assert "setTrajectoryMapExtent" in scripts
+    assert "data-radar2-focus" in scripts
+    assert "radar2Summary" in scripts
+    assert 'id="radar2Advanced"' not in scripts  # created only for expert render
+
+
+def test_new_radar_experience_is_not_loaded_on_home_as_new_global_page():
+    page=site_prepare.transform(Path("index.html").read_text(encoding="utf-8"))
+    assert "Radar Giammoro 2.0: UI only" in page
+    assert "document.body.className" not in Path("radar_experience_ui.js").read_text(encoding="utf-8")
+    assert "window.renderTrajectoryNuclei" in page
+    assert page.count('id="themeToggle"') == 1
