@@ -144,6 +144,10 @@ def run():
                     assert box.locator('[data-radar2-focus="rain"]').get_attribute("aria-pressed")=="true"
                     assert box.locator("#radar2SummaryText").is_visible()
                     assert box.locator("#trajectoryGeoMap").is_visible()
+                    # The technical data remain available, but are collapsed in
+                    # the public view. Open them to exercise legacy controls.
+                    box.locator("#radar2Advanced > summary").click()
+                    assert box.locator("#radar2Advanced").evaluate("el=>el.open")
                     assert page.locator("#trajectoryMovement").inner_text().startswith(
                         "Movimento non verificabile"
                     ), "One-frame real observation must not claim validated motion"
@@ -187,7 +191,6 @@ def run():
                     box.locator('[data-radar2-integrated="wind"]').click()
                     box.locator("#radar2Other").click()
                     assert not box.locator("#radar2More").is_visible()
-                    box.locator("#radar2Advanced > summary").click()
                     assert box.locator("#radar2Advanced").evaluate("el=>el.open")
 
                     assert page.evaluate("window.__radarMapUrls.length")>=1
