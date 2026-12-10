@@ -109,3 +109,11 @@ def test_nearby_rain_history_ui_is_separate_from_giammoro_observation():
     assert "non misure su Giammoro" in html
     assert "s.name!=='MeteoGiammoro'" in html
     assert "stale?'n/d':fmt(s[key])" in html
+
+
+def test_nowcast_details_are_always_visible_even_with_signal_chips():
+    from pathlib import Path
+    js = Path("forecast_dashboard.js").read_text(encoding="utf-8")
+    assert "const detailHtml = row.detail" in js
+    assert "${detailHtml}" in js
+    assert "['Eco debole', indicators.eco_debole]" in js
