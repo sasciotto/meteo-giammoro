@@ -237,10 +237,25 @@ def _cluster_issuance_radar(rows: list[dict], gap_minutes: int = 45) -> dict:
             "clusters_weak_15km_good_track": with_good_track,
             "examples": representative,
         }
+    # A missing issuance scan is not evidence that the echo was absent.
+    eligible_rows = [r for r in rows if _issued_sri_weak_scan(r) is not None]
+    eligible_events = sum(r["observed_event"] for r in eligible_rows)
+    eligible_non_events = len(eligible_rows) - eligible_events
+    comparison_status = (
+        "insufficient_issued_radar_coverage" if not eligible_rows
+        else "no_positive_events_with_valid_issued_radar" if not eligible_events
+        else "no_negative_events_with_valid_issued_radar" if not eligible_non_events
+        else "descriptive_comparison_only"
+    )
     return {
         "status": "descriptive_only",
         "scope": "verified_outcomes_grouped_by_time_with_issuance_sri_only",
         "gap_minutes": gap_minutes,
+        "eligible_issuance_rows": len(eligible_rows),
+        "eligible_positive_rows": eligible_events,
+        "eligible_negative_rows": eligible_non_events,
+        "precursor_comparison_status": comparison_status,
+        "operational_change_permitted": False,
         "categories": output,
         "note": (
             "Un cluster ha un precursore se almeno una sua emissione lo registra: "
