@@ -146,9 +146,11 @@ Quando applicabile vengono calcolate statistiche locali in intorni di 5/15/30 km
 
 ### Fulminazioni
 
-Fonte automatica attiva:
+Fonte automatica di riferimento:
 
-**EUMETSAT MTG Lightning Imager L2 Lightning Flashes**.
+**EUMETSAT MTG Lightning Imager L2 Lightning Flashes**, raccolta da un workflow indipendente e utilizzata dal nowcasting solo quando il granulo è recente, i timestamp sono validati e i conteggi sono coerenti. La fonte LTG/LAMPINET DPC legacy non è disponibile tramite REST v2 (404) e il suo layer WMS storico restituisce 400; per evitare ripetuti errori non viene interrogata per impostazione predefinita. Il controllo legacy può essere riabilitato esplicitamente con `METEO_ENABLE_LEGACY_LTG=1` se la fonte verrà ripristinata.
+
+Il messaggio *nessun fulmine nel granulo disponibile* è mostrato soltanto quando il prodotto MTG-LI è realmente valido; in caso di granulo assente, scaduto o non verificato lo stato è **non disponibile**, non zero. Il satellite non certifica necessariamente fulmini con impatto al suolo.
 
 Le credenziali sono fornite esclusivamente tramite GitHub Secrets:
 
@@ -274,7 +276,7 @@ Il cron del workflow principale resta un backup opportunistico. `cron-job.org` e
 - `nowcast_engine.py` — base/legacy
 - `nowcast_v2.py` — tracking base e logiche legacy
 - `nowcast_v4.py` — entry point nowcast attivo
-- `lightning_eumetsat.py`
+- `lightning_mtg_li.py` — collector indipendente MTG-LI con snapshot validato
 - `quality_guard.py`
 - `home_forecast.py` — motore base
 - `home_forecast_v2.py` — entry point home attivo
