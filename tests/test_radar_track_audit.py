@@ -39,3 +39,13 @@ def test_no_motion_from_duplicate_timestamp_or_excessive_speed():
 def test_missing_invalid_or_naive_times_are_not_observations():
     result = evaluate([row("2026-12-10T18:00:00"), row(T0, lat=float("nan")), row(T1, track="")])
     assert result["valid_observations"] == 0
+
+def test_previous_degraded_or_unknown_never_confirms_motion():
+    for quality in ("degraded", "suspect", "unavailable", "unknown", None):
+        report = evaluate([row(T0, quality=quality), row(T1, lon=15.45)])
+        assert report["verified_pairs"] == 0
+        assert report["rejected_pairs_by_reason"]["unreliable_previous_detection"] == 1
+
+def test_observed_previous_good_accepts_matched_next_good():
+    report = evaluate([row(T0, association="new_track"), row(T1, lon=15.45)])
+    assert report["verified_pairs"] == 1
