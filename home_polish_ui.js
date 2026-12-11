@@ -372,6 +372,35 @@
     const modelBasis = data?.home_summary?.source || 'modello non disponibile';
     modelContext.textContent = `Nowcast osservativo 0–3 h · Previsione oraria: ${modelBasis}`;
     strip.appendChild(modelContext);
+    // Observed radar pixel, spatial maxima and official warning availability
+    // must not be presented as interchangeable measurements.
+    const localRain = data?.local_precipitation || {};
+    const point = num(localRain?.radar?.sri?.['5']?.point);
+    const areaMax = num(localRain?.radar?.sri?.['5']?.max);
+    const limits = document.createElement('div');
+    limits.className = 'home-observation-main';
+    if (point !== null && areaMax !== null) {
+      limits.textContent = 'Radar stimato sul punto: ' + fmt(point, 2) +
+        ' mm/h · massimo entro 5 km: ' + fmt(areaMax, 2) +
+        ' mm/h (valore areale, non pioggia misurata sul punto)';
+    } else {
+      limits.textContent = 'Intensità radar puntuale non verificabile in questo ciclo';
+    }
+    strip.appendChild(limits);
+    if (data?.primary_station?.status === 'test' &&
+        data?.primary_station?.excluded_from_analysis === true) {
+      const stationNotice = document.createElement('div');
+      stationNotice.className = 'home-observation-main';
+      stationNotice.textContent = 'Stazione MeteoGiammoro in verifica · dati esclusi dai calcoli';
+      strip.appendChild(stationNotice);
+    }
+    if (data?.alert?.level_class === 'unknown') {
+      const warning = document.createElement('div');
+      warning.className = 'home-observation-main';
+      warning.textContent = 'Allerta ufficiale non verificata · controllare Protezione Civile';
+      strip.appendChild(warning);
+    }
+
 
     const sourceWrap = document.createElement('div');
     sourceWrap.className = 'home-observation-sources';
