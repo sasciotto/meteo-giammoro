@@ -1,3 +1,15 @@
+## Addendum operativo — 11 dicembre 2026, audit consolidato
+
+- Audit radar storico `radar_track_audit.py`: coppie di osservazioni coerenti, qualità `good` per entrambi i punti, associazione `matched`, stesso prodotto e track, limite 100 km/h e intervallo 2–45 minuti. Esito diagnostico, non ETA.
+- Report pubblici: `diagnostics/radar_tracks.json`, `diagnostics/nowcast.json`, `diagnostics/nowcast_replay.json`, `diagnostics/weather_consistency.json`. Validazione strutturale del report radar prima di Pages.
+- Falsi positivi e negativi: rivedere replay e metrica event-v2; non ottimizzare soglie sui medesimi campioni ex-post, né trattare 12053 finestre come eventi indipendenti.
+- Home: distinguere intensità stimata sul pixel Giammoro dal massimo radar entro 5 km; segnalare la stazione `test` esclusa e l'allerta di livello ignoto.
+- Protezione Civile Sicilia: errore TLS resta problema aperto di disponibilità fonte, non aggirato disabilitando verifica certificati; avvisi mai ricostruiti da inferenze locali.
+- MeteoGiammoro: stato corrente `test` e `excluded_from_analysis=true`; validazione feed mancante, nessun passaggio automatico `online`.
+- Audit è un insieme di guardrail e strumenti di misura; non certifica la performance del nowcasting e non sostituisce validazione sul terreno.
+
+---
+
 # PROJECT_CONTEXT.md — Meteo Giammoro
 
 ## Addendum operativo — 8 dicembre 2026, consolidamento P0/P1
