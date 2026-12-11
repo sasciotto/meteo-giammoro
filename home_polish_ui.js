@@ -553,7 +553,7 @@
     const row = document.createElement('div');
     row.id = 'homeAutoRefresh';
     row.className = 'home-auto-refresh';
-    row.textContent = 'Aggiornamento automatico · controllo 60 s';
+    row.textContent = 'Controllo nuovi dati ogni 60 s · rilevazioni aggiornate dai cicli del server';
     meta.appendChild(row);
   }
 
