@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nowcasting v4: radar multi-cella/multi-frame + LTG/LAMPINET DPC; mappa Blitzortung esterna."""
+"""Nowcasting v4: radar multi-cella/multi-frame + MTG-LI verificato; Blitzortung esterno."""
 from __future__ import annotations
 
 import argparse
@@ -398,7 +398,7 @@ def calibrate_confidence(data: dict) -> None:
     status = quality.get("status", "unknown")
     conf["note"] = (
         "Confidenza nowcasting da freschezza radar, rilevamento celle, qualità del tracking, "
-        "cross-check radar, stazioni, modelli e LTG/LAMPINET quando disponibile. "
+        "cross-check radar, stazioni, modelli e fulminazioni verificate quando disponibili. "
         f"Qualità tracking: {status}."
     )
     data["analysis_confidence"] = conf
@@ -409,19 +409,19 @@ def refresh_runtime_text(data: dict) -> None:
     territory = data.get("territory", {}) or {}
     territory["summary"] = (
         "Stima territoriale automatica; nel nowcasting hanno priorità Radar-DPC, "
-        "osservazioni LTG/LAMPINET disponibili e altre misure verificate."
+        "fulminazioni MTG-LI quando verificate e altre misure osservate."
     )
 
     for row in data.get("models", []) or []:
         if row.get("horizon") == "0–3 h":
-            row["models"] = "Radar-DPC · LTG/LAMPINET DPC · stazioni locali · modelli sul punto"
+            row["models"] = "Radar-DPC · MTG-LI EUMETSAT se disponibile · stazioni locali · modelli sul punto"
             row["signal"] = "Osservazioni prioritarie; modelli a supporto"
             row["agreement"] = "nowcasting osservativo"
-            row["note"] = "Radar e LTG/LAMPINET vengono acquisiti dalla Protezione Civile quando disponibili; la mappa Blitzortung è solo per consultazione."
+            row["note"] = "Radar-DPC e MTG-LI sono fonti distinte; MTG-LI è utilizzato solo con granulo recente verificato. Blitzortung è solo consultazione."
 
     reasoning = data.get("reasoning", {}) or {}
     reasoning["description"] = (
-        "Il backend acquisisce stazioni, modelli, prodotti Radar-DPC e LTG/LAMPINET quando disponibili, "
+        "Il backend acquisisce stazioni, modelli, prodotti Radar-DPC e MTG-LI validati quando disponibili, "
         "e allerte ufficiali. Giammoro resta il punto di riferimento; le stazioni vicine sono supporto separato. "
         "Nel 0–3 h hanno priorità osservazioni verificate, radar e tracking; la cella tracciata è distinta dalla cella di pericolo locale. "
         "Le proiezioni del tracking vengono declassate quando l'associazione fra frame è poco coerente. "
@@ -451,6 +451,31 @@ def use_validated_satellite_lightning(data: dict, snapshot: dict) -> bool:
         data, data.get("nowcast_tracking", {}) or {}, snapshot
     )
     return True
+
+
+def reconcile_unavailable_lightning(data: dict, snapshot: dict) -> None:
+    """Expose the real satellite source status when both lightning feeds fail.
+
+    A stale/unavailable satellite granule cannot be interpreted as zero flashes.
+    The DPC legacy failure remains diagnostic, not a fictional observation.
+    """
+    if (data.get("lightning") or {}).get("status") in {"ok", "ok_wms"}:
+        return
+    if snapshot.get("status") == "ok":
+        return  # successful snapshot is handled by use_validated_satellite_lightning
+    note = lightning_mtg_li.snapshot_note(snapshot)
+    data["lightning"] = {
+        "status": snapshot.get("status", "unavailable"),
+        "source": lightning_mtg_li.SOURCE,
+        "age_minutes": snapshot.get("age_minutes"),
+        "observed_at": snapshot.get("observed_at"),
+        "quality": "unavailable_not_zero",
+    }
+    data.setdefault("nowcast_evidence", {})["lightning"] = note
+    existing = str((data.get("nowcast") or {}).get("note") or "")
+    old = "LTG/LAMPINET non disponibile in questo ciclo; nessun dato di fulminazione viene inventato."
+    if old in existing:
+        data.setdefault("nowcast", {})["note"] = existing.replace(old, note)
 
 
 def external_lightning_map() -> dict:
@@ -485,7 +510,8 @@ def run(data_path: Path, previous_path: Path | None = None, history_path: Path |
     mtg_li = lightning_mtg_li.read_snapshot()
     data["mtg_li"] = mtg_li
     data.setdefault("nowcast_evidence", {})["mtg_li"] = lightning_mtg_li.snapshot_note(mtg_li)
-    use_validated_satellite_lightning(data, mtg_li)
+    if not use_validated_satellite_lightning(data, mtg_li):
+        reconcile_unavailable_lightning(data, mtg_li)
     if mtg_li["status"] == "ok":
         source = lightning_mtg_li.SOURCE
         sources = data.setdefault("sources", [])
@@ -513,7 +539,7 @@ def main():
     p.add_argument("--history", default="history.json")
     a = p.parse_args()
     run(Path(a.data), Path(a.previous) if a.previous else None, Path(a.history) if a.history else None)
-    print("Nowcast v4: radar multi-frame + hazard locale + LTG/LAMPINET DPC; Blitzortung solo consultazione")
+    print("Nowcast v4: radar multi-frame + hazard locale + MTG-LI verificato; Blitzortung solo consultazione")
     return 0
 
 
