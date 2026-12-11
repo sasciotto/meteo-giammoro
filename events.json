@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-11T18:26:09+00:00",
+  "updated_at": "2026-12-11T18:30:13+00:00",
   "active_event": null,
   "events": [
     {
@@ -1350,14 +1350,14 @@
     "counts": {
       "true_positive": 184,
       "true_negative": 11269,
-      "false_positive": 289,
+      "false_positive": 290,
       "false_negative": 510
     },
     "by_horizon": {
       "30": {
         "true_positive": 106,
         "true_negative": 3737,
-        "false_positive": 124,
+        "false_positive": 125,
         "false_negative": 128
       },
       "60": {
@@ -1374,7 +1374,6 @@
       }
     },
     "processed_keys": [
-      "20261207T132932Z:60",
       "20261207T135942Z:30",
       "20261207T124351Z:120",
       "20261207T134431Z:60",
@@ -2273,11 +2272,70 @@
       "20261211T162703Z:120",
       "20261211T172756Z:60",
       "20261211T172937Z:60",
-      "20261211T175825Z:30"
+      "20261211T175825Z:30",
+      "20261211T180454Z:30"
     ],
-    "latest_verified_at": "2026-12-11T18:26:09+00:00"
+    "latest_verified_at": "2026-12-11T18:30:13+00:00"
   },
   "verification_event_archive": [
+    {
+      "snapshot_id": "20261211T180454Z",
+      "issued_at": "2026-12-11T18:04:54+00:00",
+      "verified_at": "2026-12-11T18:30:13+00:00",
+      "horizon_minutes": 30,
+      "outcome": "partial",
+      "predicted_event": true,
+      "predicted_watch": true,
+      "observed_event": false,
+      "nearby_signal": true,
+      "issuance_context": {
+        "source": "issuance_only",
+        "radar_product": "SRI",
+        "radar_status": "detected",
+        "radar_timestamp": "2026-12-11T18:55+01:00",
+        "radar_age_minutes": 9.0,
+        "radar_fresh": true,
+        "nearest_structured_km": 4.7,
+        "weak_echo_source_product": "SRI",
+        "weak_echo_scan_status": "available",
+        "weak_echo_age_minutes": 9.9,
+        "weak_echo_nearest_km": 14.3,
+        "weak_echo_peak_mm_h": 11.8,
+        "trajectory_quality": "good",
+        "trajectory_frames": 0
+      },
+      "prediction_reasons": [
+        "nucleo radar locale già entro 15 km"
+      ],
+      "watch_reasons": [
+        "nucleo radar locale già entro 15 km",
+        "nucleo radar significativo entro 25 km",
+        "sintesi nowcasting in monitoraggio"
+      ],
+      "confidence_score": null,
+      "eta_predicted_minutes": null,
+      "eta_error_minutes": null,
+      "trajectory_error_km": null,
+      "observation": {
+        "evaluable": true,
+        "event": false,
+        "nearby_signal": true,
+        "event_drivers": [],
+        "radar_distance_km": 20.6,
+        "radar_fresh": true,
+        "radar_candidate_count": 5,
+        "rain_1h_mm": 0.62,
+        "lightning_20km": 0,
+        "lightning_30km": 0,
+        "lightning_fresh": true,
+        "track_id": "SRI-202612111855-W49",
+        "cell_lat": 38.16162,
+        "cell_lon": 15.54769,
+        "cell_role": "nearest_candidate",
+        "tracked_cell_lat": 38.11584,
+        "tracked_cell_lon": 14.89353
+      }
+    },
     {
       "snapshot_id": "20261211T175825Z",
       "issued_at": "2026-12-11T17:58:25+00:00",
@@ -27211,48 +27269,6 @@
         "tracked_cell_lat": 38.30257,
         "tracked_cell_lon": 14.81497
       }
-    },
-    {
-      "snapshot_id": "20261107T023059Z",
-      "issued_at": "2026-11-07T02:30:59+00:00",
-      "verified_at": "2026-11-07T03:00:58+00:00",
-      "horizon_minutes": 30,
-      "outcome": "partial",
-      "predicted_event": true,
-      "predicted_watch": true,
-      "observed_event": false,
-      "nearby_signal": true,
-      "prediction_reasons": [
-        "nucleo radar locale già entro 15 km"
-      ],
-      "watch_reasons": [
-        "nucleo radar locale già entro 15 km",
-        "nucleo radar significativo entro 25 km",
-        "sintesi nowcasting in monitoraggio"
-      ],
-      "confidence_score": null,
-      "eta_predicted_minutes": null,
-      "eta_error_minutes": null,
-      "trajectory_error_km": 16.6,
-      "observation": {
-        "evaluable": true,
-        "event": false,
-        "nearby_signal": true,
-        "event_drivers": [],
-        "radar_distance_km": 33.2,
-        "radar_fresh": true,
-        "radar_candidate_count": 3,
-        "rain_1h_mm": 0.63,
-        "lightning_20km": 0,
-        "lightning_30km": 0,
-        "lightning_fresh": true,
-        "track_id": "SRI-202611070220-WNW31",
-        "cell_lat": 38.34302,
-        "cell_lon": 14.98367,
-        "cell_role": "nearest_candidate",
-        "tracked_cell_lat": 38.30257,
-        "tracked_cell_lon": 14.81497
-      }
     }
   ],
   "precipitation_verification": {
@@ -27419,7 +27435,9 @@
           "max_precip_0_3h_mm": 7.2,
           "observed_at_issue": true
         },
-        "evaluated_horizons": []
+        "evaluated_horizons": [
+          30
+        ]
       },
       {
         "id": "20261211T181827Z",
@@ -27456,21 +27474,27 @@
           "observed_at_issue": false
         },
         "evaluated_horizons": []
+      },
+      {
+        "id": "20261211T183009Z",
+        "issued_at": "2026-12-11T18:30:09+00:00",
+        "prediction": {
+          "by_horizon": {
+            "30": true,
+            "60": true,
+            "120": true
+          },
+          "forecast_status": "supported",
+          "wet_models": 4,
+          "current_wet_models": 2,
+          "notable_models": 4,
+          "max_precip_0_3h_mm": 7.2,
+          "observed_at_issue": false
+        },
+        "evaluated_horizons": []
       }
     ],
     "results": [
-      {
-        "snapshot_id": "20261207T132928Z",
-        "issued_at": "2026-12-07T13:29:28+00:00",
-        "verified_at": "2026-12-07T15:30:07+00:00",
-        "horizon_minutes": 120,
-        "predicted_rain": true,
-        "observed_rain": false,
-        "outcome": "false_positive",
-        "forecast_status": "weak",
-        "wet_models": 1,
-        "current_wet_models": 1
-      },
       {
         "snapshot_id": "20261207T143004Z",
         "issued_at": "2026-12-07T14:30:04+00:00",
@@ -34658,19 +34682,31 @@
         "forecast_status": "supported",
         "wet_models": 4,
         "current_wet_models": 2
+      },
+      {
+        "snapshot_id": "20261211T180449Z",
+        "issued_at": "2026-12-11T18:04:49+00:00",
+        "verified_at": "2026-12-11T18:30:09+00:00",
+        "horizon_minutes": 30,
+        "predicted_rain": true,
+        "observed_rain": false,
+        "outcome": "false_positive",
+        "forecast_status": "supported",
+        "wet_models": 4,
+        "current_wet_models": 2
       }
     ],
     "counts": {
       "true_positive": 304,
       "true_negative": 3799,
-      "false_positive": 908,
+      "false_positive": 909,
       "false_negative": 38
     },
     "by_horizon": {
       "30": {
         "true_positive": 69,
         "true_negative": 1514,
-        "false_positive": 136,
+        "false_positive": 137,
         "false_negative": 17
       },
       "60": {
@@ -34687,7 +34723,6 @@
       }
     },
     "processed_keys": [
-      "20261206T131422Z:60",
       "20261206T134442Z:30",
       "20261206T122922Z:120",
       "20261206T132940Z:60",
@@ -35886,7 +35921,8 @@
       "20261211T162658Z:120",
       "20261211T172752Z:60",
       "20261211T172933Z:60",
-      "20261211T175821Z:30"
+      "20261211T175821Z:30",
+      "20261211T180449Z:30"
     ],
     "skipped_unverifiable": 1138
   },
