@@ -83,7 +83,7 @@ def evaluate(observations):
                 reason = "invalid_interval"
             elif row.get("association") != "matched" or row.get("tracking_quality") != "good":
                 reason = "unverified_association"
-            elif previous.get("tracking_quality") in ("suspect", "unavailable"):
+            elif previous.get("tracking_quality") != "good":
                 reason = "unreliable_previous_detection"
             else:
                 travel = distance_km((previous["lat"], previous["lon"]), (row["lat"], row["lon"]))
@@ -111,6 +111,8 @@ def evaluate(observations):
         "schema_version": "1.0", "mode": "read_only",
         "status": "pairs_available" if motions else "insufficient_verified_pairs",
         "input_observations": len(observations),
+        "scope": "historical_centroid_pairs_only",
+        "independent_weather_events": None,
         "valid_observations": len(valid),
         "verified_pairs": len(motions),
         "rejected_pairs_by_reason": rejected,
