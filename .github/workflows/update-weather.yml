@@ -49,6 +49,7 @@ on:
       - "mtg_ctth.py"
       - "radar_spatial_nowcast.py"
       - "radar_track_audit.py"
+      - "weather_consistency_audit.py"
       - "radar_multivector_nowcast.py"
       - "site_prepare.py"
       - "solar_monitoring.py"
@@ -353,6 +354,17 @@ jobs:
           # Distinguish observed historical displacement from ETA and forecasts.
           mkdir -p _site/diagnostics
           cp radar_track_diagnostics.json _site/diagnostics/radar_tracks.json
+          # Stop the deployment if the expected diagnostic output is absent or invalid.
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path('_site/diagnostics/radar_tracks.json')
+          report = json.loads(path.read_text(encoding='utf-8'))
+          assert report.get('mode') == 'read_only'
+          assert report.get('scope') == 'historical_centroid_pairs_only'
+          assert isinstance(report.get('rejected_pairs_by_reason'), dict)
+          print('Radar track diagnostic validated:', report['verified_pairs'], 'pairs')
+          PY
           # Read-only regression diagnostics; no automatic nowcast threshold changes.
           python nowcast_audit.py --verification verification.json --events events.json --output _site/diagnostics/nowcast.json
           # Replays the archived issued signals and historical radar centroids,
