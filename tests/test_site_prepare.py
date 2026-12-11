@@ -39,7 +39,12 @@ def test_seismic_persistence_is_explicitly_managed_by_workflow():
 
     assert "stage_seismic_events" not in site_prepare
     assert "seismic_events.json" in workflow
-    assert 'DATA_FILES="data.json history.json solar_history.json verification.json events.json seismic_events.json station_rain_history.json ais_history.json"' in workflow
+    match = __import__("re").search(r'DATA_FILES="([^"]+)"', workflow)
+    assert match, "Lista dei dati persistenti non trovata"
+    files = set(match.group(1).split())
+    assert {"data.json", "history.json", "solar_history.json", "verification.json",
+            "calibration_history.json", "events.json", "seismic_events.json",
+            "station_rain_history.json", "ais_history.json"} <= files
     assert "git diff --cached --quiet -- ${DATA_FILES}" in workflow
     assert "git add ${DATA_FILES}" in workflow
 
