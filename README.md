@@ -231,6 +231,8 @@ Il replay `diagnostics/nowcast_replay.json` include ora `historical_verification
 
 Nel report `diagnostics/nowcast_replay.json`, `historical_verification.horizons.30/60.issuance_radar_by_episode` raggruppa hit, miss, falsi allarmi e assenza corretta in cluster temporali di 45 minuti. Considera soltanto scansioni SRI esplicitamente registrate **prima** della verifica (`source=issuance_only`, prodotto SRI, stato disponibile, età 0–35 minuti). Conta separatamente cluster con copertura valida, eco debole entro 15/30 km e eco entro 15 km con track `good` su almeno 3 frame.
 
+Il report espone anche `eligible_issuance_rows`, `eligible_positive_rows`, `eligible_negative_rows` e `precursor_comparison_status`. Se manca una classe (evento / non-evento), il confronto dichiara esplicitamente la propria insufficienza, senza promuovere nuove regole operative.
+
 Una traccia presente in qualsiasi emissione del cluster non dimostra preavviso all'inizio dell'episodio. I cluster e la loro copertura non rappresentano una verifica causale, una probabilità calibrata o una prova di superiorità di una soglia. Il confronto quantitativo di strategie resta confinato al `radar_shadow_30_60` sulle stesse righe e su split cronologico con embargo. Nessun aggiornamento automatico a soglie, ETA o allerte.
 
 ## Automazione e scheduling
