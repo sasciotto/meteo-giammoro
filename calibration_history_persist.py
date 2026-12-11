@@ -37,7 +37,16 @@ def merge(remote: dict, local: dict) -> dict:
             ):
                 by_key[key] = {**original, "issuance_context": row["issuance_context"]}
     rows = sorted(by_key.values(), key=lambda r: (_stamp(r["issued_at"]), r["key"]))[-MAX_ROWS:]
-    return {"schema_version": "1.0", "max_rows": MAX_ROWS, "rows": rows}
+    timestamps = [
+        value for value in (remote.get("updated_at"), local.get("updated_at"))
+        if _stamp(value) is not None
+    ]
+    return {
+        "schema_version": "1.0",
+        "updated_at": max(timestamps, key=_stamp) if timestamps else None,
+        "max_rows": MAX_ROWS,
+        "rows": rows,
+    }
 
 
 def _git(*args, cwd=None, check=True):
