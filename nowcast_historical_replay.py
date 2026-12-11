@@ -125,6 +125,45 @@ def _episodes(rows: list[dict]) -> dict:
     }
 
 
+def _error_episode_clusters(rows: list[dict], gap_minutes: int = 45) -> dict:
+    """Describe grouped misses/false alarms without claiming independent storms.
+
+    Group by outcome and verification time, per horizon. Do not mix different
+    lead times or compare counts to the sample-level cumulative denominator.
+    """
+    categories = {
+        "miss": lambda r: r["observed_event"] and not r["predicted_event"],
+        "false_alarm": lambda r: r["predicted_event"] and not r["observed_event"],
+    }
+    output = {}
+    for kind, predicate in categories.items():
+        relevant = sorted(
+            (r for r in rows if predicate(r) and _dt(r.get("verified_at"))),
+            key=lambda r: _dt(r["verified_at"]),
+        )
+        groups = []
+        for item in relevant:
+            stamp = _dt(item["verified_at"])
+            if not groups or stamp - _dt(groups[-1][-1]["verified_at"]) > timedelta(minutes=gap_minutes):
+                groups.append([item])
+            else:
+                groups[-1].append(item)
+        output[kind] = {
+            "sample_count": len(relevant),
+            "temporal_clusters": len(groups),
+            "cluster_lengths": [len(group) for group in groups],
+            "clusters_with_watch_at_issuance": sum(
+                any(r["predicted_watch"] for r in group) for group in groups
+            ),
+        }
+    return {
+        "gap_minutes": gap_minutes,
+        "categories": output,
+        "scope": "verification_clusters_not_independent_storms",
+        "note": "Raggruppamento descrittivo di verifiche sovrapposte, non conteggio certificato di eventi indipendenti né validazione al suolo.",
+    }
+
+
 def _holdout(rows: list[dict]) -> dict:
     if not rows:
         return {"status": "unavailable"}
@@ -472,6 +511,7 @@ def verification_replay(history: dict) -> dict:
             ),
             "miss_event_drivers": dict(drivers.most_common(5)),
             "positive_clusters": _episodes(subset),
+            "error_clusters": _error_episode_clusters(subset),
             "chronological_split": _holdout(subset),
             "weak_echo_shadow_15km": _shadow_weak_echo(subset, 15),
             "weak_echo_shadow_30km": _shadow_weak_echo(subset, 30),
