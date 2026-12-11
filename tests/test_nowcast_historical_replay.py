@@ -281,3 +281,34 @@ def test_error_clusters_do_not_mix_horizons_or_invent_independent_events():
     report = replay.verification_replay({"rows": same_period})["horizons"]
     assert report["30"]["error_clusters"]["categories"]["false_alarm"]["sample_count"] == 0
     assert report["60"]["error_clusters"]["categories"]["miss"]["sample_count"] == 0
+
+def test_issuance_radar_episode_groups_use_only_issue_time_scans():
+    first = row("miss-with-sri", 30, event=True, minute=0,
+                ctx=issued_sri(weak=11, peak=1.2))
+    nearby = row("miss-no-sri", 30, event=True, minute=15,
+                 ctx=issued_sri(coverage="unavailable"))
+    later = row("miss-old-scan", 30, event=True, minute=180,
+                ctx=issued_sri(age=38, weak=6))
+    false_alarm = row("false-positive", 30, forecast=True, minute=30,
+                      ctx=issued_sri(weak=28, peak=1))
+    info = replay.verification_replay({
+        "rows": [first, nearby, later, false_alarm]
+    })["horizons"]["30"]["issuance_radar_by_episode"]
+    miss = info["categories"]["miss"]
+    assert info["scope"] == "verified_outcomes_grouped_by_time_with_issuance_sri_only"
+    assert miss["temporal_clusters"] == 2
+    assert miss["clusters_with_valid_issuance_sri"] == 1
+    assert miss["clusters_without_valid_issuance_sri"] == 1
+    assert miss["clusters_weak_echo_15km"] == 1
+    assert info["categories"]["false_alarm"]["clusters_weak_echo_15km"] == 0
+    assert info["categories"]["false_alarm"]["clusters_weak_echo_30km"] == 1
+
+
+def test_future_radar_and_event_drivers_cannot_create_issuance_precursors():
+    sample = row("not-issued", 60, event=True, minute=0)
+    sample["radar_distance_km"] = 2
+    sample["event_drivers"] = ["radar_15km"]
+    baseline = replay._cluster_issuance_radar([sample])
+    future = dict(sample, radar_distance_km=0.1, event_drivers=["lightning_20km"])
+    assert replay._cluster_issuance_radar([future]) == baseline
+    assert baseline["categories"]["miss"]["clusters_with_valid_issuance_sri"] == 0
