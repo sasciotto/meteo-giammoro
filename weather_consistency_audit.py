@@ -114,6 +114,31 @@ def audit(data: dict) -> dict:
     else:
         add("radar_vs_gauge", "ok", "Pixel radar e misura pluviometrica mantenuti distinti.")
 
+    # Radar areal maxima are not the intensity measured at Giammoro.
+    local_radar = (((local.get("radar") or {}).get("sri") or {}).get("5") or {})
+    area_max = _num(local_radar.get("max"))
+    point = _num(local_radar.get("point"))
+    if area_max is not None and point is not None and area_max > point + 2:
+        add("point_vs_area", "warning",
+            f"Pixel Giammoro {point:.2f} mm/h, massimo entro 5 km {area_max:.2f} mm/h: non equivalenti.")
+
+    primary = data.get("primary_station") or {}
+    if primary.get("status") == "test":
+        if primary.get("excluded_from_analysis") is not True:
+            add("primary_station", "error", "Stazione in test usata nei calcoli prima di validazione.")
+        else:
+            add("primary_station", "warning", "Feed MeteoGiammoro non validato: la stazione rimane esclusa.")
+    official = data.get("alert") or {}
+    if official.get("regional_status") == "unavailable":
+        add("regional_alert", "warning",
+            "Fonte ufficiale regionale non accessibile; verificare avviso manualmente, senza presumere verde.")
+        if official.get("level_class") not in ("unknown", None):
+            add("regional_alert_safety", "warning",
+                "Livello disponibile da fonte diversa: verificare esplicitamente fonte e validità.")
+    if official.get("level_class") == "unknown":
+        add("official_alert_uncertain", "warning",
+            "Livello ufficiale non confermato: consultare le fonti della Protezione Civile.")
+
     errors = [row for row in checks if row["status"] == "error"]
     warnings = [row for row in checks if row["status"] == "warning"]
     return {
