@@ -20,7 +20,7 @@ Dashboard pubblica: https://sasciotto.github.io/meteo-giammoro/
 
 ## Stato della stazione MeteoGiammoro
 
-La stazione primaria **MeteoGiammoro** è attualmente configurata come `maintenance` ed esclusa dai calcoli.
+La stazione primaria **MeteoGiammoro** è configurata come `test` ed esclusa dai calcoli: il feed osservativo con timestamp attendibile non è ancora validato. Questo stato non equivale a `online`.
 
 Il rientro previsto è:
 
@@ -188,6 +188,18 @@ La pagina pubblicata viene preparata da `site_prepare.py`, che attualmente corre
 - gestisce il fallback “Previsione temporaneamente non disponibile” e il badge “Dato precedente”.
 
 Una futura semplificazione deve rendere `index.html` già coerente con l'HTML finale e ridurre il ruolo correttivo di `site_prepare.py`.
+
+## Audit radar e coerenza meteorologica (11 dicembre 2026)
+
+La verifica automatica aggiunge controlli diagnostici di sola lettura:
+
+- `radar_track_audit.py`: coppie storiche di centroidi associate sullo stesso prodotto e track, con scansioni datate (2–45 min), qualità **good per entrambe**, associazione corrente `matched`, velocità non superiore a 100 km/h. Un primo punto `good` non dimostra movimento. Le tendenze radiali sono osservazioni storiche, non ETA né previsione di impatto.
+- `weather_consistency_audit.py`: separazione dei massimi entro 5 km dal pixel radar stimato su Giammoro; allerta non verificata; stazione primaria in test; controlli su nuvolosità e traiettoria.
+- Report Pages: `diagnostics/radar_tracks.json`, `diagnostics/nowcast.json`, `diagnostics/nowcast_replay.json`, `diagnostics/weather_consistency.json`.
+- Home: indicazione distinta di intensità radar stimata sul punto e massimo nel raggio di 5 km, fonte dell'allerta non verificata, e stazione primaria in verifica.
+- Le verifiche `local-event-v2` sono proxy territoriali e finestre temporali sovrapposte: POD/FAR/CSI vanno mostrati con campioni e senza attribuire loro indipendenza meteorologica. Il replay è **descrittivo**, non autorizza cambi automatici di soglie.
+- La fonte siciliana regionale può fallire per SSL: **non** disabilitare TLS, non attribuire verde per assenza del dato. Le allerte ufficiali vanno consultate alla fonte.
+- Ripristino della stazione locale solo con feed autenticato, timestamp/freschezza e confronto osservativo validati, mai in base al solo stato dichiarato.
 
 ## Verifica ex-post
 
