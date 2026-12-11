@@ -254,3 +254,30 @@ def test_shadow_strategies_identical_across_overlapping_horizons_if_same_issued_
     assert output["horizons"]["60"]["eligible_sri_scans"] == 1
     assert output["horizons"]["30"]["strategies"]["baseline_plus_weak_10km"]["whole_eligible_cohort"]["true_positive"] == 1
     assert output["horizons"]["60"]["strategies"]["baseline_plus_weak_10km"]["whole_eligible_cohort"]["false_positive"] == 1
+
+def test_error_clusters_count_repeated_verifications_once_per_temporal_group():
+    rows = [
+        row("miss-a", 30, event=True, forecast=False, watch=True, minute=0),
+        row("miss-b", 30, event=True, forecast=False, watch=False, minute=15),
+        row("miss-c", 30, event=True, forecast=False, watch=True, minute=150),
+        row("false-a", 30, event=False, forecast=True, minute=30),
+        row("false-b", 30, event=False, forecast=True, minute=45),
+    ]
+    info = replay.verification_replay({"rows": rows})["horizons"]["30"]["error_clusters"]
+    assert info["scope"] == "verification_clusters_not_independent_storms"
+    assert info["categories"]["miss"]["sample_count"] == 3
+    assert info["categories"]["miss"]["temporal_clusters"] == 2
+    assert info["categories"]["miss"]["cluster_lengths"] == [2, 1]
+    assert info["categories"]["false_alarm"]["sample_count"] == 2
+    assert info["categories"]["false_alarm"]["temporal_clusters"] == 1
+    assert info["categories"]["miss"]["clusters_with_watch_at_issuance"] == 2
+
+
+def test_error_clusters_do_not_mix_horizons_or_invent_independent_events():
+    same_period = [
+        row("miss30", 30, event=True, minute=0),
+        row("false60", 60, forecast=True, minute=0),
+    ]
+    report = replay.verification_replay({"rows": same_period})["horizons"]
+    assert report["30"]["error_clusters"]["categories"]["false_alarm"]["sample_count"] == 0
+    assert report["60"]["error_clusters"]["categories"]["miss"]["sample_count"] == 0
