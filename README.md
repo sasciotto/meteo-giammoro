@@ -239,7 +239,7 @@ Una traccia presente in qualsiasi emissione del cluster non dimostra preavviso a
 
 ### Persistenza dei precursori e replay
 
-`calibration_history_sync.py` aggiorna `calibration_history.json` dopo la verifica ex-post in ogni ciclo. Conserva fino a 5.000 righe valutabili, deduplicate per snapshot e orizzonte, senza alterare gli esiti e senza inventare metadati radar al momento dell'emissione. `issuance_context` viene registrato soltanto quando era già presente nello snapshot della previsione; osservazioni radar e driver alla verifica rimangono esiti **ex-post**, mai precursori. Il file viene ora incluso nella persistenza Git del ciclo principale prima del replay; sono previsti test di idempotenza e provenienza.
+`calibration_history_sync.py` aggiorna `calibration_history.json` dopo la verifica ex-post in ogni ciclo. Conserva fino a 5.000 righe valutabili, deduplicate per snapshot e orizzonte, senza alterare gli esiti e senza inventare metadati radar al momento dell'emissione. `issuance_context` viene registrato soltanto quando era già presente nello snapshot della previsione; osservazioni radar e driver alla verifica rimangono esiti **ex-post**, mai precursori. Il file viene ora incluso nella persistenza Git del ciclo principale prima del replay. In caso di conflitto Git, `calibration_history_persist.py` riconcilia indipendentemente lo storico remoto e quello locale tramite un worktree temporaneo, senza sovrascrivere campioni recenti; sono previsti test di idempotenza e provenienza.
 
 Le verifiche precedenti senza contesto di emissione non possono essere sanate retroattivamente; la capacità di validazione crescerà soltanto raccogliendo nuovi eventi.
 
