@@ -312,3 +312,22 @@ def test_future_radar_and_event_drivers_cannot_create_issuance_precursors():
     future = dict(sample, radar_distance_km=0.1, event_drivers=["lightning_20km"])
     assert replay._cluster_issuance_radar([future]) == baseline
     assert baseline["categories"]["miss"]["clusters_with_valid_issuance_sri"] == 0
+
+def test_issuance_comparison_reports_no_positive_events_instead_of_claiming_skill():
+    dry = row("dry-issued", 30, minute=0, ctx=issued_sri(weak=None, peak=None))
+    miss = row("miss-without-issued-sri", 30, event=True, minute=120)
+    report = replay.verification_replay({"rows": [dry, miss]})["horizons"]["30"]["issuance_radar_by_episode"]
+    assert report["eligible_issuance_rows"] == 1
+    assert report["eligible_positive_rows"] == 0
+    assert report["eligible_negative_rows"] == 1
+    assert report["precursor_comparison_status"] == "no_positive_events_with_valid_issued_radar"
+    assert report["operational_change_permitted"] is False
+
+
+def test_issuance_comparison_requires_both_event_and_non_event():
+    event = row("issued-event", 60, event=True, minute=0,
+                ctx=issued_sri(weak=11, peak=1.2))
+    report = replay._cluster_issuance_radar([event])
+    assert report["precursor_comparison_status"] == "no_negative_events_with_valid_issued_radar"
+    assert report["eligible_positive_rows"] == 1
+    assert report["operational_change_permitted"] is False
