@@ -75,7 +75,7 @@ def persist(local, repo, token=None, get=None, put=None, sleep=None):
                 merged = merge(remote, local)
                 if remote and remote.get("rows") == merged["rows"]:
                     return {"status": "already_current", "rows": len(merged["rows"])}
-                target.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                target.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 _git("add", "calibration_history.json", cwd=tmp)
                 _git("-c", "user.name=meteo-giammoro-bot",
                      "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
