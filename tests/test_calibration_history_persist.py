@@ -25,3 +25,10 @@ def test_merge_never_removes_prior_valid_issuance_context():
 def test_merge_is_idempotent():
     first = merge({"rows": [row("k")]}, {"rows": [row("k")]})
     assert merge(first, first) == first
+
+def test_merge_keeps_newest_archive_timestamp():
+    old = "2026-12-11T12:00:00+00:00"
+    new = "2026-12-11T18:30:00+00:00"
+    result = merge({"rows": [row("k")], "updated_at": new},
+                   {"rows": [row("k")], "updated_at": old})
+    assert result["updated_at"] == new
