@@ -232,3 +232,14 @@ def test_sri_weak_echo_scan_reports_whether_candidate_list_is_complete():
     assert found["status"] in {"detected", "no_cell"}
     assert found["weak_echoes_truncated"] is False
     assert isinstance(found["weak_echoes"], list)
+
+def test_legacy_ltg_unpublished_never_makes_external_requests(monkeypatch):
+    import nowcast_v2
+    monkeypatch.delenv("METEO_ENABLE_LEGACY_LTG", raising=False)
+    class Offline:
+        def dpc_last_product(self, *_):
+            raise AssertionError("DPC LTG legacy must not be queried")
+    result = nowcast_v2.fetch_lightning(Offline(), 38.2018, 15.31816)
+    assert result["status"] == "unavailable"
+    assert result["reason"] == "legacy_ltg_endpoint_not_published"
+    assert "radii" not in result
