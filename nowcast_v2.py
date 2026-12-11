@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -385,6 +386,18 @@ def _wms_lightning(rlat: float, rlon: float, radius_km: float=40) -> dict:
 
 
 def fetch_lightning(collector, rlat: float, rlon: float) -> dict:
+    # LTG is not currently published through DPC REST v2 (404), and the
+    # historical WMS layer returns HTTP 400. Avoid four failed network requests
+    # in every meteorological cycle. The independently acquired, timestamp-
+    # validated EUMETSAT MTG-LI snapshot is integrated by nowcast_v4.
+    # An explicit opt-in permits rechecking LTG if DPC restores the product.
+    if os.getenv("METEO_ENABLE_LEGACY_LTG") != "1":
+        return {
+            "status": "unavailable",
+            "source": "Radar-DPC LTG / LAMPINET",
+            "reason": "legacy_ltg_endpoint_not_published",
+            "note": "La sorgente LTG legacy non e disponibile tramite DPC REST v2; fallback MTG-LI verificato nel nowcast v4.",
+        }
     errors=[]
     try:
         latest=collector.dpc_last_product("LTG")
