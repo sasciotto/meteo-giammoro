@@ -227,6 +227,12 @@ La v2 separa hazard locale e track radar e calcola metriche evento/non-evento:
 
 Il replay `diagnostics/nowcast_replay.json` include ora `historical_verification.horizons.*.error_clusters`: raggruppa separatamente falsi allarmi e fenomeni non intercettati in intervalli di verifica distanti al massimo 45 minuti. Sono contati campioni e cluster temporali, mantenendo distinti gli orizzonti 30/60/120 min. I cluster non sono temporali indipendenti né misure pluviometriche locali. Nessuna soglia, allerta o ETA viene modificata.
 
+### Confronto SRI all'emissione per episodio (30/60 min)
+
+Nel report `diagnostics/nowcast_replay.json`, `historical_verification.horizons.30/60.issuance_radar_by_episode` raggruppa hit, miss, falsi allarmi e assenza corretta in cluster temporali di 45 minuti. Considera soltanto scansioni SRI esplicitamente registrate **prima** della verifica (`source=issuance_only`, prodotto SRI, stato disponibile, età 0–35 minuti). Conta separatamente cluster con copertura valida, eco debole entro 15/30 km e eco entro 15 km con track `good` su almeno 3 frame.
+
+Una traccia presente in qualsiasi emissione del cluster non dimostra preavviso all'inizio dell'episodio. I cluster e la loro copertura non rappresentano una verifica causale, una probabilità calibrata o una prova di superiorità di una soglia. Il confronto quantitativo di strategie resta confinato al `radar_shadow_30_60` sulle stesse righe e su split cronologico con embargo. Nessun aggiornamento automatico a soglie, ETA o allerte.
+
 ## Automazione e scheduling
 
 Workflow principale: `.github/workflows/update-weather.yml`.
