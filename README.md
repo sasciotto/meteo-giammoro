@@ -223,6 +223,10 @@ La v2 separa hazard locale e track radar e calcola metriche evento/non-evento:
 
 `accuracy_percent` resta disponibile per compatibilità ma non deve essere usata come metrica principale quando i campioni sono dominati dai non-eventi.
 
+### Nuova diagnostica degli episodi — 11 dicembre 2026
+
+Il replay `diagnostics/nowcast_replay.json` include ora `historical_verification.horizons.*.error_clusters`: raggruppa separatamente falsi allarmi e fenomeni non intercettati in intervalli di verifica distanti al massimo 45 minuti. Sono contati campioni e cluster temporali, mantenendo distinti gli orizzonti 30/60/120 min. I cluster non sono temporali indipendenti né misure pluviometriche locali. Nessuna soglia, allerta o ETA viene modificata.
+
 ## Automazione e scheduling
 
 Workflow principale: `.github/workflows/update-weather.yml`.
