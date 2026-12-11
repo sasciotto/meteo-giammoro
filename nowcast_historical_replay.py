@@ -164,6 +164,93 @@ def _error_episode_clusters(rows: list[dict], gap_minutes: int = 45) -> dict:
     }
 
 
+def _cluster_issuance_radar(rows: list[dict], gap_minutes: int = 45) -> dict:
+    """Summarize SRI evidence recorded at issuance, grouped by error episode.
+
+    Verification radar fields, observed drivers and eventual outcomes determine
+    case membership only; they are NEVER used to generate a precursor signal.
+    """
+    categories = {
+        "miss": lambda r: r["observed_event"] and not r["predicted_event"],
+        "false_alarm": lambda r: r["predicted_event"] and not r["observed_event"],
+        "hit": lambda r: r["observed_event"] and r["predicted_event"],
+        "correct_quiet": lambda r: not r["observed_event"] and not r["predicted_event"],
+    }
+    output = {}
+    for kind, predicate in categories.items():
+        relevant = sorted(
+            (r for r in rows if predicate(r) and _dt(r.get("verified_at"))),
+            key=lambda r: _dt(r["verified_at"]),
+        )
+        groups = []
+        for record in relevant:
+            stamp = _dt(record["verified_at"])
+            if not groups or stamp - _dt(groups[-1][-1]["verified_at"]) > timedelta(minutes=gap_minutes):
+                groups.append([record])
+            else:
+                groups[-1].append(record)
+        examined = 0
+        with_weak_15 = 0
+        with_weak_30 = 0
+        with_good_track = 0
+        missing_issuance = 0
+        representative = []
+        for group in groups:
+            eligible = [r for r in group if _issued_sri_weak_scan(r) is not None]
+            if not eligible:
+                missing_issuance += 1
+                continue
+            examined += 1
+            near15 = any(
+                (d := _weak_distance(r["issuance_context"])) is not None and d <= 15
+                for r in eligible
+            )
+            near30 = any(
+                (d := _weak_distance(r["issuance_context"])) is not None and d <= 30
+                for r in eligible
+            )
+            good = any(
+                (d := _weak_distance(r["issuance_context"])) is not None and d <= 15
+                and r["issuance_context"].get("trajectory_quality") == "good"
+                and (_num(r["issuance_context"].get("trajectory_frames")) or 0) >= 3
+                for r in eligible
+            )
+            with_weak_15 += int(near15)
+            with_weak_30 += int(near30)
+            with_good_track += int(good)
+            if len(representative) < 3:
+                representative.append({
+                    "start_verified_at": group[0]["verified_at"],
+                    "sample_count": len(group),
+                    "eligible_issued_scans": len(eligible),
+                    "weak_echo_within_15km": near15,
+                    "weak_echo_within_30km": near30,
+                    "weak_15km_with_good_track": good,
+                })
+        output[kind] = {
+            "sample_count": len(relevant),
+            "temporal_clusters": len(groups),
+            "clusters_with_valid_issuance_sri": examined,
+            "clusters_without_valid_issuance_sri": missing_issuance,
+            "clusters_weak_echo_15km": with_weak_15,
+            "clusters_weak_echo_30km": with_weak_30,
+            "clusters_weak_15km_good_track": with_good_track,
+            "examples": representative,
+        }
+    return {
+        "status": "descriptive_only",
+        "scope": "verified_outcomes_grouped_by_time_with_issuance_sri_only",
+        "gap_minutes": gap_minutes,
+        "categories": output,
+        "note": (
+            "Un cluster ha un precursore se almeno una sua emissione lo registra: "
+            "non prova un preavviso all'inizio dell'episodio e non misura skill. "
+            "Confrontare la skill solo su righe appaiate nel radar_shadow_30_60; "
+            "gli eventi sono proxy territoriali, non conferme pluviometriche."
+        ),
+    }
+
+
 def _holdout(rows: list[dict]) -> dict:
     if not rows:
         return {"status": "unavailable"}
@@ -512,6 +599,7 @@ def verification_replay(history: dict) -> dict:
             "miss_event_drivers": dict(drivers.most_common(5)),
             "positive_clusters": _episodes(subset),
             "error_clusters": _error_episode_clusters(subset),
+            "issuance_radar_by_episode": _cluster_issuance_radar(subset) if horizon in (30, 60) else None,
             "chronological_split": _holdout(subset),
             "weak_echo_shadow_15km": _shadow_weak_echo(subset, 15),
             "weak_echo_shadow_30km": _shadow_weak_echo(subset, 30),
