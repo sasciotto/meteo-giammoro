@@ -7,17 +7,14 @@ weather JSON pushes. Never derive issuance radar metadata from future outcomes.
 from __future__ import annotations
 
 import argparse
-import base64
 import json
 import os
 import time
 from pathlib import Path
 
-import requests
 
 from calibration_history_sync import MAX_ROWS, _stamp
 
-API = "https://api.github.com/repos/{repo}/contents/calibration_history.json"
 RETRIES = 4
 
 
@@ -43,56 +40,54 @@ def merge(remote: dict, local: dict) -> dict:
     return {"schema_version": "1.0", "max_rows": MAX_ROWS, "rows": rows}
 
 
-def persist(local, repo, token, get=None, put=None, sleep=None):
+def _git(*args, cwd=None, check=True):
+    return __import__("subprocess").run(
+        ["git", *args], cwd=cwd, text=True, capture_output=True,
+        check=check, timeout=40,
+    )
+
+
+def persist(local, repo, token=None, get=None, put=None, sleep=None):
+    """Retry a clean detached Git worktree to avoid conflicts with weather JSON.
+
+    GitHub Contents GET omits file bytes above 1 MiB, so use Git itself for
+    the multi-megabyte calibration archive.
+    """
+    import tempfile
+    from pathlib import Path
     parts = repo.split("/")
     if len(parts) != 2 or not all(p and p.replace("-", "").replace("_", "").isalnum() for p in parts):
         raise ValueError("Invalid GitHub repository")
-    if not token:
-        raise ValueError("Missing GitHub token")
-    get, put, sleep = get or requests.get, put or requests.put, sleep or time.sleep
-    url = API.format(repo=repo)
-    headers = {
-        "Authorization": "Bearer " + token,
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-    for attempt in range(1, RETRIES + 1):
+    if not isinstance(local, dict) or not isinstance(local.get("rows"), list):
+        raise ValueError("Invalid local calibration history")
+    if sleep is None:
+        sleep = time.sleep
+    with tempfile.TemporaryDirectory(prefix="meteo-replay-worktree-") as tmp:
+        _git("fetch", "origin", "main")
+        _git("worktree", "add", "--detach", tmp, "origin/main")
         try:
-            response = get(url, headers=headers, params={"ref": "main"}, timeout=12)
-            if response.status_code == 404:
-                sha, remote = None, {}
-            else:
-                response.raise_for_status()
-                payload = response.json()
-                if payload.get("encoding") != "base64" or not payload.get("sha"):
-                    raise ValueError("Unexpected GitHub Contents response")
-                sha = payload["sha"]
-                remote = json.loads(base64.b64decode(payload["content"]).decode("utf-8"))
-            merged = merge(remote, local)
-            if remote and remote.get("rows") == merged["rows"]:
-                return {"status": "already_current", "rows": len(merged["rows"])}
-            body = {
-                "message": "Conserva storico verifiche e precursori radar senza conflitti",
-                "content": base64.b64encode(
-                    (json.dumps(merged, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-                ).decode("ascii"),
-                "branch": "main",
-            }
-            if sha is not None:
-                body["sha"] = sha
-            response = put(url, headers=headers, json=body, timeout=20)
-            if response.status_code in (409, 422):
+            for attempt in range(1, RETRIES + 1):
+                if attempt > 1:
+                    _git("fetch", "origin", "main")
+                    _git("reset", "--hard", "origin/main", cwd=tmp)
+                target = Path(tmp) / "calibration_history.json"
+                remote = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
+                merged = merge(remote, local)
+                if remote and remote.get("rows") == merged["rows"]:
+                    return {"status": "already_current", "rows": len(merged["rows"])}
+                target.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                _git("add", "calibration_history.json", cwd=tmp)
+                _git("-c", "user.name=meteo-giammoro-bot",
+                     "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+                     "commit", "-m", "Conserva storico verifiche e precursori radar senza conflitti", cwd=tmp)
+                pushed = _git("push", "origin", "HEAD:main", cwd=tmp, check=False)
+                if pushed.returncode == 0:
+                    return {"status": "saved", "rows": len(merged["rows"])}
                 if attempt < RETRIES:
                     sleep(attempt)
-                    continue
-                return {"status": "conflict", "rows": len(merged["rows"])}
-            response.raise_for_status()
-            return {"status": "saved", "rows": len(merged["rows"])}
-        except (requests.RequestException, ValueError, KeyError, UnicodeDecodeError) as exc:
-            if attempt == RETRIES:
-                return {"status": "unavailable", "error_class": type(exc).__name__}
-            sleep(attempt)
-    return {"status": "unavailable"}
+            return {"status": "conflict", "rows": len(merged["rows"])}
+        finally:
+            _git("worktree", "remove", "--force", tmp, check=False)
 
 
 def main():
