@@ -94,3 +94,32 @@ def test_generic_echo_mention_does_not_count_as_disclosed_nearby_weak_echo():
     data["home_summary"]["nowcast_simple"]["detail"] = "Eco SRI debole a circa 6 km, non tracciabile"
     weak = next(row for row in audit.audit(data)["checks"] if row["id"] == "weak_echo")
     assert weak["status"] == "ok"
+
+def test_audit_marks_local_radar_area_difference_and_unknown_official_alert():
+    data = {
+        "local_precipitation": {
+            "point_measurement_available": False,
+            "area_values_are_not_point_measurements": True,
+            "radar": {"sri": {"5": {"point": 0.49, "max": 8.73}}},
+        },
+        "primary_station": {
+            "status": "test", "excluded_from_analysis": True,
+        },
+        "alert": {
+            "regional_status": "unavailable", "regional_error_class": "SSLError",
+            "level_class": "unknown",
+        },
+    }
+    result = audit(data)
+    checks = {item["id"]: item for item in result["checks"]}
+    assert checks["point_vs_area"]["status"] == "warning"
+    assert checks["primary_station"]["status"] == "warning"
+    assert checks["regional_alert"]["status"] == "warning"
+    assert checks["official_alert_uncertain"]["status"] == "warning"
+    assert result["error_count"] == 0
+
+
+def test_audit_blocks_test_station_included_in_analysis():
+    report = audit({"primary_station": {"status": "test", "excluded_from_analysis": False}})
+    assert any(item["id"] == "primary_station" and item["status"] == "error"
+               for item in report["checks"])
