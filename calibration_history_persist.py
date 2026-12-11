@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Conflict-resistant persistence of issued nowcast verification history.
 
-Fetch/merge/conditional PUT on GitHub Contents API, independent of concurrent
+Fetch/merge/push from an isolated Git worktree, independent of concurrent
 weather JSON pushes. Never derive issuance radar metadata from future outcomes.
 """
 from __future__ import annotations
