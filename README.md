@@ -235,6 +235,12 @@ Il report espone anche `eligible_issuance_rows`, `eligible_positive_rows`, `elig
 
 Una traccia presente in qualsiasi emissione del cluster non dimostra preavviso all'inizio dell'episodio. I cluster e la loro copertura non rappresentano una verifica causale, una probabilità calibrata o una prova di superiorità di una soglia. Il confronto quantitativo di strategie resta confinato al `radar_shadow_30_60` sulle stesse righe e su split cronologico con embargo. Nessun aggiornamento automatico a soglie, ETA o allerte.
 
+### Persistenza dei precursori e replay
+
+`calibration_history_sync.py` aggiorna `calibration_history.json` dopo la verifica ex-post in ogni ciclo. Conserva fino a 5.000 righe valutabili, deduplicate per snapshot e orizzonte, senza alterare gli esiti e senza inventare metadati radar al momento dell'emissione. `issuance_context` viene registrato soltanto quando era già presente nello snapshot della previsione; osservazioni radar e driver alla verifica rimangono esiti **ex-post**, mai precursori. Il file viene ora incluso nella persistenza Git del ciclo principale prima del replay; sono previsti test di idempotenza e provenienza.
+
+Le verifiche precedenti senza contesto di emissione non possono essere sanate retroattivamente; la capacità di validazione crescerà soltanto raccogliendo nuovi eventi.
+
 ## Automazione e scheduling
 
 Workflow principale: `.github/workflows/update-weather.yml`.
