@@ -42,8 +42,8 @@ def test_refresh_runtime_text_mentions_active_sources():
     nowcast_v4.refresh_runtime_text(data)
     row = data["models"][0]
     assert "Radar-DPC" in row["models"]
-    assert "LTG/LAMPINET DPC" in row["models"]
-    assert "EUMETSAT MTG-LI" not in row["models"]
+    assert "MTG-LI EUMETSAT" in row["models"]
+    assert "LTG/LAMPINET DPC" not in row["models"]
     external = nowcast_v4.external_lightning_map()
     assert external["role"] == "external_view_only"
     assert external["used_for_nowcast"] is False
@@ -343,3 +343,25 @@ def test_two_frame_tracking_is_provisional_even_with_good_association():
     quality = nowcast_v4.assess_tracking_quality(data)
     assert quality["status"] == "degraded"
     assert "due scansioni" in " ".join(quality["reasons"])
+
+def test_mtg_missing_does_not_invent_zero_flashes_or_keep_obsolete_dpc_message():
+    data = {
+        "lightning": {"status": "unavailable", "source": "Radar-DPC LTG / LAMPINET"},
+        "nowcast": {"note": "Radar disponibile. LTG/LAMPINET non disponibile in questo ciclo; nessun dato di fulminazione viene inventato."},
+        "nowcast_evidence": {},
+    }
+    nowcast_v4.reconcile_unavailable_lightning(data, {
+        "status": "stale", "age_minutes": 70, "observed_at": "2026-12-11T17:00:00+00:00",
+    })
+    assert data["lightning"]["source"] == nowcast_v4.lightning_mtg_li.SOURCE
+    assert data["lightning"]["status"] == "stale"
+    assert "radii" not in data["lightning"]
+    assert "MTG-LI" in data["nowcast"]["note"]
+    assert "LTG/LAMPINET non disponibile" not in data["nowcast"]["note"]
+
+
+def test_available_dpc_lightning_is_preserved_when_satellite_stale():
+    data = {"lightning": {"status": "ok", "source": "DPC", "radii": {"10": {"frequency_sum": 3}}}}
+    nowcast_v4.reconcile_unavailable_lightning(data, {"status": "stale"})
+    assert data["lightning"]["source"] == "DPC"
+    assert data["lightning"]["radii"]["10"]["frequency_sum"] == 3
