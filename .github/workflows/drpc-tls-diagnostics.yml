@@ -1,0 +1,47 @@
+name: DRPC TLS diagnostics
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/drpc-tls-diagnostics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'requests>=2.32,<3'
+      - name: Compare verified trust stores
+        shell: bash
+        run: |
+          python - <<'PY'
+          import ssl, socket, requests, certifi, os
+          from urllib.parse import urlparse
+          print("OpenSSL:", ssl.OPENSSL_VERSION, "requests:", requests.__version__, "certifi:", certifi.__version__)
+          urls = [
+              "https://www.protezionecivilesicilia.it/it/news/default.asp?pageid=75",
+              "https://www.protezionecivilesicilia.it/it/news/?pageid=75",
+              "https://protezionecivilesicilia.it/it/news/?pageid=75",
+          ]
+          for url in urls:
+              host = urlparse(url).hostname
+              print("Endpoint:", url)
+              try:
+                  socket.getaddrinfo(host, 443)
+                  print("DNS: OK")
+              except OSError as exc:
+                  print("DNS:", type(exc).__name__)
+              for label, bundle in [("certifi", certifi.where()), ("system", "/etc/ssl/certs/ca-certificates.crt")]:
+                  if not os.path.isfile(bundle):
+                      print(label, "bundle absent")
+                      continue
+                  try:
+                      with requests.get(url, verify=bundle, timeout=(8, 12), allow_redirects=False, stream=True) as response:
+                          print(label, "HTTP", response.status_code)
+                  except requests.exceptions.RequestException as exc:
+                      print(label, type(exc).__name__, str(exc)[:500])
+          PY
