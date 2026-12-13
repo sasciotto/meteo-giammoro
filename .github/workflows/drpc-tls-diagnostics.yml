@@ -15,6 +15,18 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'requests>=2.32,<3'
+      - name: Inspect server certificate chain (diagnostic only)
+        shell: bash
+        run: |
+          for host in www.protezionecivilesicilia.it protezionecivilesicilia.it; do
+            echo "Host: $host"
+            timeout 20 openssl s_client -connect "$host:443" -servername "$host" -showcerts -verify_hostname "$host" -verify_return_error </dev/null > /tmp/drpc-chain.txt 2>&1 || true
+            cat /tmp/drpc-chain.txt
+            awk '/-----BEGIN CERTIFICATE-----/{p=1} p{print} /-----END CERTIFICATE-----/{exit}' /tmp/drpc-chain.txt > /tmp/drpc-leaf.pem
+            if test -s /tmp/drpc-leaf.pem; then
+              openssl x509 -in /tmp/drpc-leaf.pem -noout -subject -issuer -dates -fingerprint -sha256 -ext authorityInfoAccess
+            fi
+          done
       - name: Compare verified trust stores
         shell: bash
         run: |
