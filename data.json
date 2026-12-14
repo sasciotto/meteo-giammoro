@@ -1,7 +1,7 @@
 {
   "meta": {
     "schema_version": "2.1",
-    "last_check": "14/12/2026 11:14 CET",
+    "last_check": "14/12/2026 11:34 CET",
     "analysis_engine": "collector Python + regole deterministiche",
     "reference_area": "Giammoro, Pace del Mela (ME)",
     "coordinates": [
@@ -13,7 +13,7 @@
     "collector_warnings": [
       "allerta regionale non accessibile; consultare le fonti ufficiali"
     ],
-    "last_check_iso": "2026-12-14T11:14:39+01:00"
+    "last_check_iso": "2026-12-14T11:35:03+01:00"
   },
   "primary_station": {
     "name": "MeteoGiammoro",
@@ -27,7 +27,7 @@
   "nowcast": {
     "label": "Basso (radar)",
     "level": "low",
-    "note": "Radar-DPC senza segnali precipitativi rilevanti entro ~30 km; Segnale modellistico isolato nel brevissimo termine 0–3 h in 1/4 modelli. MTG-LI EUMETSAT: ultimo prodotto troppo vecchio, non utilizzabile nel nowcasting. Nucleo radar a circa 77.4 km WNW di Giammoro, picco 2.98 mm/h. Movimento non ancora stimabile con confidenza: serve un secondo frame coerente."
+    "note": "Radar-DPC senza segnali precipitativi rilevanti entro ~30 km; Segnale modellistico isolato nel brevissimo termine 0–3 h in 1/4 modelli. MTG-LI EUMETSAT: ultimo prodotto troppo vecchio, non utilizzabile nel nowcasting. Nucleo radar a circa 69.7 km W di Giammoro, picco 4.19 mm/h; movimento ESE a ~23.7 km/h. In avvicinamento; minima distanza proiettata ~14.8 km."
   },
   "risk_48h": {
     "label": "Pioggia indicata dalla maggioranza dei modelli",
@@ -54,7 +54,7 @@
     "basis": "Valori riferiti alle coordinate di Giammoro da ItaliaMeteo ICON-2I; le stazioni circostanti sono usate separatamente per controllo e contesto, non come sostituzione diretta.",
     "metrics": {
       "temperature": {
-        "value": 12.4,
+        "value": 14.13,
         "unit": " °C",
         "quality": "Radar-DPC TEMP (rete termometrica interpolata)"
       },
@@ -64,23 +64,23 @@
         "quality": "non disponibile: temperatura e umidità da fonti diverse"
       },
       "humidity": {
-        "value": 67.0,
+        "value": 66.0,
         "unit": " %",
         "quality": "ItaliaMeteo ICON-2I"
       },
       "pressure": {
-        "value": 1019.1,
+        "value": 1018.6,
         "unit": " hPa",
-        "trend": "in calo · Δ1h -0.6 hPa · Δ3h -0.3 hPa",
+        "trend": "in calo · Δ1h -0.9 hPa · Δ3h -0.8 hPa",
         "trend_quality": "trend modellistico sul punto"
       },
       "wind": {
-        "value": 2.9,
+        "value": 3.6,
         "unit": " km/h",
-        "direction": 91
+        "direction": 78
       },
       "gust": {
-        "value": 7.9,
+        "value": 9.4,
         "unit": " km/h"
       },
       "rain_1h": {
@@ -94,7 +94,7 @@
         "quality": "Radar-DPC CUM24"
       },
       "cloud_cover": {
-        "value": 91.0,
+        "value": 90.0,
         "unit": " %"
       }
     },
@@ -109,7 +109,7 @@
     "source": "DPC nazionale - Bollettino di criticità/allerta",
     "url": "https://mappe.protezionecivile.gov.it/it/mappe-rischi/bollettino-di-criticita/index.html",
     "parser_note": "livello ufficiale non validato: non assegnare un colore",
-    "retrieved_at": "2026-12-14T11:14+01:00",
+    "retrieved_at": "2026-12-14T11:34+01:00",
     "verification_status": "no_explicit_zone_level",
     "regional_status": "unavailable",
     "regional_error_class": "SSLError",
@@ -128,15 +128,20 @@
     }
   },
   "latest_change": {
-    "time": "14/12/2026 10:54",
-    "title": "Segnalazione 0–3 h precedente conclusa",
-    "text": "La variazione precedente non rappresenta più il quadro corrente, ora Basso (radar).",
-    "window": "evento concluso",
-    "confidence": "—",
-    "evidence": "Segnalazione precedente: Aumento del segnale 0–3 h: Basso (radar) → Basso–moderato. Stato 0–3 h corrente: Basso (radar).",
-    "event_type": "nowcast_change",
-    "status": "resolved",
-    "resolved_at": "2026-12-14T11:14:41+01:00"
+    "time": "14/12/2026 11:34",
+    "title": "Nucleo radar in avvicinamento verso Giammoro",
+    "text": "Nucleo radar a circa 69.7 km W di Giammoro, picco 4.19 mm/h; movimento ESE a ~23.7 km/h. In avvicinamento; minima distanza proiettata ~14.8 km.",
+    "window": "prossime 0–3 ore",
+    "confidence": "media",
+    "evidence": "Tracking SRI su due cicli; distanza 69.7 km; direzione ESE; velocità 23.7 km/h.",
+    "event_type": "radar_approach",
+    "event_id": "radar-approach:SRI-202612141105-WNW77:20261214T1134",
+    "status": "active",
+    "track_id": "SRI-202612141105-WNW77",
+    "first_seen": "2026-12-14T11:34:00+01:00",
+    "last_seen": "2026-12-14T11:35:03+01:00",
+    "valid_until": "2026-12-14T12:20:03+01:00",
+    "confidence_basis": "affidabilità traiettoria radar"
   },
   "stations": [
     {
@@ -172,11 +177,11 @@
       "source_quality_label": "Rete locale affidabile",
       "status": "online",
       "status_label": "Online",
-      "updated": "10:54 · 20 min fa",
-      "temperature": 14.9,
-      "dew_point": 6.2,
-      "humidity": 56.0,
-      "pressure": 1021.9,
+      "updated": "11:14 · 20 min fa",
+      "temperature": 15.4,
+      "dew_point": 6.4,
+      "humidity": 55.0,
+      "pressure": 1021.8,
       "wind": 0.0,
       "gust": 13.0,
       "wind_direction": null,
@@ -222,12 +227,12 @@
       "source_quality_label": "Rete locale affidabile",
       "status": "online",
       "status_label": "Online",
-      "updated": "10:54 · 20 min fa",
-      "temperature": 14.7,
-      "dew_point": 7.7,
-      "humidity": 63.0,
+      "updated": "11:14 · 20 min fa",
+      "temperature": 14.8,
+      "dew_point": 8.3,
+      "humidity": 65.0,
       "pressure": 1021.0,
-      "wind": 3.7,
+      "wind": 2.6,
       "gust": 11.4,
       "wind_direction": null,
       "rain_1h": 0.0,
@@ -249,10 +254,10 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "10:50 · 24 min fa",
-      "temperature": 12.2,
-      "dew_point": 6.7,
-      "humidity": 69.0,
+      "updated": "11:10 · 24 min fa",
+      "temperature": 12.5,
+      "dew_point": 7.2,
+      "humidity": 70.0,
       "pressure": null,
       "wind": null,
       "gust": null,
@@ -276,10 +281,10 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "10:50 · 24 min fa",
-      "temperature": 13.1,
-      "dew_point": 7.8,
-      "humidity": 70.0,
+      "updated": "11:10 · 24 min fa",
+      "temperature": 13.4,
+      "dew_point": 7.2,
+      "humidity": 66.0,
       "pressure": null,
       "wind": null,
       "gust": null,
@@ -326,7 +331,7 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "10:50 · 24 min fa",
+      "updated": "10:50 · 44 min fa",
       "temperature": 14.0,
       "dew_point": 6.8,
       "humidity": 62.0,
@@ -340,7 +345,7 @@
       "altitude_m": 253.0,
       "excluded_from_analysis": false,
       "note": "Stazione effettiva: Monforte San Giorgio (DRPC) CAE CAETech. Il dato resta attribuito a questa stazione ed è usato solo come supporto per Monforte San Giorgio.",
-      "rain_15m": 0.0,
+      "rain_15m": null,
       "rain_30m": null,
       "network_inferred": true,
       "network_inference_note": "Rete inferita dal suffisso esplicito del nome stazione nel feed CMS."
@@ -353,10 +358,10 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "10:50 · 24 min fa",
-      "temperature": 14.5,
-      "dew_point": 6.3,
-      "humidity": 58.0,
+      "updated": "11:10 · 24 min fa",
+      "temperature": 14.1,
+      "dew_point": 7.2,
+      "humidity": 63.0,
       "pressure": null,
       "wind": null,
       "gust": null,
@@ -380,12 +385,12 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "10:50 · 24 min fa",
+      "updated": "11:10 · 24 min fa",
       "temperature": 13.1,
-      "dew_point": 6.9,
-      "humidity": 66.0,
-      "pressure": 1015.8,
-      "wind": 5.8,
+      "dew_point": 8.0,
+      "humidity": 71.0,
+      "pressure": 1015.7,
+      "wind": 3.6,
       "gust": 6.1,
       "wind_direction": "WNW",
       "rain_1h": 0.0,
@@ -407,10 +412,10 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "10:50 · 24 min fa",
-      "temperature": 14.0,
-      "dew_point": 5.4,
-      "humidity": 56.0,
+      "updated": "11:10 · 24 min fa",
+      "temperature": 14.4,
+      "dew_point": 7.2,
+      "humidity": 62.0,
       "pressure": null,
       "wind": null,
       "gust": null,
@@ -434,11 +439,11 @@
       "source_quality_label": "Rete locale affidabile",
       "status": "online",
       "status_label": "Online",
-      "updated": "11:10 · 4 min fa",
-      "temperature": 15.5,
-      "dew_point": 8.0,
-      "humidity": 61.0,
-      "pressure": 1019.6,
+      "updated": "11:30 · 4 min fa",
+      "temperature": 15.3,
+      "dew_point": 8.3,
+      "humidity": 63.0,
+      "pressure": 1019.5,
       "wind": 0.0,
       "gust": 3.0,
       "wind_direction": null,
@@ -448,8 +453,8 @@
       "altitude_m": 34.0,
       "excluded_from_analysis": false,
       "note": "Stazione aggiuntiva di supporto territoriale.",
-      "rain_15m": null,
-      "rain_30m": 0.0,
+      "rain_15m": 0.0,
+      "rain_30m": null,
       "network_inferred": true,
       "network_inference_note": "Rete inferita dal suffisso esplicito del nome stazione nel feed CMS."
     },
@@ -461,12 +466,12 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "10:50 · 24 min fa",
+      "updated": "11:10 · 24 min fa",
       "temperature": 9.8,
       "dew_point": 5.0,
       "humidity": 72.0,
       "pressure": null,
-      "wind": 4.3,
+      "wind": 4.0,
       "gust": 10.8,
       "wind_direction": "WNW",
       "rain_1h": 0.0,
@@ -484,7 +489,7 @@
   "station_feed_health": {
     "source": "Centro Meteorologico Siciliano - Database Stazioni Live",
     "url": "https://www.centrometeosicilia.it/stations/database.php",
-    "rows": 621,
+    "rows": 658,
     "configured_groups": 9,
     "matched_groups": 7,
     "online_support": 10,
@@ -498,7 +503,7 @@
       "SRI": {
         "product": "SRI",
         "ok": true,
-        "timestamp": "2026-12-14T11:05+01:00",
+        "timestamp": "2026-12-14T11:25+01:00",
         "age_minutes": 9,
         "period": "PT5M",
         "stats": [
@@ -558,7 +563,7 @@
       "SRT1": {
         "product": "SRT1",
         "ok": true,
-        "timestamp": "2026-12-14T11:05+01:00",
+        "timestamp": "2026-12-14T11:25+01:00",
         "age_minutes": 9,
         "period": "PT5M",
         "stats": [
@@ -618,8 +623,8 @@
       "CUM24": {
         "product": "CUM24",
         "ok": true,
-        "timestamp": "2026-12-14T10:30+01:00",
-        "age_minutes": 44,
+        "timestamp": "2026-12-14T11:00+01:00",
+        "age_minutes": 34,
         "period": "PT30M",
         "stats": [
           {
@@ -644,17 +649,17 @@
       "TEMP": {
         "product": "TEMP",
         "ok": true,
-        "timestamp": "2026-12-14T10:00+01:00",
-        "age_minutes": 74,
+        "timestamp": "2026-12-14T11:00+01:00",
+        "age_minutes": 34,
         "period": "PT1H",
         "stats": [
           {
             "radius_km": 5,
             "count": 30,
-            "point": 12.4,
-            "max": 13.13,
-            "mean": 10.32,
-            "p90": 12.85,
+            "point": 14.13,
+            "max": 15.18,
+            "mean": 11.59,
+            "p90": 14.39,
             "coverage": "valid_pixels",
             "diagnostics": {
               "raster_crs": "EPSG:4326",
@@ -670,7 +675,7 @@
       "VMI": {
         "product": "VMI",
         "ok": true,
-        "timestamp": "2026-12-14T11:05+01:00",
+        "timestamp": "2026-12-14T11:25+01:00",
         "age_minutes": 9,
         "period": "PT5M",
         "stats": [
@@ -710,11 +715,11 @@
           },
           {
             "radius_km": 30,
-            "count": 43,
+            "count": 30,
             "point": null,
-            "max": 18.0,
-            "mean": 12.47,
-            "p90": 16.4,
+            "max": 13.0,
+            "mean": 11.22,
+            "p90": 12.5,
             "coverage": "valid_pixels",
             "diagnostics": {
               "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
@@ -722,7 +727,7 @@
               "raster_height": 1400,
               "raster_nodata_defined": false,
               "window_pixels": 3844,
-              "valid_pixels": 43
+              "valid_pixels": 30
             }
           }
         ]
@@ -730,17 +735,17 @@
       "IR_108": {
         "product": "IR_108",
         "ok": true,
-        "timestamp": "2026-12-14T11:05+01:00",
+        "timestamp": "2026-12-14T11:25+01:00",
         "age_minutes": 9,
         "period": "PT5M",
         "stats": [
           {
             "radius_km": 5,
             "count": 144,
-            "point": -6.5,
-            "max": -5.5,
-            "mean": -7.2,
-            "p90": -6.0,
+            "point": -4.0,
+            "max": -0.5,
+            "mean": -3.9,
+            "p90": -1.5,
             "coverage": "valid_pixels",
             "diagnostics": {
               "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
@@ -758,14 +763,14 @@
     "source": "Radar-DPC / Dipartimento Protezione Civile"
   },
   "nowcast_evidence": {
-    "radar": "Radar-DPC: SRI max 5 km: 0 mm/h; SRI max 15 km: 0 mm/h; SRI max 30 km: 0 mm/h; SRT1 max 5 km: 0 mm · aggiornamento 2026-12-14T11:05+01:00",
-    "rain_gauges": "Stazioni/pluviometri raccolti dal feed locale: 621 righe disponibili; vengono mostrate solo le stazioni selezionate e la rete originaria.",
+    "radar": "Radar-DPC: SRI max 5 km: 0 mm/h; SRI max 15 km: 0 mm/h; SRI max 30 km: 0 mm/h; SRT1 max 5 km: 0 mm · aggiornamento 2026-12-14T11:25+01:00",
+    "rain_gauges": "Stazioni/pluviometri raccolti dal feed locale: 658 righe disponibili; vengono mostrate solo le stazioni selezionate e la rete originaria.",
     "lightning": "MTG-LI EUMETSAT: ultimo prodotto troppo vecchio, non utilizzabile nel nowcasting.",
-    "satellite": "Prodotto satellitare DPC IR10.8 disponibile · aggiornamento 2026-12-14T11:05+01:00. Il valore raw non viene trasformato in copertura percentuale senza una conversione validata.",
-    "wind_pressure": "Pressione sul punto: in calo; Δ1h -0.6 hPa; Δ3h -0.3 hPa. Trend modellistico, non misura barometrica locale.",
+    "satellite": "Prodotto satellitare DPC IR10.8 disponibile · aggiornamento 2026-12-14T11:25+01:00. Il valore raw non viene trasformato in copertura percentuale senza una conversione validata.",
+    "wind_pressure": "Pressione sul punto: in calo; Δ1h -0.9 hPa; Δ3h -0.8 hPa. Trend modellistico, non misura barometrica locale.",
     "local_effects": "Giammoro viene valutata come area costiera della Valle del Mela, con possibili differenze rispetto a Milazzo, rilievi di Santa Lucia/Monforte e Stretto di Messina.",
-    "tracking_quality": "Tracking radar coerente.",
-    "approaching_cells": "Nessuna delle celle radar confermate risulta in avvicinamento verso Giammoro.",
+    "tracking_quality": "Qualità tracking ridotta: solo due scansioni radar: traiettoria provvisoria.",
+    "approaching_cells": "1 possibile/i cella/e in avvicinamento rilevata/e, ma servono almeno tre scansioni coerenti e una buona qualità di associazione.",
     "mtg_li": "MTG-LI EUMETSAT: ultimo prodotto troppo vecchio, non utilizzabile nel nowcasting."
   },
   "models": [
@@ -797,22 +802,22 @@
       "id": "italia_meteo_arpae_icon_2i",
       "ok": true,
       "current": {
-        "time": "2026-12-14T11:00",
+        "time": "2026-12-14T11:30",
         "interval": 900,
-        "temperature_2m": 14.3,
-        "relative_humidity_2m": 67,
-        "precipitation": 0.0,
-        "rain": 0.0,
+        "temperature_2m": 14.5,
+        "relative_humidity_2m": 66,
+        "precipitation": 0.03,
+        "rain": 0.03,
         "showers": 0.0,
-        "weather_code": 3,
-        "cloud_cover": 91,
-        "pressure_msl": 1019.1,
-        "wind_speed_10m": 2.9,
-        "wind_direction_10m": 91,
-        "wind_gusts_10m": 7.9
+        "weather_code": 61,
+        "cloud_cover": 90,
+        "pressure_msl": 1018.6,
+        "wind_speed_10m": 3.6,
+        "wind_direction_10m": 78,
+        "wind_gusts_10m": 9.4
       },
       "next_0_3h": {
-        "precip_sum": 5.1,
+        "precip_sum": 5.4,
         "precip_max_h": 5.0,
         "gust_max": 18.0,
         "cape_max": 20.0,
@@ -849,27 +854,27 @@
       "id": "dwd_icon_seamless",
       "ok": true,
       "current": {
-        "time": "2026-12-14T11:00",
+        "time": "2026-12-14T11:30",
         "interval": 900,
-        "temperature_2m": 15.2,
-        "relative_humidity_2m": 35,
+        "temperature_2m": 15.4,
+        "relative_humidity_2m": 34,
         "precipitation": 0.0,
         "rain": 0.0,
         "showers": 0.0,
         "weather_code": 3,
-        "cloud_cover": 95,
-        "pressure_msl": 1019.5,
-        "wind_speed_10m": 0.4,
-        "wind_direction_10m": 270,
-        "wind_gusts_10m": 4.7
+        "cloud_cover": 96,
+        "pressure_msl": 1019.2,
+        "wind_speed_10m": 1.8,
+        "wind_direction_10m": 349,
+        "wind_gusts_10m": 5.8
       },
       "next_0_3h": {
-        "precip_sum": 0.0,
-        "precip_max_h": 0.0,
+        "precip_sum": 0.1,
+        "precip_max_h": 0.1,
         "gust_max": 17.3,
-        "cape_max": 0.0,
+        "cape_max": 30.0,
         "thunder_signal": false,
-        "temp_min": 14.7,
+        "temp_min": 13.9,
         "temp_max": 15.5
       },
       "next_3_48h": {
@@ -901,24 +906,24 @@
       "id": "ecmwf_ifs",
       "ok": true,
       "current": {
-        "time": "2026-12-14T11:00",
+        "time": "2026-12-14T11:30",
         "interval": 900,
-        "temperature_2m": 14.3,
-        "relative_humidity_2m": 70,
-        "precipitation": 0.03,
-        "rain": 0.03,
+        "temperature_2m": 14.1,
+        "relative_humidity_2m": 74,
+        "precipitation": 0.05,
+        "rain": 0.05,
         "showers": 0.0,
         "weather_code": 51,
-        "cloud_cover": 100,
-        "pressure_msl": 1019.4,
-        "wind_speed_10m": 12.5,
-        "wind_direction_10m": 282,
-        "wind_gusts_10m": 22.0
+        "cloud_cover": 85,
+        "pressure_msl": 1019.1,
+        "wind_speed_10m": 9.2,
+        "wind_direction_10m": 272,
+        "wind_gusts_10m": 21.2
       },
       "next_0_3h": {
-        "precip_sum": 0.6,
-        "precip_max_h": 0.3,
-        "gust_max": 28.1,
+        "precip_sum": 1.1,
+        "precip_max_h": 0.6,
+        "gust_max": 32.0,
         "cape_max": 30.0,
         "thunder_signal": false,
         "temp_min": 14.1,
@@ -953,28 +958,28 @@
       "id": "ncep_gfs_seamless",
       "ok": true,
       "current": {
-        "time": "2026-12-14T11:00",
+        "time": "2026-12-14T11:30",
         "interval": 900,
-        "temperature_2m": 15.0,
-        "relative_humidity_2m": 51,
-        "precipitation": 0.0,
-        "rain": 0.0,
+        "temperature_2m": 14.5,
+        "relative_humidity_2m": 54,
+        "precipitation": 0.03,
+        "rain": 0.03,
         "showers": 0.0,
-        "weather_code": 3,
+        "weather_code": 51,
         "cloud_cover": 100,
-        "pressure_msl": 1019.4,
-        "wind_speed_10m": 7.1,
-        "wind_direction_10m": 336,
-        "wind_gusts_10m": 5.0
+        "pressure_msl": 1019.2,
+        "wind_speed_10m": 7.7,
+        "wind_direction_10m": 323,
+        "wind_gusts_10m": 6.1
       },
       "next_0_3h": {
         "precip_sum": 0.7,
         "precip_max_h": 0.3,
-        "gust_max": 7.9,
+        "gust_max": 11.2,
         "cape_max": 0.0,
         "thunder_signal": false,
         "temp_min": 11.0,
-        "temp_max": 15.0
+        "temp_max": 13.7
       },
       "next_3_48h": {
         "precip_sum": 10.4,
@@ -1054,6 +1059,10 @@
     "NOAA GFS/GEFS via Open-Meteo"
   ],
   "history": [
+    {
+      "time": "14/12/2026 11:34",
+      "text": "Nucleo radar in avvicinamento verso Giammoro"
+    },
     {
       "time": "14/12/2026 11:14",
       "text": "Segnalazione 0–3 h precedente conclusa"
@@ -1249,15 +1258,11 @@
     {
       "time": "11/12/2026 18:07",
       "text": "Aumento del segnale 0–3 h: Moderato (radar vicino) → Elevato (osservato)"
-    },
-    {
-      "time": "11/12/2026 14:23",
-      "text": "Traiettoria radar verso Giammoro non confermata"
     }
   ],
   "nearby_station_rain": {
     "source": "CMS - cumulati giornalieri delle singole stazioni",
-    "updated_at": "2026-12-14T11:14:00+01:00",
+    "updated_at": "2026-12-14T11:34:00+01:00",
     "window_minutes": [
       15,
       30,
@@ -1283,10 +1288,10 @@
         "source": "Meteo Pace del Mela / Cumulus MX",
         "source_url": "https://meteopacedelmela.altervista.org/",
         "status": "ok",
-        "solar_wm2": 79.0,
-        "uv_index": 0.0,
-        "observed_at": "2026-12-14T10:13:34Z",
-        "retrieved_at": "2026-12-14T10:14:31.320308Z",
+        "solar_wm2": 155.0,
+        "uv_index": 1.0,
+        "observed_at": "2026-12-14T10:33:50Z",
+        "retrieved_at": "2026-12-14T10:34:48.036215Z",
         "method": "cumulus-realtime",
         "note": "Lettura dal feed Cumulus MX corrente della stazione; i file privi di prova di freschezza vengono scartati."
       },
@@ -1299,10 +1304,10 @@
         "longitude": 15.275,
         "distance_km": 4.0,
         "status": "ok",
-        "solar_wm2": 160.0,
+        "solar_wm2": 182.3,
         "uv_index": 1.0,
         "observed_at": null,
-        "retrieved_at": "2026-12-14T10:14:31.320308Z",
+        "retrieved_at": "2026-12-14T10:34:48.036215Z",
         "method": "wunderground-public-pws-page",
         "note": "Valori UV e radiazione letti dalla dashboard pubblica della PWS Archi; acquisizione best-effort e indipendente dalle altre fonti."
       },
@@ -1315,43 +1320,43 @@
         "longitude": 15.22328,
         "distance_km": 9.7,
         "status": "ok",
-        "solar_wm2": 130.0,
+        "solar_wm2": 132.0,
         "uv_index": 0.7,
         "observed_at": null,
-        "retrieved_at": "2026-12-14T10:14:31.320308Z",
+        "retrieved_at": "2026-12-14T10:34:48.036215Z",
         "method": "meteonetwork-public-page",
         "note": "Valore letto dalla pagina pubblica ufficiale MeteoNetwork; il timestamp della misura non è esposto in modo affidabile dal parser, quindi viene mostrato il tempo di acquisizione."
       }
     ],
     "status": "ok",
     "message": "Osservazione satellitare LSA SAF disponibile.",
-    "updated_at": "2026-12-14T10:14:31.320308Z",
+    "updated_at": "2026-12-14T10:34:48.036215Z",
     "observation": {
       "source": "EUMETSAT LSA SAF MDSSFTD (LSA-207)",
       "source_url": "https://lsa-saf.eumetsat.int/en/data/products/radiation/",
-      "product_url": "https://datalsasaf.lsasvcs.ipma.pt/PRODUCTS/MSG/MDSSFTD/NETCDF/2026/12/14/NETCDF4_LSASAF_MSG_MDSSFTD_MSG-Disk_202612140900.nc",
-      "observed_at": "2026-12-14T09:00:00Z",
+      "product_url": "https://datalsasaf.lsasvcs.ipma.pt/PRODUCTS/MSG/MDSSFTD/NETCDF/2026/12/14/NETCDF4_LSASAF_MSG_MDSSFTD_MSG-Disk_202612141000.nc",
+      "observed_at": "2026-12-14T10:00:00Z",
       "grid_point": {
         "latitude": 38.2,
         "longitude": 15.3
       },
-      "total_shortwave_wm2": 0.0,
-      "diffuse_fraction": 1.0,
-      "diffuse_wm2": 0.0,
-      "direct_horizontal_wm2": 0.0,
-      "direct_fraction": 0.0,
+      "total_shortwave_wm2": 149.1,
+      "diffuse_fraction": 0.96,
+      "diffuse_wm2": 143.1,
+      "direct_horizontal_wm2": 6.0,
+      "direct_fraction": 0.04,
       "aod_550nm": null,
       "opacity_index": null,
       "quality_flag": null,
-      "age_minutes": 74
+      "age_minutes": 34
     },
     "daily": {
       "local_date": "2026-12-14",
       "energy_kwh_m2": 0.0375,
       "coverage_minutes": 90,
-      "samples": 11,
+      "samples": 12,
       "first_observed_at": "2026-12-13T23:00:00Z",
-      "last_observed_at": "2026-12-14T09:00:00Z"
+      "last_observed_at": "2026-12-14T10:00:00Z"
     }
   },
   "nowcast_tracking": {
@@ -1359,69 +1364,149 @@
     "product": "SRI",
     "unit": "mm/h",
     "threshold": 2.0,
-    "peak_value": 2.98,
-    "scene_peak_value": 2.98,
-    "candidate_count": 1,
+    "peak_value": 4.19,
+    "scene_peak_value": 4.34,
+    "candidate_count": 4,
     "candidates": [
       {
-        "lat": 38.34555,
-        "lon": 14.45017,
-        "distance_km": 77.4,
-        "bearing_deg": 282.2,
-        "bearing": "WNW",
-        "pixels": 34,
-        "peak_value": 2.98,
-        "mean_value": 2.43,
-        "relevance": 3.277
+        "lat": 38.31792,
+        "lon": 14.53363,
+        "distance_km": 69.7,
+        "bearing_deg": 280.9,
+        "bearing": "W",
+        "pixels": 168,
+        "peak_value": 4.19,
+        "mean_value": 2.45,
+        "relevance": 11.159
+      },
+      {
+        "lat": 38.13077,
+        "lon": 14.70898,
+        "distance_km": 53.8,
+        "bearing_deg": 261.8,
+        "bearing": "W",
+        "pixels": 25,
+        "peak_value": 4.34,
+        "mean_value": 3.29,
+        "relevance": 5.437
+      },
+      {
+        "lat": 38.31554,
+        "lon": 14.28181,
+        "distance_km": 91.4,
+        "bearing_deg": 278.3,
+        "bearing": "W",
+        "pixels": 9,
+        "peak_value": 2.13,
+        "mean_value": 2.13,
+        "relevance": 1.054
+      },
+      {
+        "lat": 38.23306,
+        "lon": 14.17199,
+        "distance_km": 100.2,
+        "bearing_deg": 272.3,
+        "bearing": "W",
+        "pixels": 3,
+        "peak_value": 2.28,
+        "mean_value": 2.21,
+        "relevance": 0.603
       }
     ],
     "weak_echoes": [
       {
-        "lat": 38.38705,
-        "lon": 14.50339,
-        "distance_km": 74.0,
-        "pixels": 1600,
+        "lat": 38.33035,
+        "lon": 14.54063,
+        "distance_km": 69.4,
+        "pixels": 1472,
         "peak_value": 2.0,
         "unit": "mm/h",
         "status": "unconfirmed_echo"
       },
       {
-        "lat": 37.93375,
-        "lon": 14.4212,
-        "distance_km": 84.0,
-        "pixels": 92,
-        "peak_value": 1.58,
+        "lat": 38.56283,
+        "lon": 15.45697,
+        "distance_km": 41.9,
+        "pixels": 134,
+        "peak_value": 0.45,
         "unit": "mm/h",
         "status": "unconfirmed_echo"
       },
       {
-        "lat": 37.94224,
-        "lon": 14.58461,
-        "distance_km": 70.4,
-        "pixels": 4,
-        "peak_value": 0.87,
+        "lat": 38.90889,
+        "lon": 15.24978,
+        "distance_km": 78.8,
+        "pixels": 106,
+        "peak_value": 0.94,
+        "unit": "mm/h",
+        "status": "unconfirmed_echo"
+      },
+      {
+        "lat": 38.57799,
+        "lon": 14.91935,
+        "distance_km": 54.4,
+        "pixels": 54,
+        "peak_value": 1.12,
+        "unit": "mm/h",
+        "status": "unconfirmed_echo"
+      },
+      {
+        "lat": 38.62217,
+        "lon": 15.94104,
+        "distance_km": 71.6,
+        "pixels": 44,
+        "peak_value": 0.94,
+        "unit": "mm/h",
+        "status": "unconfirmed_echo"
+      },
+      {
+        "lat": 38.52948,
+        "lon": 15.86304,
+        "distance_km": 59.9,
+        "pixels": 28,
+        "peak_value": 0.27,
+        "unit": "mm/h",
+        "status": "unconfirmed_echo"
+      },
+      {
+        "lat": 38.74656,
+        "lon": 15.82968,
+        "distance_km": 75.2,
+        "pixels": 12,
+        "peak_value": 0.29,
+        "unit": "mm/h",
+        "status": "unconfirmed_echo"
+      },
+      {
+        "lat": 38.68796,
+        "lon": 16.13388,
+        "distance_km": 89.3,
+        "pixels": 7,
+        "peak_value": 0.88,
         "unit": "mm/h",
         "status": "unconfirmed_echo"
       }
     ],
     "scan_radius_km": 105,
     "cell": {
-      "lat": 38.34555,
-      "lon": 14.45017,
-      "distance_km": 77.4,
-      "bearing_deg": 282.2,
-      "bearing": "WNW",
-      "pixels": 34,
-      "peak_value": 2.98,
-      "mean_value": 2.43
+      "lat": 38.31792,
+      "lon": 14.53363,
+      "distance_km": 69.7,
+      "bearing_deg": 280.9,
+      "bearing": "W",
+      "pixels": 168,
+      "peak_value": 4.19,
+      "mean_value": 2.45
     },
-    "timestamp": "2026-12-14T11:05+01:00",
-    "age_minutes": 9,
+    "timestamp": "2026-12-14T11:25+01:00",
+    "age_minutes": 10,
     "track_id": "SRI-202612141105-WNW77",
     "association": {
-      "status": "new_track",
-      "reason": "associazione debole",
-      "best_score": 42.53
+      "status": "matched",
+      "score": 11.66,
+      "predicted_error_km": 7.9,
+      "implied_speed_kmh": 23.7,
+      "candidates_evaluated": 4
     },
     "track_history": [
       {
@@ -1431,60 +1516,127 @@
         "lon": 14.45017,
         "peak_value": 2.98,
         "pixels": 34
+      },
+      {
+        "track_id": "SRI-202612141105-WNW77",
+        "timestamp": "2026-12-14T11:25+01:00",
+        "lat": 38.31792,
+        "lon": 14.53363,
+        "peak_value": 4.19,
+        "pixels": 168
       }
     ],
     "motion": {
-      "status": "new_cell"
+      "status": "tracked",
+      "method": "two_frame",
+      "frames": 2,
+      "interval_minutes": 20.0,
+      "speed_kmh": 23.7,
+      "direction_deg": 112.9,
+      "direction": "ESE",
+      "approach_rate_kmh": 23.1,
+      "approaching": true,
+      "closest_approach_km": 14.8,
+      "closest_approach_minutes": 173,
+      "eta_minutes": null,
+      "fit_residual_km": null
     },
     "sri_weak_echoes": [
       {
-        "lat": 38.38705,
-        "lon": 14.50339,
-        "distance_km": 74.0,
-        "pixels": 1600,
+        "lat": 38.33035,
+        "lon": 14.54063,
+        "distance_km": 69.4,
+        "pixels": 1472,
         "peak_value": 2.0,
         "unit": "mm/h",
         "status": "unconfirmed_echo"
       },
       {
-        "lat": 37.93375,
-        "lon": 14.4212,
-        "distance_km": 84.0,
-        "pixels": 92,
-        "peak_value": 1.58,
+        "lat": 38.56283,
+        "lon": 15.45697,
+        "distance_km": 41.9,
+        "pixels": 134,
+        "peak_value": 0.45,
         "unit": "mm/h",
         "status": "unconfirmed_echo"
       },
       {
-        "lat": 37.94224,
-        "lon": 14.58461,
-        "distance_km": 70.4,
-        "pixels": 4,
-        "peak_value": 0.87,
+        "lat": 38.90889,
+        "lon": 15.24978,
+        "distance_km": 78.8,
+        "pixels": 106,
+        "peak_value": 0.94,
+        "unit": "mm/h",
+        "status": "unconfirmed_echo"
+      },
+      {
+        "lat": 38.57799,
+        "lon": 14.91935,
+        "distance_km": 54.4,
+        "pixels": 54,
+        "peak_value": 1.12,
+        "unit": "mm/h",
+        "status": "unconfirmed_echo"
+      },
+      {
+        "lat": 38.62217,
+        "lon": 15.94104,
+        "distance_km": 71.6,
+        "pixels": 44,
+        "peak_value": 0.94,
+        "unit": "mm/h",
+        "status": "unconfirmed_echo"
+      },
+      {
+        "lat": 38.52948,
+        "lon": 15.86304,
+        "distance_km": 59.9,
+        "pixels": 28,
+        "peak_value": 0.27,
+        "unit": "mm/h",
+        "status": "unconfirmed_echo"
+      },
+      {
+        "lat": 38.74656,
+        "lon": 15.82968,
+        "distance_km": 75.2,
+        "pixels": 12,
+        "peak_value": 0.29,
+        "unit": "mm/h",
+        "status": "unconfirmed_echo"
+      },
+      {
+        "lat": 38.68796,
+        "lon": 16.13388,
+        "distance_km": 89.3,
+        "pixels": 7,
+        "peak_value": 0.88,
         "unit": "mm/h",
         "status": "unconfirmed_echo"
       }
     ],
-    "sri_weak_echo_timestamp": "2026-12-14T11:05+01:00",
+    "sri_weak_echo_timestamp": "2026-12-14T11:25+01:00",
     "sri_weak_echo_status": "available",
     "tracked_cell": {
-      "lat": 38.34555,
-      "lon": 14.45017,
-      "distance_km": 77.4,
-      "bearing_deg": 282.2,
-      "bearing": "WNW",
-      "pixels": 34,
-      "peak_value": 2.98,
-      "mean_value": 2.43
+      "lat": 38.31792,
+      "lon": 14.53363,
+      "distance_km": 69.7,
+      "bearing_deg": 280.9,
+      "bearing": "W",
+      "pixels": 168,
+      "peak_value": 4.19,
+      "mean_value": 2.45
     },
     "hazard_cell": {},
     "hazard_same_as_tracked": false,
     "hazard_note": "Solo nuclei oltre 45 km: sorveglianza geografica, nessuna cella di pericolo locale selezionata.",
     "track_quality": {
-      "status": "good",
-      "penalty_points": 0,
-      "latest_interval_minutes": null,
-      "reasons": []
+      "status": "degraded",
+      "penalty_points": 4,
+      "latest_interval_minutes": 20.0,
+      "reasons": [
+        "solo due scansioni radar: traiettoria provvisoria"
+      ]
     },
     "trajectory_verification": {
       "metric_version": "centroid-position-v1",
@@ -1775,27 +1927,38 @@
   "lightning": {
     "status": "stale",
     "source": "EUMETSAT MTG Lightning Imager L2 Lightning Flashes",
-    "age_minutes": 284,
+    "age_minutes": 305,
     "observed_at": "2026-12-14T05:30:00+00:00",
     "quality": "unavailable_not_zero"
   },
   "approaching_cells": {
-    "status": "none",
-    "timestamp": "2026-12-14T11:05+01:00",
+    "status": "unconfirmed",
+    "timestamp": "2026-12-14T11:25+01:00",
     "product": "SRI",
     "unit": "mm/h",
     "reference": "Giammoro, Pace del Mela (ME)",
-    "observed_cells": 1,
-    "matched_cells": 0,
+    "observed_cells": 4,
+    "matched_cells": 1,
     "count": 0,
-    "unconfirmed_count": 0,
+    "unconfirmed_count": 1,
     "suppressed_by_main_track": 0,
     "dominant_from": null,
     "dominant_from_label": null,
     "cells": [],
-    "unconfirmed_cells": [],
+    "unconfirmed_cells": [
+      {
+        "approach_from": "W",
+        "approach_from_label": "ovest",
+        "bearing_deg": 280.9,
+        "distance_km": 69.7,
+        "movement_toward": "ESE",
+        "movement_direction_deg": 112.9,
+        "reason": "servono almeno tre scansioni coerenti",
+        "confirmed_frames": 2
+      }
+    ],
     "policy": "track principale multi-frame autoritativo; celle secondarie confermate solo dopo tre scansioni coerenti",
-    "summary": "Nessuna delle celle radar confermate risulta in avvicinamento verso Giammoro."
+    "summary": "1 possibile/i cella/e in avvicinamento rilevata/e, ma servono almeno tre scansioni coerenti e una buona qualità di associazione."
   },
   "external_lightning_map": {
     "name": "Blitzortung.org",
@@ -1813,13 +1976,9 @@
     "retrieved_at": "2026-12-14T05:35:03+00:00",
     "last_attempt_at": "2026-12-14T05:35:03+00:00",
     "phase": "complete",
-    "age_minutes": 284
+    "age_minutes": 305
   },
   "pressure_history": [
-    {
-      "timestamp": "2026-12-14T05:29:20+01:00",
-      "hpa": 1019.8
-    },
     {
       "timestamp": "2026-12-14T05:49:41+01:00",
       "hpa": 1019.8
@@ -1887,13 +2046,17 @@
     {
       "timestamp": "2026-12-14T11:14:39+01:00",
       "hpa": 1019.1
+    },
+    {
+      "timestamp": "2026-12-14T11:35:03+01:00",
+      "hpa": 1018.6
     }
   ],
   "pressure_trend": {
     "status": "ready",
     "tendency": "in calo",
-    "delta_1h_hpa": -0.6,
-    "delta_3h_hpa": -0.3,
+    "delta_1h_hpa": -0.9,
+    "delta_3h_hpa": -0.8,
     "samples": 18,
     "source": "pressione sul punto da modello; non misura barometrica locale"
   },
@@ -1997,12 +2160,20 @@
     "note": "Punteggio di qualità dell'analisi: misura freschezza e disponibilità di radar, cross-check, stazioni, modelli e fulminazioni. Non è una probabilità di previsione corretta."
   },
   "trajectory_reliability": {
-    "score": null,
-    "label": "In acquisizione",
-    "status": "collecting",
+    "score": 52,
+    "label": "Media",
+    "status": "degraded",
     "semantic": "trajectory_reliability",
-    "components": {},
-    "note": "La cella è rilevata, ma non ci sono ancora abbastanza frame coerenti per una traiettoria affidabile."
+    "frames": 2,
+    "method": "two_frame",
+    "components": {
+      "frame_continuity": 12,
+      "track_quality": 18,
+      "association": 14,
+      "fit_residual": 8,
+      "two_frame_conflict_adjustment": 0
+    },
+    "note": "Affidabilità geometrica della traiettoria radar corrente: solo due frame coerenti: affidabilità operativa limitata; solo due scansioni radar: traiettoria provvisoria. Non rappresenta la probabilità che un evento colpisca Giammoro."
   },
   "predictive_confidence": {
     "score": null,
@@ -2016,7 +2187,7 @@
     "note": "Confidenza previsionale non espressa in percentuale: il progetto non dispone ancora di una calibrazione probabilistica affidabile. Campioni evento cumulativi v2 disponibili: 772/20 come soglia minima di studio; il superamento della soglia non equivale a una probabilità calibrata."
   },
   "home_summary": {
-    "generated_at": "2026-12-14T11:14:39+01:00",
+    "generated_at": "2026-12-14T11:35:04+01:00",
     "source": "Consenso multi-modello (ICON-2I · DWD ICON · ECMWF IFS · NOAA GFS)",
     "current": {
       "icon": "☁",
@@ -2031,15 +2202,15 @@
       },
       "storm": {
         "title": "Fenomeni lontani da Giammoro",
-        "text": "La cella radar più rilevante è a circa 77.4 km. Fulminazioni non verificabili: dato osservativo assente.",
+        "text": "La cella radar più rilevante è a circa 69.7 km. Fulminazioni non verificabili: dato osservativo assente.",
         "icon": "↗"
       },
       "condition_available": true,
       "sky_estimate": {
         "status": "model_consensus",
         "source": "previsione multi-modello, non osservazione locale",
-        "cloud_cover": 97.5,
-        "spread": 9.0,
+        "cloud_cover": 93.0,
+        "spread": 15.0,
         "model_count": 4,
         "models": [
           "ItaliaMeteo ICON-2I",
@@ -2786,7 +2957,7 @@
       "nearest_signal_km": null,
       "indicators": {
         "radar": "Fenomeni più lontani",
-        "trajectory": "Non definita",
+        "trajectory": "Nessun arrivo confermato",
         "lightning": "Dato non disponibile",
         "distance": null,
         "pioggia_locale": "Nessuna pioggia locale rilevata ora",
@@ -2808,7 +2979,7 @@
   },
   "tools_meteogram": {
     "source": "Consenso multi-modello orario, senza nuove richieste ai modelli",
-    "generated_at": "2026-12-14T11:14:39+01:00",
+    "generated_at": "2026-12-14T11:35:04+01:00",
     "available": true,
     "hours": [
       {
@@ -7387,7 +7558,7 @@
     "source_url": "https://openwaters.io/ais/",
     "license_url": "https://openwaters.io/ais/#license",
     "attribution": "Open Waters AIS e ricevitori volontari (condizioni ODbL/CC0)",
-    "retrieved_at": "2026-12-14T11:14:40+01:00",
+    "retrieved_at": "2026-12-14T11:35:04+01:00",
     "status": "ok",
     "coverage": "observed",
     "bounds": [
@@ -7401,12 +7572,12 @@
       ]
     ],
     "max_position_age_minutes": 30,
-    "recent_count": 37,
+    "recent_count": 35,
     "excluded_other_sources": 0,
     "note": "Conteggi diagnostici, non posizioni delle navi. Il browser legge direttamente la fonte. Non idoneo alla navigazione."
   },
   "local_precipitation": {
-    "generated_at": "2026-12-14T11:14:41+01:00",
+    "generated_at": "2026-12-14T11:35:06+01:00",
     "status": "dry",
     "label": "Nessuna pioggia locale rilevata ora",
     "observation_valid": true,
@@ -7420,8 +7591,8 @@
     "recent_accumulation_signal": false,
     "radar": {
       "sri": {
-        "timestamp": "2026-12-14T11:05+01:00",
-        "age_minutes": 9,
+        "timestamp": "2026-12-14T11:25+01:00",
+        "age_minutes": 10,
         "1": {
           "point": 0.0,
           "max": 0.0,
@@ -7472,8 +7643,8 @@
         }
       },
       "srt1": {
-        "timestamp": "2026-12-14T11:05+01:00",
-        "age_minutes": 9,
+        "timestamp": "2026-12-14T11:25+01:00",
+        "age_minutes": 10,
         "1": {
           "point": 0.0,
           "max": 0.0,
@@ -7532,17 +7703,17 @@
       "notable_models": 3,
       "current_available_models": 4,
       "current_wet_models": 0,
-      "max_current_precip_mm": 0.03,
-      "max_precip_0_3h_mm": 5.1,
+      "max_current_precip_mm": 0.05,
+      "max_precip_0_3h_mm": 5.4,
       "current_signals": [],
       "signals": [
         {
           "model": "ItaliaMeteo ICON-2I",
-          "precip_0_3h_mm": 5.1
+          "precip_0_3h_mm": 5.4
         },
         {
           "model": "ECMWF IFS",
-          "precip_0_3h_mm": 0.6
+          "precip_0_3h_mm": 1.1
         },
         {
           "model": "NOAA GFS",
@@ -7553,119 +7724,6 @@
     },
     "impact_level": "low",
     "history": [
-      {
-        "timestamp": "2026-12-14T08:32+01:00",
-        "rain_detected": false,
-        "observation_valid": true,
-        "recent_accumulation": false,
-        "sri_valid": true,
-        "srt1_valid": true,
-        "basis": "nessun segnale radar locale coerente",
-        "sri": {
-          "timestamp": "2026-12-14T08:25+01:00",
-          "age_minutes": 7,
-          "1": {
-            "point": 0.0,
-            "max": 0.0,
-            "mean": 0.0,
-            "p90": 0.0,
-            "count": 12,
-            "coverage": "valid_pixels",
-            "diagnostics": {
-              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
-              "raster_width": 1200,
-              "raster_height": 1400,
-              "raster_nodata_defined": false,
-              "window_pixels": 12,
-              "valid_pixels": 12
-            }
-          },
-          "3": {
-            "point": 0.0,
-            "max": 0.0,
-            "mean": 0.0,
-            "p90": 0.0,
-            "count": 56,
-            "coverage": "valid_pixels",
-            "diagnostics": {
-              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
-              "raster_width": 1200,
-              "raster_height": 1400,
-              "raster_nodata_defined": false,
-              "window_pixels": 56,
-              "valid_pixels": 56
-            }
-          },
-          "5": {
-            "point": 0.0,
-            "max": 0.0,
-            "mean": 0.0,
-            "p90": 0.0,
-            "count": 144,
-            "coverage": "valid_pixels",
-            "diagnostics": {
-              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
-              "raster_width": 1200,
-              "raster_height": 1400,
-              "raster_nodata_defined": false,
-              "window_pixels": 144,
-              "valid_pixels": 144
-            }
-          }
-        },
-        "srt1": {
-          "timestamp": "2026-12-14T08:25+01:00",
-          "age_minutes": 7,
-          "1": {
-            "point": 0.0,
-            "max": 0.0,
-            "mean": 0.0,
-            "p90": 0.0,
-            "count": 12,
-            "coverage": "valid_pixels",
-            "diagnostics": {
-              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
-              "raster_width": 1200,
-              "raster_height": 1400,
-              "raster_nodata_defined": false,
-              "window_pixels": 12,
-              "valid_pixels": 12
-            }
-          },
-          "3": {
-            "point": 0.0,
-            "max": 0.0,
-            "mean": 0.0,
-            "p90": 0.0,
-            "count": 56,
-            "coverage": "valid_pixels",
-            "diagnostics": {
-              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
-              "raster_width": 1200,
-              "raster_height": 1400,
-              "raster_nodata_defined": false,
-              "window_pixels": 56,
-              "valid_pixels": 56
-            }
-          },
-          "5": {
-            "point": 0.0,
-            "max": 0.0,
-            "mean": 0.0,
-            "p90": 0.0,
-            "count": 144,
-            "coverage": "valid_pixels",
-            "diagnostics": {
-              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
-              "raster_width": 1200,
-              "raster_height": 1400,
-              "raster_nodata_defined": false,
-              "window_pixels": 144,
-              "valid_pixels": 144
-            }
-          }
-        }
-      },
       {
         "timestamp": "2026-12-14T08:52+01:00",
         "rain_detected": false,
@@ -8569,13 +8627,126 @@
             }
           }
         }
+      },
+      {
+        "timestamp": "2026-12-14T11:35+01:00",
+        "rain_detected": false,
+        "observation_valid": true,
+        "recent_accumulation": false,
+        "sri_valid": true,
+        "srt1_valid": true,
+        "basis": "nessun segnale radar locale coerente",
+        "sri": {
+          "timestamp": "2026-12-14T11:25+01:00",
+          "age_minutes": 10,
+          "1": {
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "count": 12,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 12,
+              "valid_pixels": 12
+            }
+          },
+          "3": {
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "count": 56,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 56,
+              "valid_pixels": 56
+            }
+          },
+          "5": {
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "count": 144,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 144,
+              "valid_pixels": 144
+            }
+          }
+        },
+        "srt1": {
+          "timestamp": "2026-12-14T11:25+01:00",
+          "age_minutes": 10,
+          "1": {
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "count": 12,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 12,
+              "valid_pixels": 12
+            }
+          },
+          "3": {
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "count": 56,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 56,
+              "valid_pixels": 56
+            }
+          },
+          "5": {
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "count": 144,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 144,
+              "valid_pixels": 144
+            }
+          }
+        }
       }
     ],
     "errors": [],
     "note": "La presenza di pioggia e l'impatto sono separati. I valori areali entro 1/3/5 km non sono accumuli puntuali. La copertura SRI contiene campioni validi e recenti."
   },
   "verification": {
-    "updated_at": "2026-12-14T10:14:42+00:00",
+    "updated_at": "2026-12-14T10:35:08+00:00",
     "summary": {
       "total_results": 300,
       "evaluable_results": 300,
@@ -8677,20 +8848,20 @@
         "event_samples": 0,
         "covered_events": 0,
         "event_coverage_percent": null,
-        "positive_samples": 25,
-        "false_positive_samples": 25,
+        "positive_samples": 27,
+        "false_positive_samples": 27,
         "false_positive_ratio_percent": 100.0,
         "note": "Il watch è un precursore diagnostico, non un'allerta né una probabilità calibrata."
       },
       "metric_version": "local-event-v2",
       "cumulative_event_metrics": {
-        "samples": 12832,
+        "samples": 12835,
         "true_positive": 215,
-        "true_negative": 11750,
+        "true_negative": 11753,
         "false_positive": 310,
         "false_negative": 557,
         "event_samples": 772,
-        "no_event_samples": 12060,
+        "no_event_samples": 12063,
         "event_detection_percent": 27.8,
         "precision_percent": 41.0,
         "false_alarm_ratio_percent": 59.0,
@@ -8701,29 +8872,29 @@
       },
       "cumulative_by_horizon": {
         "30": {
-          "samples": 4287,
+          "samples": 4288,
           "true_positive": 120,
-          "true_negative": 3894,
+          "true_negative": 3895,
           "false_positive": 135,
           "false_negative": 138,
           "event_samples": 258,
-          "no_event_samples": 4029,
+          "no_event_samples": 4030,
           "event_detection_percent": 46.5,
           "precision_percent": 47.1,
           "false_alarm_ratio_percent": 52.9,
-          "specificity_percent": 96.6,
-          "balanced_accuracy_percent": 71.5,
+          "specificity_percent": 96.7,
+          "balanced_accuracy_percent": 71.6,
           "csi_percent": 30.5,
           "accuracy_percent": 93.6
         },
         "60": {
-          "samples": 4278,
+          "samples": 4279,
           "true_positive": 87,
-          "true_negative": 3861,
+          "true_negative": 3862,
           "false_positive": 161,
           "false_negative": 169,
           "event_samples": 256,
-          "no_event_samples": 4022,
+          "no_event_samples": 4023,
           "event_detection_percent": 34.0,
           "precision_percent": 35.1,
           "false_alarm_ratio_percent": 64.9,
@@ -8733,13 +8904,13 @@
           "accuracy_percent": 92.3
         },
         "120": {
-          "samples": 4267,
+          "samples": 4268,
           "true_positive": 8,
-          "true_negative": 3995,
+          "true_negative": 3996,
           "false_positive": 14,
           "false_negative": 250,
           "event_samples": 258,
-          "no_event_samples": 4009,
+          "no_event_samples": 4010,
           "event_detection_percent": 3.1,
           "precision_percent": 36.4,
           "false_alarm_ratio_percent": 63.6,
@@ -8775,50 +8946,50 @@
       "precipitation_presence": {
         "metric_version": "local-precipitation-v2",
         "semantic": "rain_presence_not_severity",
-        "skipped_unverifiable": 1316,
+        "skipped_unverifiable": 1317,
         "legacy_v1": {
           "archived": true,
           "note": "I conteggi v1 rimangono nell'archivio e non sono sommati al denominatore v2."
         },
         "cumulative": {
-          "samples": 5451,
+          "samples": 5453,
           "true_positive": 413,
-          "true_negative": 4039,
-          "false_positive": 952,
+          "true_negative": 4040,
+          "false_positive": 953,
           "false_negative": 47,
           "rain_samples": 460,
-          "dry_samples": 4991,
+          "dry_samples": 4993,
           "rain_detection_percent": 89.8,
-          "precision_percent": 30.3,
-          "false_alarm_ratio_percent": 69.7,
+          "precision_percent": 30.2,
+          "false_alarm_ratio_percent": 69.8,
           "accuracy_percent": 81.7
         },
         "by_horizon": {
           "30": {
-            "samples": 1867,
+            "samples": 1868,
             "true_positive": 90,
-            "true_negative": 1607,
+            "true_negative": 1608,
             "false_positive": 144,
             "false_negative": 26,
             "rain_samples": 116,
-            "dry_samples": 1751,
+            "dry_samples": 1752,
             "rain_detection_percent": 77.6,
             "precision_percent": 38.5,
             "false_alarm_ratio_percent": 61.5,
             "accuracy_percent": 90.9
           },
           "60": {
-            "samples": 1828,
+            "samples": 1829,
             "true_positive": 136,
             "true_negative": 1399,
-            "false_positive": 283,
+            "false_positive": 284,
             "false_negative": 10,
             "rain_samples": 146,
-            "dry_samples": 1682,
+            "dry_samples": 1683,
             "rain_detection_percent": 93.2,
-            "precision_percent": 32.5,
-            "false_alarm_ratio_percent": 67.5,
-            "accuracy_percent": 84.0
+            "precision_percent": 32.4,
+            "false_alarm_ratio_percent": 67.6,
+            "accuracy_percent": 83.9
           },
           "120": {
             "samples": 1756,
@@ -8838,9 +9009,9 @@
       }
     },
     "latest_result": {
-      "snapshot_id": "20261214T081240Z",
-      "issued_at": "2026-12-14T08:12:40+00:00",
-      "verified_at": "2026-12-14T10:14:42+00:00",
+      "snapshot_id": "20261214T083250Z",
+      "issued_at": "2026-12-14T08:32:50+00:00",
+      "verified_at": "2026-12-14T10:35:08+00:00",
       "horizon_minutes": 120,
       "outcome": "correct",
       "predicted_event": false,
@@ -8851,15 +9022,15 @@
         "source": "issuance_only",
         "radar_product": "SRI",
         "radar_status": "no_cell",
-        "radar_timestamp": "2026-12-14T09:05+01:00",
+        "radar_timestamp": "2026-12-14T09:25+01:00",
         "radar_age_minutes": 7.0,
         "radar_fresh": true,
         "nearest_structured_km": null,
         "weak_echo_source_product": "SRI",
         "weak_echo_scan_status": "available",
-        "weak_echo_age_minutes": 7.7,
-        "weak_echo_nearest_km": 70.6,
-        "weak_echo_peak_mm_h": 1.24,
+        "weak_echo_age_minutes": 7.8,
+        "weak_echo_nearest_km": 39.4,
+        "weak_echo_peak_mm_h": 0.45,
         "trajectory_quality": "unavailable",
         "trajectory_frames": 0
       },
@@ -8874,19 +9045,19 @@
         "event": false,
         "nearby_signal": false,
         "event_drivers": [],
-        "radar_distance_km": 77.4,
+        "radar_distance_km": 53.8,
         "radar_fresh": true,
-        "radar_candidate_count": 1,
+        "radar_candidate_count": 4,
         "rain_1h_mm": 0.0,
         "lightning_20km": null,
         "lightning_30km": null,
         "lightning_fresh": false,
         "track_id": "SRI-202612141105-WNW77",
-        "cell_lat": 38.34555,
-        "cell_lon": 14.45017,
+        "cell_lat": 38.13077,
+        "cell_lon": 14.70898,
         "cell_role": "nearest_candidate",
-        "tracked_cell_lat": 38.34555,
-        "tracked_cell_lon": 14.45017
+        "tracked_cell_lat": 38.31792,
+        "tracked_cell_lon": 14.53363
       }
     },
     "active_event": null,
@@ -8895,50 +9066,50 @@
     "precipitation_presence": {
       "metric_version": "local-precipitation-v2",
       "semantic": "rain_presence_not_severity",
-      "skipped_unverifiable": 1316,
+      "skipped_unverifiable": 1317,
       "legacy_v1": {
         "archived": true,
         "note": "I conteggi v1 rimangono nell'archivio e non sono sommati al denominatore v2."
       },
       "cumulative": {
-        "samples": 5451,
+        "samples": 5453,
         "true_positive": 413,
-        "true_negative": 4039,
-        "false_positive": 952,
+        "true_negative": 4040,
+        "false_positive": 953,
         "false_negative": 47,
         "rain_samples": 460,
-        "dry_samples": 4991,
+        "dry_samples": 4993,
         "rain_detection_percent": 89.8,
-        "precision_percent": 30.3,
-        "false_alarm_ratio_percent": 69.7,
+        "precision_percent": 30.2,
+        "false_alarm_ratio_percent": 69.8,
         "accuracy_percent": 81.7
       },
       "by_horizon": {
         "30": {
-          "samples": 1867,
+          "samples": 1868,
           "true_positive": 90,
-          "true_negative": 1607,
+          "true_negative": 1608,
           "false_positive": 144,
           "false_negative": 26,
           "rain_samples": 116,
-          "dry_samples": 1751,
+          "dry_samples": 1752,
           "rain_detection_percent": 77.6,
           "precision_percent": 38.5,
           "false_alarm_ratio_percent": 61.5,
           "accuracy_percent": 90.9
         },
         "60": {
-          "samples": 1828,
+          "samples": 1829,
           "true_positive": 136,
           "true_negative": 1399,
-          "false_positive": 283,
+          "false_positive": 284,
           "false_negative": 10,
           "rain_samples": 146,
-          "dry_samples": 1682,
+          "dry_samples": 1683,
           "rain_detection_percent": 93.2,
-          "precision_percent": 32.5,
-          "false_alarm_ratio_percent": 67.5,
-          "accuracy_percent": 84.0
+          "precision_percent": 32.4,
+          "false_alarm_ratio_percent": 67.6,
+          "accuracy_percent": 83.9
         },
         "120": {
           "samples": 1756,
