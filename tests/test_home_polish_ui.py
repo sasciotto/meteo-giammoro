@@ -9,7 +9,8 @@ def test_home_polish_is_injected_and_keeps_single_data_pipeline():
     assert "homePolishStyles" in js
     assert "Radar live" in js
     assert "Nowcast osservativo 0–3 h" in js
-    assert "Aggiornamento automatico" in js
+    assert "Controllo nuovi dati ogni 60 s" in js
+    assert "rilevazioni aggiornate dai cicli del server" in js
     assert "homeObservationStrip" in js
     assert "homeSummaryCards" in js
     assert "home_polish_ui.js" not in scripts  # iniettato inline da site_prepare
