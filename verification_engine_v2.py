@@ -87,8 +87,27 @@ def observation(data: dict) -> dict[str, Any]:
         or (lightning_fresh and flashes30 is not None and flashes30 > 0)
     )
     evaluable = bool(radar_fresh or rain_available or lightning_fresh)
+    # Shadow evidence only: retain legacy classification until validated.
+    products = (data.get("dpc_observations") or {}).get("products") or {}
+    def covered_product(name):
+        product = products.get(name) or {}
+        age = base.num(product.get("age_minutes"))
+        return bool(product.get("ok") is True and product.get("timestamp")
+                    and age is not None and 0 <= age <= 40
+                    and any(s.get("radius_km") == 15 and s.get("coverage") == "valid_pixels"
+                            and (base.num(s.get("count")) or 0) > 0
+                            for s in (product.get("stats") or [])))
+    coverage_shadow = {
+        "radar_scan_fresh": tr.get("status") in {"detected", "no_cell"}
+            and radar_age is not None and 0 <= radar_age <= 40,
+        "sri_15km_covered": covered_product("SRI"),
+        "srt1_15km_covered": covered_product("SRT1"),
+        "rain_source": (metrics.get("rain_1h") or {}).get("quality"),
+        "mode": "shadow_only",
+    }
     return {
         "evaluable": evaluable,
+        "coverage_shadow": coverage_shadow,
         "event": strict,
         "nearby_signal": nearby,
         "event_drivers": event_drivers,
