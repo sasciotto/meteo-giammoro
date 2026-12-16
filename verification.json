@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "updated_at": "2026-12-16T14:44:02+00:00",
+  "updated_at": "2026-12-16T14:56:03+00:00",
   "horizons_minutes": [
     30,
     60,
@@ -107,20 +107,20 @@
       "event_samples": 0,
       "covered_events": 0,
       "event_coverage_percent": null,
-      "positive_samples": 5,
-      "false_positive_samples": 5,
+      "positive_samples": 4,
+      "false_positive_samples": 4,
       "false_positive_ratio_percent": 100.0,
       "note": "Il watch è un precursore diagnostico, non un'allerta né una probabilità calibrata."
     },
     "metric_version": "local-event-v2",
     "cumulative_event_metrics": {
-      "samples": 13300,
+      "samples": 13301,
       "true_positive": 217,
-      "true_negative": 12205,
+      "true_negative": 12206,
       "false_positive": 314,
       "false_negative": 564,
       "event_samples": 781,
-      "no_event_samples": 12519,
+      "no_event_samples": 12520,
       "event_detection_percent": 27.8,
       "precision_percent": 40.9,
       "false_alarm_ratio_percent": 59.1,
@@ -131,13 +131,13 @@
     },
     "cumulative_by_horizon": {
       "30": {
-        "samples": 4443,
+        "samples": 4444,
         "true_positive": 121,
-        "true_negative": 4045,
+        "true_negative": 4046,
         "false_positive": 137,
         "false_negative": 140,
         "event_samples": 261,
-        "no_event_samples": 4182,
+        "no_event_samples": 4183,
         "event_detection_percent": 46.4,
         "precision_percent": 46.9,
         "false_alarm_ratio_percent": 53.1,
@@ -205,7 +205,7 @@
     "precipitation_presence": {
       "metric_version": "local-precipitation-v2",
       "semantic": "rain_presence_not_severity",
-      "skipped_unverifiable": 1453,
+      "skipped_unverifiable": 1454,
       "legacy_v1": {
         "archived": true,
         "note": "I conteggi v1 rimangono nell'archivio e non sono sommati al denominatore v2."
@@ -556,7 +556,9 @@
           "trajectory_frames": 0
         }
       },
-      "evaluated_horizons": [],
+      "evaluated_horizons": [
+        30
+      ],
       "first_observed_event_minutes": null
     },
     {
@@ -614,9 +616,124 @@
       },
       "evaluated_horizons": [],
       "first_observed_event_minutes": null
+    },
+    {
+      "id": "20261216T145603Z",
+      "issued_at": "2026-12-16T14:56:03+00:00",
+      "prediction": {
+        "nowcast_level": "moderato",
+        "nowcast_label": "Basso–moderato",
+        "confidence_score": null,
+        "confidence_label": "Non calibrata",
+        "radar": {
+          "track_id": "VMI-202612161545-S36",
+          "status": "detected",
+          "lat": 37.87782,
+          "lon": 15.28821,
+          "distance_km": 36.1,
+          "speed_kmh": null,
+          "direction_deg": null,
+          "approaching": false,
+          "closest_approach_km": null,
+          "closest_approach_minutes": null,
+          "eta_minutes": null,
+          "local_nearest_distance_km": 36.1,
+          "local_nearest_lat": 37.87782,
+          "local_nearest_lon": 15.28821,
+          "local_nearest_peak_value": 39.0,
+          "local_candidate_count": 2
+        },
+        "lightning": {
+          "status": "stale",
+          "count_20km": null,
+          "count_30km": null
+        },
+        "risk_48h": "low",
+        "data_quality_score": 73.0,
+        "trajectory_reliability_score": null,
+        "predictive_confidence_status": "uncalibrated",
+        "watch_status": "calm",
+        "issuance_context": {
+          "source": "issuance_only",
+          "radar_product": "VMI",
+          "radar_status": "detected",
+          "radar_timestamp": "2026-12-16T15:45+01:00",
+          "radar_age_minutes": 10.0,
+          "radar_fresh": true,
+          "nearest_structured_km": 36.1,
+          "weak_echo_source_product": "SRI",
+          "weak_echo_scan_status": "available",
+          "weak_echo_age_minutes": 11.1,
+          "weak_echo_nearest_km": null,
+          "weak_echo_peak_mm_h": null,
+          "trajectory_quality": "good",
+          "trajectory_frames": 0
+        }
+      },
+      "evaluated_horizons": [],
+      "first_observed_event_minutes": null
     }
   ],
   "results": [
+    {
+      "snapshot_id": "20261216T142327Z",
+      "issued_at": "2026-12-16T14:23:27+00:00",
+      "verified_at": "2026-12-16T14:56:03+00:00",
+      "horizon_minutes": 30,
+      "outcome": "correct",
+      "predicted_event": false,
+      "predicted_watch": false,
+      "observed_event": false,
+      "nearby_signal": false,
+      "issuance_context": {
+        "source": "issuance_only",
+        "radar_product": "SRI",
+        "radar_status": "no_cell",
+        "radar_timestamp": "2026-12-16T15:15+01:00",
+        "radar_age_minutes": 8.0,
+        "radar_fresh": true,
+        "nearest_structured_km": null,
+        "weak_echo_source_product": "SRI",
+        "weak_echo_scan_status": "available",
+        "weak_echo_age_minutes": 8.5,
+        "weak_echo_nearest_km": null,
+        "weak_echo_peak_mm_h": null,
+        "trajectory_quality": "unavailable",
+        "trajectory_frames": 0
+      },
+      "prediction_reasons": [],
+      "watch_reasons": [],
+      "confidence_score": null,
+      "eta_predicted_minutes": null,
+      "eta_error_minutes": null,
+      "trajectory_error_km": null,
+      "observation": {
+        "evaluable": true,
+        "coverage_shadow": {
+          "radar_scan_fresh": true,
+          "sri_15km_covered": true,
+          "srt1_15km_covered": true,
+          "rain_source": "Radar-DPC SRT1",
+          "mode": "shadow_only"
+        },
+        "event": false,
+        "nearby_signal": false,
+        "event_drivers": [],
+        "radar_distance_km": 36.1,
+        "radar_fresh": true,
+        "radar_candidate_count": 2,
+        "rain_1h_mm": 0.0,
+        "lightning_20km": null,
+        "lightning_30km": null,
+        "lightning_fresh": false,
+        "track_id": "VMI-202612161545-S36",
+        "cell_lat": 37.87782,
+        "cell_lon": 15.28821,
+        "cell_role": "nearest_candidate",
+        "tracked_cell_lat": 37.87782,
+        "tracked_cell_lon": 15.28821
+      }
+    },
     {
       "snapshot_id": "20261216T124132Z",
       "issued_at": "2026-12-16T12:41:32+00:00",
@@ -17694,60 +17811,6 @@
         "weak_echo_source_product": "SRI",
         "weak_echo_scan_status": "available",
         "weak_echo_age_minutes": 7.0,
-        "weak_echo_nearest_km": null,
-        "weak_echo_peak_mm_h": null,
-        "trajectory_quality": "unavailable",
-        "trajectory_frames": 0
-      },
-      "prediction_reasons": [],
-      "watch_reasons": [
-        "sintesi nowcasting in monitoraggio"
-      ],
-      "confidence_score": null,
-      "eta_predicted_minutes": null,
-      "eta_error_minutes": null,
-      "trajectory_error_km": null,
-      "observation": {
-        "evaluable": true,
-        "event": false,
-        "nearby_signal": false,
-        "event_drivers": [],
-        "radar_distance_km": null,
-        "radar_fresh": false,
-        "radar_candidate_count": 0,
-        "rain_1h_mm": 0.0,
-        "lightning_20km": null,
-        "lightning_30km": null,
-        "lightning_fresh": false,
-        "track_id": null,
-        "cell_lat": null,
-        "cell_lon": null,
-        "cell_role": "none",
-        "tracked_cell_lat": null,
-        "tracked_cell_lon": null
-      }
-    },
-    {
-      "snapshot_id": "20261215T050208Z",
-      "issued_at": "2026-12-15T05:02:08+00:00",
-      "verified_at": "2026-12-15T05:42:44+00:00",
-      "horizon_minutes": 30,
-      "outcome": "correct",
-      "predicted_event": false,
-      "predicted_watch": true,
-      "observed_event": false,
-      "nearby_signal": false,
-      "issuance_context": {
-        "source": "issuance_only",
-        "radar_product": "SRI",
-        "radar_status": "no_cell",
-        "radar_timestamp": "2026-12-15T05:55+01:00",
-        "radar_age_minutes": 7.0,
-        "radar_fresh": true,
-        "nearest_structured_km": null,
-        "weak_echo_source_product": "SRI",
-        "weak_echo_scan_status": "available",
-        "weak_echo_age_minutes": 7.1,
         "weak_echo_nearest_km": null,
         "weak_echo_peak_mm_h": null,
         "trajectory_quality": "unavailable",
