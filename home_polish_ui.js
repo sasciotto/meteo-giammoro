@@ -352,8 +352,9 @@
 
     const metrics = data?.territory?.metrics || {};
     const station = bestSupportStation(data);
+    const stationTime = String(station?.updated || '').match(/^\s*(\d{1,2}:\d{2})\b/)?.[1];
     const support = station
-      ? `Supporto osservativo: ${station.display_name || station.name}${station.updated ? ` · ${station.updated}` : ''}`
+      ? `Supporto osservativo: ${station.display_name || station.name}${stationTime ? ` · orario misura ${stationTime}` : ''}`
       : 'Supporto osservativo locale non disponibile';
 
     const sources = [
