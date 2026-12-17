@@ -331,3 +331,22 @@ def test_issuance_comparison_requires_both_event_and_non_event():
     assert report["precursor_comparison_status"] == "no_negative_events_with_valid_issued_radar"
     assert report["eligible_positive_rows"] == 1
     assert report["operational_change_permitted"] is False
+
+
+def test_120min_episode_replay_uses_issuance_only_and_keeps_operational_disabled():
+    cases = [
+        row("miss120", 120, event=True, minute=0, ctx=issued_sri(weak=11)),
+        row("stale120", 120, event=True, minute=180, ctx=issued_sri(weak=5, age=80)),
+        row("dry120", 120, minute=360, ctx=issued_sri(weak=None, peak=None)),
+    ]
+    report = replay.verification_replay({"rows": cases})["horizons"]["120"]
+    info = report["issuance_radar_by_episode"]
+    assert info["eligible_issuance_rows"] == 2
+    assert info["eligible_positive_rows"] == 1
+    assert info["eligible_negative_rows"] == 1
+    assert info["categories"]["miss"]["temporal_clusters"] == 2
+    assert info["categories"]["miss"]["clusters_with_valid_issuance_sri"] == 1
+    assert info["categories"]["miss"]["clusters_weak_echo_15km"] == 1
+    assert info["operational_change_permitted"] is False
+    assert report["structural_limit_120m"]
+    assert "120" not in replay.radar_shadow_experiment(cases)["horizons"]
