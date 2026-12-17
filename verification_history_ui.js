@@ -21,6 +21,23 @@
     return `<div class="metric"><div class="k">${esc(label)}</div><div class="mv">${rendered}${rendered === '—' ? '' : esc(unit)}</div>${note ? `<div class="ms">${esc(note)}</div>` : ''}</div>`;
   };
 
+  function horizonCard(horizon, row) {
+    const percent = {unit: ' %', digits: 1};
+    const events = num(row.event_samples);
+    return `<article class="metric">
+      <h3 style="margin:0 0 6px;font-size:16px">+${horizon} min</h3>
+      <div class="small muted">${fmt(events)} campioni evento / ${fmt(row.samples)} verifiche</div>
+      ${events === 0 ? '<p class="small muted">Nessun campione positivo: capacità di rilevamento non valutabile.</p>' : ''}
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0">
+        ${metric('POD', row.event_detection_percent, percent)}
+        ${metric('Precisione', row.precision_percent, percent)}
+        ${metric('FAR', row.false_alarm_ratio_percent, percent)}
+        ${metric('CSI', row.csi_percent, percent)}
+      </div>
+      <div class="small muted">TP ${fmt(row.true_positive)} · FP ${fmt(row.false_positive)} · FN ${fmt(row.false_negative)}</div>
+    </article>`;
+  }
+
   function renderHistory(data) {
     const metricsEl = byId('verificationMetrics');
     if (!metricsEl) return;
@@ -57,16 +74,15 @@
       }
     }
 
-    const horizonMetrics = [30, 60, 120].flatMap(horizon => {
-      const row = byHorizon[String(horizon)] || {};
-      const horizonEvents = num(row.event_samples) || 0;
-      return [
-        metric(`POD ${horizon} min`, row.event_detection_percent, {unit: ' %', digits: 1, note: `${fmt(horizonEvents)} eventi v2`}),
-        metric(`FN ${horizon} min`, row.false_negative, {note: 'eventi mancati v2'})
-      ];
-    });
+    const horizonMetrics = `<section style="grid-column:1/-1" aria-label="Affidabilità per orizzonte">
+      <h3 style="margin:8px 0">Affidabilità per orizzonte</h3>
+      <p class="small muted">Metriche cumulative v2 sul proxy radar/pioggia/fulmini territoriale, non sulla sola pioggia misurata a Giammoro. I campioni possono riferirsi allo stesso evento.</p>
+      <div class="grid three">${[30, 60, 120].map(horizon => horizonCard(horizon, byHorizon[String(horizon)] || {})).join('')}</div>
+      <p class="small muted">POD: quota degli eventi rilevata · Precisione: quota delle previsioni di evento confermata · FAR: quota delle previsioni di evento non confermata · CSI: TP / (TP + FP + FN).</p>
+    </section>`;
 
     metricsEl.innerHTML = [
+      horizonMetrics,
       metric('Campioni cumulativi v2', samples, {note: `${fmt(cumulative.no_event_samples || 0)} non-eventi`}),
       metric('Campioni evento v2', eventSamples, {note: `${fmt(rollingEvents)} nel rolling corrente`}),
       metric('TP v2', cumulative.true_positive, {note: 'evento previsto e osservato'}),
@@ -77,7 +93,6 @@
       metric('CSI v2', cumulative.csi_percent, {unit: ' %', digits: 1, note: 'critical success index'}),
       metric('Balanced accuracy v2', cumulative.balanced_accuracy_percent, {unit: ' %', digits: 1}),
       metric('Precision v2', cumulative.precision_percent, {unit: ' %', digits: 1}),
-      ...horizonMetrics,
       metric('Accuracy v2 cumulativa', cumulative.accuracy_percent, {unit: ' %', digits: 1, note: 'secondaria; include i non-eventi'}),
       metric('Accuracy rolling', summary.accuracy_percent, {unit: ' %', digits: 1, note: 'ultimi 300 risultati; non usare da sola'}),
       metric('POD baseline v1', legacy.event_detection_percent, {unit: ' %', digits: 1, note: 'metrica precedente, non direttamente comparabile'}),
