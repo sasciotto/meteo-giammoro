@@ -1,0 +1,40 @@
+name: Monitor pubblico Meteo Giammoro
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "4,34 * * * *"
+  pull_request:
+    paths:
+      - "public_dashboard_monitor.py"
+      - "tests/test_public_dashboard_monitor.py"
+      - ".github/workflows/monitor-public-dashboard.yml"
+  push:
+    branches: [main]
+    paths:
+      - "public_dashboard_monitor.py"
+      - "tests/test_public_dashboard_monitor.py"
+      - ".github/workflows/monitor-public-dashboard.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-dashboard-monitor-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  public-monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test offline del monitor
+        run: python3 -m unittest discover -s tests -p test_public_dashboard_monitor.py
+      - name: Verifica pubblica HTTPS e freschezza
+        if: github.event_name != 'pull_request'
+        run: python3 public_dashboard_monitor.py
+
+# Independent health probe: no repository writes, deploys or weather alerts.
