@@ -1,4 +1,5 @@
 from pathlib import Path
+import subprocess
 
 
 def test_verification_ui_prioritizes_event_metrics_over_global_accuracy():
@@ -117,3 +118,7 @@ def test_nowcast_details_are_always_visible_even_with_signal_chips():
     assert "const detailHtml = row.detail" in js
     assert "${detailHtml}" in js
     assert "['Eco debole', indicators.eco_debole]" in js
+
+
+def test_station_age_browser_updates_without_new_data():
+    subprocess.run(["node", "tests/station_age_browser.test.js"], check=True, timeout=15)

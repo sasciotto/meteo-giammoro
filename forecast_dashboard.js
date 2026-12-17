@@ -12,6 +12,7 @@
     const x = num(value);
     return x == null ? '—' : x.toLocaleString('it-IT', {minimumFractionDigits: digits, maximumFractionDigits: digits});
   };
+  let lastStationData = null;
   const verificationMetric = (label, value, {unit = '', digits = 0, note = ''} = {}) => {
     const rendered = num(value) == null ? '—' : fmt(value, digits);
     return `<div class="metric"><div class="k">${esc(label)}</div><div class="mv">${rendered}${rendered === '—' ? '' : esc(unit)}</div>${note ? `<div class="ms">${esc(note)}</div>` : ''}</div>`;
@@ -294,7 +295,8 @@
     const stations = Array.isArray(data?.stations) ? data.stations : [];
     const support = stations.filter(s => s && s.name !== 'MeteoGiammoro' && s.source_quality !== 'primary');
     const check = Date.parse(data?.meta?.last_check_iso || '');
-    const oldCycle = !Number.isFinite(check) || (Date.now() - check > 25 * 60 * 1000);
+    const now = Date.now();
+    const oldCycle = !Number.isFinite(check) || (now - check > 25 * 60 * 1000);
     const parseAge = station => {
       const match = String(station?.updated || '').match(/^\s*(\d{1,2}):(\d{2})\b/);
       const stamp = String(data?.meta?.last_check_iso || '').match(/T(\d{2}):(\d{2})/);
@@ -303,25 +305,36 @@
       if (hh > 23 || mm > 59) return null;
       let observedAge = Number(stamp[1]) * 60 + Number(stamp[2]) - hh * 60 - mm;
       if (observedAge < -10) observedAge += 1440;
-      return Math.max(0, observedAge + (Date.now() - check) / 60000);
+      return Math.max(0, observedAge + (now - check) / 60000);
     };
-    const live = support.filter(s => !oldCycle && s.status === 'online' && !s.excluded_from_analysis && num(s.temperature) !== null && parseAge(s) !== null && parseAge(s) <= 15);
+    const observations = support.map(s => ({station: s, age: parseAge(s)}));
+    const live = observations.filter(({station: s, age}) => !oldCycle && s.status === 'online' && !s.excluded_from_analysis && num(s.temperature) !== null && age !== null && age <= 15);
     const primary = stations.find(s => s?.name === 'MeteoGiammoro');
     const primaryNote = primary?.status === 'test' ? 'MeteoGiammoro in verifica: misure locali non utilizzate.' : 'MeteoGiammoro: misure locali non disponibili.';
-    const cards = support.map(s => {
-      const age = parseAge(s);
+    const cards = observations.map(({station: s, age}) => {
       const current = !oldCycle && s.status === 'online' && !s.excluded_from_analysis && age !== null && age <= 60;
-      const ageLabel = age === null ? 'Orario non verificabile' : age <= 15 ? 'Osservazione recente' : age <= 30 ? 'Osservazione in ritardo' : age <= 60 ? 'Osservazione vecchia' : 'Dato non corrente';
+      const ageLabel = age === null ? 'Orario non verificabile'
+        : oldCycle ? 'Aggiornamento generale non recente'
+        : s.excluded_from_analysis ? 'Misura esclusa'
+        : s.status !== 'online' ? 'Stazione non disponibile'
+        : age <= 15 ? 'Osservazione recente'
+        : age <= 30 ? 'Osservazione in ritardo'
+        : age <= 60 ? 'Osservazione vecchia' : 'Dato non corrente';
       const label = s.display_name || s.name || 'Stazione';
       const value = current ? num(s.temperature) : null;
-      return `<article class="home-station-item"><b>${esc(label)}</b><small>${esc(s.name || '')}</small><div class="home-station-observation">${value === null ? 'Non disponibile' : fmt(value, 1) + ' °C'}</div><small>${esc(ageLabel + ' · ' + (s.updated || 'Orario non disponibile'))}</small></article>`;
+      // The feed's "N min fa" was calculated at collection time, not now.
+      // Use the same current age as the freshness label and summary count.
+      const time = String(s.updated || '').match(/^\s*(\d{1,2}:\d{2})\b/)?.[1];
+      const ageText = age !== null && time ? ` · ${time} · circa ${Math.ceil(age)} min fa` : '';
+      return `<article class="home-station-item"><b>${esc(label)}</b><small>${esc(s.name || '')}</small><div class="home-station-observation">${value === null ? 'Non disponibile' : fmt(value, 1) + ' °C'}</div><small>${esc(ageLabel + ageText)}</small></article>`;
     }).join('');
     section.innerHTML = `<div class="section-title"><div><h2>Stazioni nei dintorni</h2><div class="home-stations-note">Dati osservati nelle località indicate; non sono misure di Giammoro.</div></div></div>
-      <div class="home-stations-note">${oldCycle ? 'Aggiornamento generale non recente · ' : ''}${live.length} stazioni con osservazione recente (≤15 min) su ${support.length} di supporto. ${esc(primaryNote)}</div>
+      <div class="home-stations-note">${oldCycle ? 'Aggiornamento generale non recente · ' : ''}${live.length} ${live.length === 1 ? 'stazione' : 'stazioni'} con osservazione recente (≤15 min) su ${support.length} di supporto. ${esc(primaryNote)}</div>
       <div class="home-stations-grid">${cards || '<p>Non sono disponibili stazioni di supporto.</p>'}</div>`;
   }
 
   function render(data) {
+    lastStationData = data;
     renderStationOverview(data);
     renderSummaryCards(data);
     renderVerification(data);
@@ -387,4 +400,11 @@
   }
 
   window.renderForecastDashboard = render;
+  // Keep the age and availability accurate even when no new dataset arrives.
+  // Only re-render the local station cards; never fetch or change weather data.
+  function refreshStationAge() {
+    if (!document.hidden && lastStationData) renderStationOverview(lastStationData);
+  }
+  window.setInterval(refreshStationAge, 60_000);
+  document.addEventListener('visibilitychange', refreshStationAge);
 })();
