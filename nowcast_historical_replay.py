@@ -614,7 +614,7 @@ def verification_replay(history: dict) -> dict:
             "miss_event_drivers": dict(drivers.most_common(5)),
             "positive_clusters": _episodes(subset),
             "error_clusters": _error_episode_clusters(subset),
-            "issuance_radar_by_episode": _cluster_issuance_radar(subset) if horizon in (30, 60) else None,
+            "issuance_radar_by_episode": _cluster_issuance_radar(subset),
             "chronological_split": _holdout(subset),
             "weak_echo_shadow_15km": _shadow_weak_echo(subset, 15),
             "weak_echo_shadow_30km": _shadow_weak_echo(subset, 30),
