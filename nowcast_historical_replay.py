@@ -260,7 +260,7 @@ def _cluster_issuance_radar(rows: list[dict], gap_minutes: int = 45) -> dict:
         "note": (
             "Un cluster ha un precursore se almeno una sua emissione lo registra: "
             "non prova un preavviso all'inizio dell'episodio e non misura skill. "
-            "Confrontare la skill solo su righe appaiate nel radar_shadow_30_60; "
+            "Confrontare la skill solo su righe appaiate nei report radar_shadow_30_60 e radar_shadow_120; "
             "gli eventi sono proxy territoriali, non conferme pluviometriche."
         ),
     }
@@ -457,7 +457,7 @@ def _extra_shadow_cases(rows: list[dict], strategy: str) -> dict:
 
 
 def radar_shadow_experiment(rows: list[dict], horizons=SHADOW_HORIZONS) -> dict:
-    """Paired 30/60 minute shadow comparison, *not* threshold selection.
+    """Paired shadow comparison for requested horizons, *not* threshold selection.
 
     Uses only recorded SRI scans available before issuance. A 70/30
     chronological holdout with a 120-minute embargo reduces temporal
