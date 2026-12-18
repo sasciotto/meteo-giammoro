@@ -54,7 +54,7 @@ def test_home_polish_emphasizes_operational_nowcast_message():
 
 def test_home_polish_keeps_support_station_identity_explicit():
     js = Path("home_polish_ui.js").read_text(encoding="utf-8")
-    assert "station.display_name || station.name" in js
+    assert "station.name || station.display_name" in js
     assert "coordinate di Giammoro" in js
     assert "Stazioni circostanti usate come controllo" in js
 
@@ -77,3 +77,38 @@ def test_home_polish_does_not_override_rain_or_storm_with_sky_consensus():
     assert "functionrenderCurrentSky(data)" in compact
     assert "card.classList.contains('rain')||card.classList.contains('storm')" in compact
     assert "if(!rainOrStorm)" in compact
+
+
+def test_home_cloud_uncertainty_visible_and_missing_spread_not_zero():
+    import subprocess
+
+    script = r"""
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const description = {title: '', textContent: '', removeAttribute(key) { delete this[key]; }};
+const card = {className: '', classList: {contains: () => false}};
+const nodes = {
+  homePolishStyles: {}, weatherMain: card, homeDescription: description,
+  homeCloud: {}, homeCloudText: {}, weatherIcon: {}
+};
+const window = {};
+const document = {getElementById: id => nodes[id] || null, querySelector: () => null};
+vm.runInNewContext(fs.readFileSync('home_polish_ui.js', 'utf8'), {window, document});
+function render(sky) {
+  window.renderForecastDashboard({home_summary: {current: {sky_estimate: sky}}});
+}
+render({status:'model_consensus', kind:'cloudy', label:'Variabile', icon:'cloud', cloud_cover:55,
+        model_count:4, spread:45, disagreement:true});
+assert.match(nodes.homeCloudText.textContent, /non osservato/);
+assert.match(nodes.homeCloudText.textContent, /differenza 45 pt/);
+assert.match(nodes.homeCloudText.textContent, /forte variabilità/);
+assert.match(description.title, /Copertura stimata/);
+render({status:'model_consensus', kind:'cloudy', label:'Nuvoloso', cloud_cover:55,
+        model_count:4, spread:null, disagreement:false});
+assert.doesNotMatch(nodes.homeCloudText.textContent, /differenza/);
+render(null);
+assert.match(nodes.homeCloudText.textContent, /non osservazione/);
+assert.equal(description.title, undefined);
+"""
+    subprocess.run(["node", "-e", script], check=True)
