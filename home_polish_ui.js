@@ -354,7 +354,7 @@
     const station = bestSupportStation(data);
     const stationTime = String(station?.updated || '').match(/^\s*(\d{1,2}:\d{2})\b/)?.[1];
     const support = station
-      ? `Supporto osservativo: ${station.display_name || station.name}${stationTime ? ` · orario misura ${stationTime}` : ''}`
+      ? `Supporto osservativo: ${station.name || station.display_name}${stationTime ? ` · orario misura ${stationTime}` : ''}`
       : 'Supporto osservativo locale non disponibile';
 
     const sources = [
@@ -472,6 +472,8 @@
     const cloudText = byId('homeCloudText');
     const rainOrStorm = card.classList.contains('rain') || card.classList.contains('storm');
 
+    // Clear only the tooltip owned by this renderer when data change.
+    if (description?.title?.startsWith('Copertura stimata:')) description.removeAttribute('title');
     if (!sky) {
       // A single model estimate must never be shown as a sky observation.
       const current = data?.home_summary?.current || {};
@@ -490,9 +492,12 @@
       if (icon) icon.textContent = sky.icon;
     }
     if (cloud) cloud.textContent = `${fmt(sky.cloud_cover)} %`;
-    if (cloudText) cloudText.textContent = sky.disagreement
-      ? `Stima ${sky.model_count} modelli · forte variabilità`
-      : `Stima ${sky.model_count} modelli · non osservato`;
+    const spread = num(sky.spread);
+    const spreadText = spread != null && spread >= 0 && spread <= 100
+      ? ' · differenza ' + fmt(spread) + ' pt' : '';
+    if (cloudText) cloudText.textContent = 'Stima ' + sky.model_count +
+      ' modelli · non osservato' + spreadText +
+      (sky.disagreement ? ' · forte variabilità' : '');
   }
 
   function renderForecastHeader(data) {
