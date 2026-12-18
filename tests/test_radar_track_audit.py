@@ -49,3 +49,26 @@ def test_previous_degraded_or_unknown_never_confirms_motion():
 def test_observed_previous_good_accepts_matched_next_good():
     report = evaluate([row(T0, association="new_track"), row(T1, lon=15.45)])
     assert report["verified_pairs"] == 1
+
+
+def test_conflicting_scan_breaks_continuity_without_arbitrary_choice():
+    t2 = "2026-12-10T18:30:00+00:00"
+    report = evaluate([
+        row(T0), row(T1, lon=15.45), row(T1, lon=15.48), row(t2, lon=15.43)
+    ])
+    assert report["conflicting_scan_times"] == 1
+    assert report["verified_pairs"] == 0
+    assert report["local_30km"]["pairs_ending_within"] == 0
+    identical = evaluate([row(T0), row(T0), row(T1, lon=15.45)])
+    assert identical["conflicting_scan_times"] == 0
+    assert identical["verified_pairs"] == 1
+
+
+def test_local_30km_counts_endpoint_crossings_not_weather_events():
+    report = evaluate([row(T0, lon=15.69), row(T1, lon=15.62)])
+    assert report["verified_pairs"] == 1
+    assert report["local_30km"]["entered"] == 1
+    assert report["local_30km"]["exited"] == 0
+    assert report["local_30km"]["pairs_ending_within"] == 1
+    assert report["local_30km"]["approaching_within"] == 1
+    assert report["independent_weather_events"] is None
