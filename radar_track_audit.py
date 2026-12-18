@@ -66,14 +66,27 @@ def evaluate(observations):
         key = (row["product"], row["track_id"])
         by_track.setdefault(key, []).append(row)
     motions = []
+    conflicting_scan_times = 0
     for (product, track), rows in sorted(by_track.items()):
         # Repeated commits for the same scan must not create artificial motion.
         rows = sorted(rows, key=lambda x: x["_timestamp"])
         unique = {}
         for row in rows:
-            unique.setdefault(row["_timestamp"], row)
+            timestamp = row["_timestamp"]
+            if timestamp not in unique:
+                unique[timestamp] = row
+            elif unique[timestamp] is not None:
+                fields = ("lat", "lon", "association", "tracking_quality")
+                if any(unique[timestamp].get(k) != row.get(k) for k in fields):
+                    unique[timestamp] = None
+                    conflicting_scan_times += 1
         previous = None
         for row in unique.values():
+            # A conflicting scan breaks continuity: never bridge it or
+            # select an arbitrary centroid from disagreeing observations.
+            if row is None:
+                previous = None
+                continue
             if previous is None:
                 previous = row
                 continue
@@ -101,6 +114,9 @@ def evaluate(observations):
                     "from": previous["timestamp"], "to": row["timestamp"],
                     "minutes": round(minutes, 2), "speed_kmh": round(speed, 1),
                     "distance_from_giammoro_km": round(new_range, 1),
+                    "previous_distance_from_giammoro_km": round(old_range, 1),
+                    "within_30km_before": old_range <= 30,
+                    "within_30km_after": new_range <= 30,
                     "radial_change_km": radial_change,
                     "tendency": "approaching" if radial_change < -1 else
                                 "receding" if radial_change > 1 else "indeterminate",
@@ -115,6 +131,14 @@ def evaluate(observations):
         "independent_weather_events": None,
         "valid_observations": len(valid),
         "verified_pairs": len(motions),
+        "conflicting_scan_times": conflicting_scan_times,
+        "local_30km": {
+            "scope": "verified_historical_pair_endpoints_not_independent_storms",
+            "pairs_ending_within": sum(m["within_30km_after"] for m in motions),
+            "entered": sum(not m["within_30km_before"] and m["within_30km_after"] for m in motions),
+            "exited": sum(m["within_30km_before"] and not m["within_30km_after"] for m in motions),
+            "approaching_within": sum(m["within_30km_after"] and m["tendency"] == "approaching" for m in motions),
+        },
         "rejected_pairs_by_reason": rejected,
         "motions": motions,
         "note": "Centroidi storici: avvicinamento radiale osservato, non previsione di impatto, ETA o allerta. La qualita good del primo punto non prova il movimento.",
