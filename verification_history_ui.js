@@ -99,6 +99,29 @@
       metric('FN baseline v1', legacy.false_negative, {note: 'storico precedente al cambio semantico'})
     ].join('');
 
+    // Export only the published cumulative v2 horizon metrics, without another fetch.
+    const exportRow = document.createElement('div');
+    exportRow.style.cssText = 'grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px';
+    const fields = ['samples','event_samples','true_positive','false_positive','false_negative','event_detection_percent','precision_percent','false_alarm_ratio_percent','csi_percent'];
+    const rows = [30,60,120].map(horizon => Object.fromEntries([['horizon_minutes',horizon], ...fields.map(key => [key,num(byHorizon[String(horizon)]?.[key])])]));
+    for (const format of ['CSV','JSON']) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Esporta metriche v2 · ' + format;
+      button.addEventListener('click', () => {
+        const keys = ['horizon_minutes', ...fields];
+        const body = format === 'CSV' ? [keys.join(','), ...rows.map(row => keys.map(key => row[key] ?? '').join(','))].join('\r\n') : JSON.stringify({metric_version:'local-event-v2',scope:'cumulative_by_horizon',rows},null,2);
+        const url = URL.createObjectURL(new Blob([body], {type:format === 'CSV' ? 'text/csv;charset=utf-8' : 'application/json'}));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'meteogiammoro-verifica-v2.' + format.toLowerCase();
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+      exportRow.appendChild(button);
+    }
+    metricsEl.appendChild(exportRow);
+
     const confidenceEl = byId('verificationConfidence');
     if (confidenceEl) {
       confidenceEl.textContent = summary.retention_note || 'Metriche cumulative v2 conservate separatamente dal rolling window.';
