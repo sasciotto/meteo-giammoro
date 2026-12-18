@@ -456,7 +456,7 @@ def _extra_shadow_cases(rows: list[dict], strategy: str) -> dict:
     }
 
 
-def radar_shadow_experiment(rows: list[dict]) -> dict:
+def radar_shadow_experiment(rows: list[dict], horizons=SHADOW_HORIZONS) -> dict:
     """Paired 30/60 minute shadow comparison, *not* threshold selection.
 
     Uses only recorded SRI scans available before issuance. A 70/30
@@ -497,7 +497,7 @@ def radar_shadow_experiment(rows: list[dict]) -> dict:
             "nessuna strategia viene applicata al nowcast operativo."
         ),
     }
-    for horizon in SHADOW_HORIZONS:
+    for horizon in horizons:
         all_rows = [r for r in rows if r["horizon_minutes"] == horizon]
         info = _shadow_cohort(all_rows)
         eligible = info["rows"]
@@ -710,6 +710,7 @@ def build(history: dict, trajectory: dict, cumulative: dict | None = None) -> di
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "historical_verification": verification_replay(history),
         "radar_shadow_30_60": radar_shadow_experiment(history.get("rows") or []),
+        "radar_shadow_120": radar_shadow_experiment(history.get("rows") or [], horizons=(120,)),
         "radar_centroid_continuity": centroid_replay(trajectory),
         "cumulative_reference": {
             "metric_version": (cumulative.get("summary") or {}).get("metric_version"),
