@@ -252,7 +252,8 @@ def usable_snapshot(raw: dict, now: datetime | None = None) -> dict[str, Any]:
         return base
     obs = _utc_timestamp(base["observed_at"])
     ret = _utc_timestamp(base["retrieved_at"])
-    if obs is None or ret is None or ret > now + timedelta(minutes=2):
+    if (obs is None or ret is None or ret > now + timedelta(minutes=2)
+            or obs > ret + timedelta(minutes=2)):
         base["status"] = "unavailable"
         return base
     age = (now - obs).total_seconds() / 60
