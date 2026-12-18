@@ -1,11 +1,21 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const metrics = {innerHTML: ''};
-const document = {getElementById: id => id === 'verificationMetrics' ? metrics : null};
+const downloads = [], blobs = new Map(), revoked = [];
+function element(tag) {
+  return {tag, style:{}, children:[], appendChild(child){this.children.push(child);},
+    addEventListener(name, fn){this[name] = fn;},
+    ...(tag === 'a' ? {click(){downloads.push({name:this.download, body:blobs.get(this.href)});}} : {})};
+}
+const metrics = element('div');
+Object.defineProperty(metrics, 'innerHTML', {get(){return this.html || '';},set(value){this.html=value;this.children=[];}});
+const document = {getElementById: id => id === 'verificationMetrics' ? metrics : null, createElement:element};
+class TestBlob {constructor(parts, options){this.text=parts.join('');this.type=options.type;}}
+let nextUrl=0;
+const URL = {createObjectURL(blob){const url='blob:test/'+(++nextUrl);blobs.set(url,blob);return url;},revokeObjectURL(url){revoked.push(url);}};
 let renderCount = 0;
 const window = {renderForecastDashboard: () => { renderCount += 1; }};
-vm.runInNewContext(fs.readFileSync('verification_history_ui.js', 'utf8'), {window, document});
+vm.runInNewContext(fs.readFileSync('verification_history_ui.js', 'utf8'), {window, document, Blob:TestBlob, URL, setTimeout:fn=>fn()});
 const data = {verification: {summary: {
   metric_version: 'local-event-v2',
   cumulative_by_horizon: {
@@ -34,3 +44,23 @@ assert.match(cards[2], /\+120 min/);
 assert.match(cards[2], /— campioni evento \/ — verifiche/);
 assert.doesNotMatch(cards[2], /Nessun campione positivo|0,0 %/);
 console.log('Verification horizon cards: explicit metrics, sample counts, missing values and zero passed');
+
+const buttons = metrics.children[0].children;
+assert.equal(buttons.length,2);
+buttons[0].click(); buttons[1].click();
+assert.equal(downloads[0].name,'meteogiammoro-verifica-v2.csv');
+assert.equal(downloads[0].body.type,'text/csv;charset=utf-8');
+const csv = downloads[0].body.text.split('\r\n');
+assert.equal(csv.length,4);
+assert.equal(csv[1],'30,100,20,10,5,10,50,66.7,33.3,40');
+assert.equal(csv[2],'60,50,0,0,0,0,,,,');
+assert.equal(csv[3],'120,,,,,,,,,');
+assert.equal(downloads[1].name,'meteogiammoro-verifica-v2.json');
+const json=JSON.parse(downloads[1].body.text);
+assert.equal(json.metric_version,'local-event-v2');
+assert.equal(json.rows[1].true_positive,0);
+assert.equal(json.rows[2].samples,null);
+assert.equal(revoked.length,2);
+window.renderForecastDashboard(data);
+assert.equal(metrics.children.length,1);
+console.log('Export CSV/JSON: content, missing values, zero and repeated rendering passed');
