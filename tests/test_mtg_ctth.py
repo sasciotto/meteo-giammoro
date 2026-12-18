@@ -79,3 +79,35 @@ def test_ctth_isolated_from_alerts_and_published_as_readiness():
     assert "satellite_frames/ctth.json" in js
     assert "calibrated_l2_geolocated" in js
     assert "Nessun allarme derivato" in js
+
+
+def test_catalogue_freshness_uses_only_valid_dated_metadata():
+    from types import SimpleNamespace
+    now = datetime(2026, 12, 18, 14, 30, tzinfo=timezone.utc)
+
+    class Collection:
+        def search(self, *, dtstart, dtend):
+            assert dtstart == now - timedelta(minutes=90)
+            assert dtend == now
+            return [SimpleNamespace(sensing_end=now - timedelta(minutes=10)),
+                    SimpleNamespace(sensing_end=now - timedelta(minutes=10)),
+                    SimpleNamespace(sensing_end=now - timedelta(minutes=20)),
+                    SimpleNamespace(sensing_end=now - timedelta(minutes=60)),
+                    SimpleNamespace(sensing_end=now + timedelta(minutes=5)),
+                    SimpleNamespace(sensing_end=None)]
+
+    report = ctth.catalogue_freshness(Collection(), now)
+    assert report["status"] == "recent_metadata"
+    assert report["latest_sensing_end"] == "2026-12-18T14:20:00Z"
+    assert report["age_minutes"] == 10
+    assert report["fresh_distinct_times"] == 2
+
+    class Empty:
+        def search(self, **kwargs):
+            return []
+
+    report = ctth.catalogue_freshness(Empty(), now)
+    assert report["status"] == "no_recent_dated_metadata"
+    assert report["age_minutes"] is None
+    assert report["latest_sensing_end"] is None
+    assert report["fresh_distinct_times"] == 0
