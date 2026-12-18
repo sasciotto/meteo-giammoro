@@ -350,3 +350,24 @@ def test_120min_episode_replay_uses_issuance_only_and_keeps_operational_disabled
     assert info["operational_change_permitted"] is False
     assert report["structural_limit_120m"]
     assert "120" not in replay.radar_shadow_experiment(cases)["horizons"]
+
+
+def test_shadow_excludes_earlier_issuances_with_late_verification():
+    rows = [
+        row(f"obs{i}", 120, event=i == 0, forecast=False,
+            minute=i * 180, ctx=issued_sri())
+        for i in range(10)
+    ]
+    cutoff = NOW + timedelta(minutes=7 * 180)
+    rows[0]["verified_at"] = (cutoff + timedelta(minutes=15)).isoformat()
+    rows[1]["verified_at"] = cutoff.isoformat()
+    report = replay.radar_shadow_experiment(rows, horizons=(120,))
+    horizon = report["horizons"]["120"]
+    split = horizon["chronological_split"]
+    assert split["cutoff_utc"] == cutoff.isoformat(timespec="seconds")
+    assert split["train_rows"] == 5
+    assert split["holdout_rows"] == 3
+    assert split["purged_rows"] == 2
+    assert horizon["eligible_sri_scans"] == 10
+    assert report["policy"]["training_outcomes_verified_before_cutoff"] is True
+    assert report["automatic_threshold_changes"] is False
