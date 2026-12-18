@@ -381,7 +381,11 @@ def _chronological_shadow_split(rows: list[dict]) -> dict:
         }
     cutoff = times[min(len(times) - 1, max(1, int(len(times) * 0.7)))]
     embargo = timedelta(minutes=SHADOW_EMBARGO_MINUTES)
-    train = [r for r in rows if _dt(r["issued_at"]) < cutoff - embargo]
+    # An issuance before the embargo is not enough: its outcome must also
+    # have been available before the holdout begins (late verification).
+    train = [r for r in rows if _dt(r["issued_at"]) < cutoff - embargo
+             and _dt(r["verified_at"]) is not None
+             and _dt(r["verified_at"]) < cutoff]
     test = [r for r in rows if _dt(r["issued_at"]) >= cutoff]
     return {
         "status": "chronological_split",
@@ -487,6 +491,7 @@ def radar_shadow_experiment(rows: list[dict], horizons=SHADOW_HORIZONS) -> dict:
             "minimum_holdout_event_days": MIN_SHADOW_EVENT_DAYS,
             "chronological_fraction_train": 0.7,
             "holdout_embargo_minutes": SHADOW_EMBARGO_MINUTES,
+            "training_outcomes_verified_before_cutoff": True,
             "watch_is_not_an_alarm": True,
             "thresholds_were_not_optimized_on_results": True,
         },
