@@ -12,7 +12,7 @@ import argparse
 import json
 import math
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -53,6 +53,8 @@ def empty(now=None):
         "catalogue": "https://api.eumetsat.int/data/browse/collections/EO%3AEUM%3ADAT%3A0681?format=html",
         "generated_at": iso(now),
         "observations": [],
+        "catalogue_recent_products": {"status": "not_checked", "latest_sensing_end": None,
+                                      "age_minutes": None, "fresh_distinct_times": None},
         "temperature_c": None,
         "cooling_k_per_10min": None,
         "quality": "not_verified",
@@ -148,6 +150,26 @@ def compare(first, second, first_time, second_time, now=None):
     }
 
 
+def catalogue_freshness(collection, now):
+    """Metadata only; never download or infer pixels from a catalogue entry."""
+    products = collection.search(dtstart=now - timedelta(minutes=90), dtend=now)
+    stamps = set()
+    for product in products:
+        dt = stamp(getattr(product, "sensing_end", None))
+        if dt is not None and 0 <= (now - dt).total_seconds() <= 90 * 60:
+            stamps.add(dt)
+    latest = max(stamps, default=None)
+    age = (now - latest).total_seconds() / 60 if latest else None
+    return {
+        "status": ("recent_metadata" if age is not None and age <= MAX_AGE_MINUTES
+                   else "no_recent_dated_metadata"),
+        "latest_sensing_end": iso(latest) if latest else None,
+        "age_minutes": round(age, 1) if age is not None else None,
+        "fresh_distinct_times": sum(
+            (now - dt).total_seconds() <= MAX_AGE_MINUTES * 60 for dt in stamps),
+    }
+
+
 def build(out: Path, now=None, pair=None):
     """Data access readiness only, unless both explicit calibrated L2 files exist."""
     result = empty(now)
@@ -180,6 +202,10 @@ def build(out: Path, now=None, pair=None):
                 collection=eumdac.DataStore(token).get_collection(COLLECTION_ID)
                 result["status"]="collection_accessible"
                 result["note"]="Collezione L2 CTTH accessibile: download, decodifica e geolocalizzazione calibrata ancora da convalidare. Nessuna temperatura pubblicata."
+                try:
+                    result["catalogue_recent_products"] = catalogue_freshness(collection, now)
+                except Exception:
+                    result["catalogue_recent_products"]["status"] = "search_unavailable"
             except Exception:
                 result["status"]="unavailable"
                 result["note"]="Collezione L2 CTTH non verificabile in questo ciclo: nessuna temperatura o tendenza disponibile."
