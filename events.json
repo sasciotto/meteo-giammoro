@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-21T17:32:41+00:00",
+  "updated_at": "2026-12-21T17:54:43+00:00",
   "active_event": null,
   "events": [
     {
@@ -1531,34 +1531,31 @@
     "semantics_commit": "b63ae2becaf09e42cbfa7568bb368fa52232ece1",
     "counts": {
       "true_positive": 219,
-      "true_negative": 13247,
+      "true_negative": 13250,
       "false_positive": 333,
       "false_negative": 599
     },
     "by_horizon": {
       "30": {
         "true_positive": 122,
-        "true_negative": 4392,
+        "true_negative": 4393,
         "false_positive": 146,
         "false_negative": 149
       },
       "60": {
         "true_positive": 89,
-        "true_negative": 4355,
+        "true_negative": 4356,
         "false_positive": 171,
         "false_negative": 185
       },
       "120": {
         "true_positive": 8,
-        "true_negative": 4500,
+        "true_negative": 4501,
         "false_positive": 16,
         "false_negative": 265
       }
     },
     "processed_keys": [
-      "20261217T121717Z:30",
-      "20261217T105647Z:120",
-      "20261217T115652Z:60",
       "20261217T122953Z:30",
       "20261217T111614Z:120",
       "20261217T121717Z:60",
@@ -2455,9 +2452,12 @@
       "20261221T162035Z:60",
       "20261221T164116Z:30",
       "20261221T152911Z:120",
-      "20261221T170134Z:30"
+      "20261221T170134Z:30",
+      "20261221T154917Z:120",
+      "20261221T164116Z:60",
+      "20261221T171641Z:30"
     ],
-    "latest_verified_at": "2026-12-21T17:32:41+00:00"
+    "latest_verified_at": "2026-12-21T17:54:43+00:00"
   },
   "verification_event_archive": [
     {
@@ -30536,27 +30536,6 @@
     "metric_version": "local-precipitation-v2",
     "pending": [
       {
-        "id": "20261221T154912Z",
-        "issued_at": "2026-12-21T15:49:12+00:00",
-        "prediction": {
-          "by_horizon": {
-            "30": false,
-            "60": true,
-            "120": true
-          },
-          "forecast_status": "weak",
-          "wet_models": 2,
-          "current_wet_models": 1,
-          "notable_models": 2,
-          "max_precip_0_3h_mm": 1.4,
-          "observed_at_issue": false
-        },
-        "evaluated_horizons": [
-          30,
-          60
-        ]
-      },
-      {
         "id": "20261221T160001Z",
         "issued_at": "2026-12-21T16:00:01+00:00",
         "prediction": {
@@ -30615,7 +30594,8 @@
           "observed_at_issue": false
         },
         "evaluated_horizons": [
-          30
+          30,
+          60
         ]
       },
       {
@@ -30654,7 +30634,9 @@
           "max_precip_0_3h_mm": 1.7,
           "observed_at_issue": false
         },
-        "evaluated_horizons": []
+        "evaluated_horizons": [
+          30
+        ]
       },
       {
         "id": "20261221T173236Z",
@@ -30673,45 +30655,27 @@
           "observed_at_issue": false
         },
         "evaluated_horizons": []
+      },
+      {
+        "id": "20261221T175438Z",
+        "issued_at": "2026-12-21T17:54:38+00:00",
+        "prediction": {
+          "by_horizon": {
+            "30": false,
+            "60": false,
+            "120": true
+          },
+          "forecast_status": "weak",
+          "wet_models": 2,
+          "current_wet_models": 0,
+          "notable_models": 1,
+          "max_precip_0_3h_mm": 1.3,
+          "observed_at_issue": false
+        },
+        "evaluated_horizons": []
       }
     ],
     "results": [
-      {
-        "snapshot_id": "20261216T223437Z",
-        "issued_at": "2026-12-16T22:34:37+00:00",
-        "verified_at": "2026-12-17T00:36:12+00:00",
-        "horizon_minutes": 120,
-        "predicted_rain": false,
-        "observed_rain": false,
-        "outcome": "true_negative",
-        "forecast_status": "low",
-        "wet_models": 0,
-        "current_wet_models": 0
-      },
-      {
-        "snapshot_id": "20261216T233515Z",
-        "issued_at": "2026-12-16T23:35:15+00:00",
-        "verified_at": "2026-12-17T00:36:12+00:00",
-        "horizon_minutes": 60,
-        "predicted_rain": false,
-        "observed_rain": false,
-        "outcome": "true_negative",
-        "forecast_status": "low",
-        "wet_models": 0,
-        "current_wet_models": 0
-      },
-      {
-        "snapshot_id": "20261217T001558Z",
-        "issued_at": "2026-12-17T00:15:58+00:00",
-        "verified_at": "2026-12-17T00:56:31+00:00",
-        "horizon_minutes": 30,
-        "predicted_rain": false,
-        "observed_rain": false,
-        "outcome": "true_negative",
-        "forecast_status": "low",
-        "wet_models": 0,
-        "current_wet_models": 0
-      },
       {
         "snapshot_id": "20261216T231501Z",
         "issued_at": "2026-12-16T23:15:01+00:00",
@@ -37875,38 +37839,71 @@
         "forecast_status": "supported",
         "wet_models": 3,
         "current_wet_models": 1
+      },
+      {
+        "snapshot_id": "20261221T154912Z",
+        "issued_at": "2026-12-21T15:49:12+00:00",
+        "verified_at": "2026-12-21T17:54:38+00:00",
+        "horizon_minutes": 120,
+        "predicted_rain": true,
+        "observed_rain": false,
+        "outcome": "false_positive",
+        "forecast_status": "weak",
+        "wet_models": 2,
+        "current_wet_models": 1
+      },
+      {
+        "snapshot_id": "20261221T164111Z",
+        "issued_at": "2026-12-21T16:41:11+00:00",
+        "verified_at": "2026-12-21T17:54:38+00:00",
+        "horizon_minutes": 60,
+        "predicted_rain": true,
+        "observed_rain": false,
+        "outcome": "false_positive",
+        "forecast_status": "supported",
+        "wet_models": 3,
+        "current_wet_models": 1
+      },
+      {
+        "snapshot_id": "20261221T171636Z",
+        "issued_at": "2026-12-21T17:16:36+00:00",
+        "verified_at": "2026-12-21T17:54:38+00:00",
+        "horizon_minutes": 30,
+        "predicted_rain": false,
+        "observed_rain": false,
+        "outcome": "true_negative",
+        "forecast_status": "supported",
+        "wet_models": 3,
+        "current_wet_models": 0
       }
     ],
     "counts": {
       "true_positive": 543,
-      "true_negative": 4787,
-      "false_positive": 1040,
+      "true_negative": 4788,
+      "false_positive": 1042,
       "false_negative": 68
     },
     "by_horizon": {
       "30": {
         "true_positive": 119,
-        "true_negative": 1875,
+        "true_negative": 1876,
         "false_positive": 167,
         "false_negative": 32
       },
       "60": {
         "true_positive": 176,
         "true_negative": 1645,
-        "false_positive": 321,
+        "false_positive": 322,
         "false_negative": 15
       },
       "120": {
         "true_positive": 248,
         "true_negative": 1267,
-        "false_positive": 552,
+        "false_positive": 553,
         "false_negative": 21
       }
     },
     "processed_keys": [
-      "20261216T041320Z:30",
-      "20261216T031243Z:120",
-      "20261216T041320Z:60",
       "20261216T043508Z:30",
       "20261216T033313Z:120",
       "20261216T043508Z:60",
@@ -39103,7 +39100,10 @@
       "20261221T162031Z:60",
       "20261221T164111Z:30",
       "20261221T152906Z:120",
-      "20261221T170130Z:30"
+      "20261221T170130Z:30",
+      "20261221T154912Z:120",
+      "20261221T164111Z:60",
+      "20261221T171636Z:30"
     ],
     "skipped_unverifiable": 1912
   },
