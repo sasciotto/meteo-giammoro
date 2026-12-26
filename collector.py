@@ -814,19 +814,36 @@ def dpc_last_product(product_type: str) -> dict[str, Any]:
 
 def dpc_download_product(product_type: str, timestamp_ms: int) -> bytes:
     headers = dpc_api_headers() | {"content-type": "application/json"}
-    r = SESSION.post(
-        f"{DPC_RADAR_API}/downloadProduct",
-        json={"productType": product_type, "productDate": int(timestamp_ms)},
-        headers=headers, timeout=25,
-    )
-    r.raise_for_status()
-    payload = r.json()
-    url = payload.get("url")
-    if not url:
-        raise RuntimeError(f"URL download DPC assente per {product_type}")
-    raw = SESSION.get(url, timeout=35)
-    raw.raise_for_status()
-    return raw.content
+    # At most one renewal; keep the original observation timestamp.
+    for attempt in range(2):
+        r = SESSION.post(
+            f"{DPC_RADAR_API}/downloadProduct",
+            json={"productType": product_type, "productDate": int(timestamp_ms)},
+            headers=headers, timeout=25,
+        )
+        r.raise_for_status()
+        url = r.json().get("url")
+        if not url:
+            raise RuntimeError(f"URL download DPC assente per {product_type}")
+        raw = SESSION.get(url, timeout=35)
+        if raw.status_code in (403, 503) and attempt == 0:
+            continue
+        raw.raise_for_status()
+        return raw.content
+    raise RuntimeError("Download DPC non disponibile")
+
+
+def _dpc_public_error(exc: Exception) -> str:
+    """Never publish exception text: it can contain signed URLs or response data."""
+    if isinstance(exc, requests.HTTPError):
+        response = exc.response
+        if response is not None:
+            return f"HTTP {response.status_code}"
+    if isinstance(exc, requests.Timeout):
+        return "Timeout DPC"
+    if isinstance(exc, requests.RequestException):
+        return "Errore richiesta DPC"
+    return "Errore acquisizione o decodifica DPC"
 
 
 def _radius_bbox(lon: float, lat: float, radius_km: float) -> tuple[float, float, float, float]:
@@ -940,8 +957,9 @@ def fetch_dpc_observations() -> dict[str, Any]:
         try:
             products[product] = fetch_dpc_product_point(product, radii)
         except Exception as exc:
-            products[product] = {"product": product, "ok": False, "error": str(exc)}
-            errors.append(f"{product}: {exc}")
+            message = _dpc_public_error(exc)
+            products[product] = {"product": product, "ok": False, "error": message}
+            errors.append(f"{product}: {message}")
     return {"products": products, "errors": errors, "source": "Radar-DPC / Dipartimento Protezione Civile"}
 
 
