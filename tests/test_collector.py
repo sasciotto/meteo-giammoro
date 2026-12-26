@@ -175,3 +175,54 @@ def test_regional_sources_reject_unofficial_or_insecure_links(monkeypatch):
         collector._fetch_regional_alert_reference()
     assert not collector._official_regional_url("http://www.protezionecivilesicilia.it/it/news/")
     assert not collector._official_regional_url("https://attacker.example/notices")
+
+
+def test_dpc_download_renews_signed_url(monkeypatch):
+    from unittest.mock import Mock
+    import pytest
+    import requests
+
+    for status in (403, 503):
+        session = Mock()
+        first, second = Mock(), Mock()
+        first.json.return_value = {"url": "https://example.test/old?X-Amz-Signature=secret"}
+        second.json.return_value = {"url": "https://example.test/new"}
+        failed, success = Mock(status_code=status), Mock(status_code=200)
+        success.content = b"raster"
+        session.post.side_effect = [first, second]
+        session.get.side_effect = [failed, success]
+        monkeypatch.setattr(collector, "SESSION", session)
+        assert collector.dpc_download_product("SRI", 123) == b"raster"
+        assert session.post.call_count == 2
+        assert session.post.call_args_list[0].kwargs["json"] == session.post.call_args_list[1].kwargs["json"]
+
+    session = Mock()
+    session.post.return_value = first
+    response = requests.Response()
+    response.status_code = 403
+    failed.raise_for_status.side_effect = requests.HTTPError("secret", response=response)
+    failed.status_code = 403
+    session.get.return_value = failed
+    monkeypatch.setattr(collector, "SESSION", session)
+    with pytest.raises(requests.HTTPError):
+        collector.dpc_download_product("SRI", 123)
+    assert session.get.call_count == 2
+
+
+def test_dpc_public_errors_do_not_expose_signed_urls(monkeypatch):
+    import requests
+
+    response = requests.Response()
+    response.status_code = 403
+
+    def fetch(product, radii):
+        if product == "SRI":
+            raise requests.HTTPError("https://example.test/?X-Amz-Signature=secret", response=response)
+        return {"product": product, "ok": True}
+
+    monkeypatch.setattr(collector, "fetch_dpc_product_point", fetch)
+    result = collector.fetch_dpc_observations()
+    assert result["products"]["SRI"]["error"] == "HTTP 403"
+    assert result["errors"] == ["SRI: HTTP 403"]
+    assert result["products"]["VMI"]["ok"]
+    assert "secret" not in str(result)
