@@ -313,11 +313,10 @@ def _compact_radar_context(product: dict) -> dict:
 
 
 def _fetch_local_product(data: dict, product_name: str) -> tuple[dict, str | None]:
-    try:
-        return collector.fetch_dpc_product_point(product_name, (1, 3, 5)), None
-    except Exception as exc:
-        fallback = (((data.get("dpc_observations", {}) or {}).get("products", {}) or {}).get(product_name, {}) or {})
-        return fallback, str(exc)
+    row = ((data.get("dpc_observations") or {}).get("products") or {}).get(product_name) or {}
+    if not row.get("ok"):
+        return {}, "unavailable"
+    return dict(row), None
 
 
 def _current_precipitation(row: dict) -> float | None:
@@ -451,6 +450,9 @@ def update_local_precipitation(data: dict, previous: dict | None = None, now: da
     previous = previous or {}
     sri, sri_error = _fetch_local_product(data, "SRI")
     srt1, srt_error = _fetch_local_product(data, "SRT1")
+    for product in (sri, srt1):
+        if product.get("time_ms") is not None:
+            product["age_minutes"] = (now.timestamp() * 1000 - product["time_ms"]) / 60000
     sri_valid = _has_usable_radar(sri, max_age_minutes=35)
     srt1_valid = _has_usable_radar(srt1, max_age_minutes=90)
     detected, detection_basis = (
@@ -668,6 +670,8 @@ def main() -> int:
     data = json.loads(path.read_text(encoding="utf-8"))
     previous = _load_previous(Path(args.previous))
     apply(data, previous=previous)
+    from observation_guard import source_health
+    data["source_health"] = source_health(data, previous)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return 0
 

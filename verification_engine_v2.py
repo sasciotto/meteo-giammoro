@@ -39,7 +39,7 @@ def _nearest_local_candidate(tracking: dict) -> tuple[dict, str]:
     candidates = _local_candidates(tracking)
     if not candidates:
         return {}, "none"
-    nearest = min(candidates, key=lambda candidate: _candidate_distance(candidate) or 9999.0)
+    nearest = min(candidates, key=lambda candidate: _candidate_distance(candidate))
     role = str(nearest.pop("_fallback_role", "") or "")
     if not role:
         role = "nearest_candidate"
@@ -58,18 +58,25 @@ def observation(data: dict) -> dict[str, Any]:
 
     radar_distance = base.num(local.get("distance_km"))
     radar_age = base.num(tr.get("age_minutes"))
-    radar_fresh = tr.get("status") == "detected" and radar_age is not None and radar_age <= 40
+    radar_fresh = tr.get("status") == "detected" and radar_age is not None and 0 <= radar_age <= 40
 
     metrics = ((data.get("territory", {}) or {}).get("metrics", {}) or {})
     rain = base.num((metrics.get("rain_1h", {}) or {}).get("value"))
-    rain_available = rain is not None
+    products = (data.get("dpc_observations") or {}).get("products") or {}
+    hourly = products.get("SRT1") or {}
+    hourly_age = base.num(hourly.get("age_minutes"))
+    rain_available = rain is not None and rain >= 0 and (
+        not hourly or (hourly.get("ok") is True and hourly_age is not None
+                       and 0 <= hourly_age <= 90 and hourly.get("timestamp") is not None))
+    if not rain_available:
+        rain = None
 
     lightning = data.get("lightning", {}) or {}
     lightning_age = base.num(lightning.get("age_minutes"))
     flashes20 = base.lightning_count(data, 20)
     flashes30 = base.lightning_count(data, 30)
     # Un timestamp mancante non equivale a un dato fresco.
-    lightning_fresh = lightning.get("status") == "ok" and lightning_age is not None and lightning_age <= 35
+    lightning_fresh = lightning.get("status") == "ok" and lightning_age is not None and 0 <= lightning_age <= 35
 
     event_drivers: list[str] = []
     if radar_fresh and radar_distance is not None and radar_distance <= 15:
@@ -86,9 +93,8 @@ def observation(data: dict) -> dict[str, Any]:
         or (rain_available and rain >= 0.5)
         or (lightning_fresh and flashes30 is not None and flashes30 > 0)
     )
-    evaluable = bool(radar_fresh or rain_available or lightning_fresh)
-    # Shadow evidence only: retain legacy classification until validated.
-    products = (data.get("dpc_observations") or {}).get("products") or {}
+    # A quiet lightning product alone cannot exclude a local rain event.
+    evaluable = bool(strict or radar_fresh or rain_available)
     def covered_product(name):
         product = products.get(name) or {}
         age = base.num(product.get("age_minutes"))
@@ -107,6 +113,7 @@ def observation(data: dict) -> dict[str, Any]:
     }
     return {
         "evaluable": evaluable,
+        "coverage_rule": "precipitation_or_positive_evidence_v1",
         "coverage_shadow": coverage_shadow,
         "event": strict,
         "nearby_signal": nearby,

@@ -97,7 +97,7 @@ def extract_candidates(content: bytes, rlat: float, rlon: float, product: str, r
         if str(ds.crs).upper() not in {"EPSG:4326","OGC:CRS84"}:
             l,b,r,t=transform_bounds("EPSG:4326",ds.crs,l,b,r,t,densify_pts=21)
         win=from_bounds(l,b,r,t,transform=ds.transform).round_offsets().round_lengths()
-        arr=np.asarray(ds.read(1,window=win,boundless=True,masked=True).filled(np.nan),dtype=float)
+        arr=np.asarray(ds.read(1,window=win,boundless=True,masked=True).astype(float).filled(np.nan),dtype=float)
         arr[(~np.isfinite(arr))|(arr<=-9000)]=np.nan
         if not np.isfinite(arr).any():
             return {"status":"no_data","product":product,"unit":unit,"candidates":[]}
@@ -406,7 +406,7 @@ def fetch_lightning(collector, rlat: float, rlon: float) -> dict:
         sampled=_raster_values(raw,rlat,rlon)
         return {"status":"ok","source":"Radar-DPC LTG / LAMPINET (Aeronautica Militare - CNMCA)","quality":"raw_product","timestamp":stamp.isoformat(timespec="minutes"),"age_minutes":max(0,int((collector.now_local()-stamp).total_seconds()/60)),**sampled}
     except Exception as e:
-        errors.append(f"REST LTG: {e}")
+        errors.append("REST LTG: unavailable")
     fallback=_wms_lightning(rlat,rlon)
     if fallback.get("status")!="unavailable":
         fallback["retrieved_at"]=collector.now_local().isoformat(timespec="minutes"); fallback["errors"]=errors; return fallback
@@ -485,13 +485,20 @@ def run(data_path: Path, previous_path: Path|None=None, history_path: Path|None=
     import collector
     data=json.loads(data_path.read_text(encoding="utf-8")); prev=json.loads(previous_path.read_text(encoding="utf-8")) if previous_path and previous_path.exists() else {}
     rlat,rlon=float(collector.REF["latitude"]),float(collector.REF["longitude"])
+    import observation_guard as guard
     tr={"status":"unavailable","motion":{"status":"unavailable"}}; errors=[]
     sri_weak_echoes=[]; sri_echo_timestamp=None; sri_weak_echo_status='unavailable'
     for product in ("SRI","VMI"):
         try:
-            latest=collector.dpc_last_product(product); ts=int(latest["time"]); raw=collector.dpc_download_product(product,ts)
+            row = (data.get("dpc_observations") or {}).get("products", {}).get(product, {})
+            if not row.get("ok") or not row.get("time_ms"):
+                errors.append(f"{product}: unavailable")
+                continue
+            ts = int(row["time_ms"])
+            guard.age_minutes(product, ts, collector.now_local())
+            raw = collector.dpc_download_product(product, ts)
             detection=extract_candidates(raw,rlat,rlon,product)
-            stamp=datetime.fromtimestamp(ts/1000,tz=ZoneInfo("UTC")).astimezone(collector.TZ); timestamp=stamp.isoformat(timespec="minutes"); age=max(0,int((collector.now_local()-stamp).total_seconds()/60))
+            stamp=datetime.fromtimestamp(ts/1000,tz=ZoneInfo("UTC")).astimezone(collector.TZ); timestamp=stamp.isoformat(timespec="minutes"); age=guard.age_minutes(product, ts, collector.now_local())
             if product=="SRI":
                 # Missing SRI raster != verified absence of weak echoes.
                 sri_valid=(
@@ -508,10 +515,10 @@ def run(data_path: Path, previous_path: Path|None=None, history_path: Path|None=
             candidate_tracking=build_tracking(detection,prev.get("nowcast_tracking") if prev else None,timestamp,age,rlat,rlon)
             if candidate_tracking.get("status")=="detected":
                 tr=candidate_tracking; break
-            if tr.get("status")=="unavailable":
+            if tr.get("status") in {"unavailable", "no_data"}:
                 tr=candidate_tracking
         except Exception as e:
-            errors.append(f"{product}: {e}")
+            errors.append(f"{product}: {guard.error_code(e)}")
     # Retain low-intensity SRI observations even when a VMI cell is the
     # primary tracked product. Their original acquisition time is explicit.
     tr["sri_weak_echoes"]=sri_weak_echoes

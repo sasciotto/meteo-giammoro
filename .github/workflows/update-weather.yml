@@ -58,6 +58,7 @@ on:
       - "solar_history_ui.js"
       - "ground_solar.py"
       - "solar_monitoring_ui.js"
+      - "observation_guard.py"
       - "collector.py"
       - "home_forecast.py"
       - "home_forecast_v2.py"
@@ -93,6 +94,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
+      METEO_CYCLE_DIR: /tmp/meteo-${{ github.run_id }}-${{ github.run_attempt }}
       LSASAF_USERNAME: ${{ secrets.LSASAF_USERNAME }}
       LSASAF_PASSWORD: ${{ secrets.LSASAF_PASSWORD }}
 
@@ -154,7 +156,7 @@ jobs:
       # non deve bloccare il nowcast durante gli aggiornamenti programmati.
       - name: Verifica sintassi backend operativo
         if: steps.freshness.outputs.should_run == 'true'
-        run: python -m py_compile calibration_history_persist.py calibration_history_sync.py radar_track_audit.py trajectory_observations_persist.py trajectory_observations.py radar_spatial_nowcast.py radar_multivector_nowcast.py radar_frames.py strait_radar_satellite.py mtg_infrared.py mtg_ctth.py nowcast_audit.py nowcast_historical_replay.py site_status.py collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
+        run: python -m py_compile observation_guard.py calibration_history_persist.py calibration_history_sync.py radar_track_audit.py trajectory_observations_persist.py trajectory_observations.py radar_spatial_nowcast.py radar_multivector_nowcast.py radar_frames.py strait_radar_satellite.py mtg_infrared.py mtg_ctth.py nowcast_audit.py nowcast_historical_replay.py site_status.py collector.py nowcast_v4.py home_forecast_v2.py analysis_quality_update.py runtime_quality.py site_prepare.py tools_dashboard_data.py ais_collector.py ais_history_update.py ais_history_persist.py ais_stability_monitor.py
 
       - name: Conserva ciclo precedente
         if: steps.freshness.outputs.should_run == 'true'
@@ -235,6 +237,18 @@ jobs:
       - name: Aggiorna storico monitoraggio solare e recupera timeslot LSA intermedi
         if: steps.freshness.outputs.should_run == 'true'
         run: python solar_history_update.py --data data.json --previous /tmp/data-previous.json --history solar_history.json
+
+      - name: Sincronizza solo lo snapshot MTG-LI prima del tracking
+        if: steps.freshness.outputs.should_run == 'true'
+        run: |
+          mkdir -p "$METEO_CYCLE_DIR"
+          if timeout 15s git fetch --quiet --no-tags origin refs/heads/main &&
+             git show FETCH_HEAD:lightning_mtg_li.json > "$METEO_CYCLE_DIR/latest.json"; then
+            echo "Snapshot MTG-LI acquisito per validazione"
+          else
+            rm -f "$METEO_CYCLE_DIR/latest.json"
+            echo "::warning::Verifico lo snapshot locale MTG-LI"
+          fi
 
       - name: Tracking multi-cella, multi-frame e fulminazioni
         if: steps.freshness.outputs.should_run == 'true'
@@ -357,6 +371,7 @@ jobs:
           python site_status.py --data data.json --output _site/status.json
           # Distinguish observed historical displacement from ETA and forecasts.
           mkdir -p _site/diagnostics
+          python -m observation_guard
           cp radar_track_diagnostics.json _site/diagnostics/radar_tracks.json
           # Stop the deployment if the expected diagnostic output is absent or invalid.
           python - <<'PY'

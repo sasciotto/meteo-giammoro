@@ -248,7 +248,7 @@ def usable_snapshot(raw: dict, now: datetime | None = None) -> dict[str, Any]:
         "last_attempt_at": raw.get("last_attempt_at"),
         "phase": raw.get("phase") if raw.get("phase") in STAGES else "unknown",
     }
-    if status != "ok":
+    if status != "ok" or raw.get("collection", COLLECTION_ID) != COLLECTION_ID:
         return base
     obs = _utc_timestamp(base["observed_at"])
     ret = _utc_timestamp(base["retrieved_at"])
@@ -297,6 +297,24 @@ def read_snapshot(path: Path = DEFAULT_PATH, now: datetime | None = None) -> dic
         return usable_snapshot(raw, now=now)
     except (OSError, ValueError, TypeError):
         return {"schema_version": OUTPUT_SCHEMA, "source": SOURCE, "collection": COLLECTION_ID, "status": "unavailable"}
+
+
+def select_snapshot(local, previous, now=None):
+    """Select by sensing time. Never refresh a timestamp by reusing a file."""
+    now = now or datetime.now(timezone.utc)
+    candidates = [("checkout", usable_snapshot(local, now))]
+    directory = os.getenv("METEO_CYCLE_DIR")
+    if directory:
+        candidates.append(("sync", read_snapshot(Path(directory) / "latest.json", now)))
+    prior = previous.get("mtg_li")
+    if isinstance(prior, dict) and prior.get("collection") == COLLECTION_ID:
+        candidates.append(("previous", usable_snapshot(prior, now)))
+    valid = [(name, row) for name, row in candidates
+             if row.get("status") == "ok" and row.get("collection") == COLLECTION_ID]
+    if not valid:
+        return dict(candidates[0][1], selected_from="none")
+    name, row = max(valid, key=lambda pair: _utc_timestamp(pair[1]["observed_at"]))
+    return dict(row, selected_from=name)
 
 
 def snapshot_note(snapshot: dict[str, Any]) -> str:

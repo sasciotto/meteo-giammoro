@@ -98,6 +98,8 @@ def confidence(data:dict,tr:dict)->dict:
     return {"score":int(score),"label":label,"components":parts,"note":"Confidenza nowcasting da freschezza radar, tracking, SRI/VMI, stazioni affidabili e modelli. Fulminazioni non ancora integrate."}
 
 def summary(tr:dict)->str:
+    if tr.get("status") not in {"detected", "no_cell"}:
+        return "Copertura radar non verificabile. Presenza e movimento dei nuclei sconosciuti."
     if tr.get("status")!="detected": return "Nessun nucleo radar sufficientemente definito per il tracking nel raggio analizzato."
     c=tr.get("cell",{}); s=f"Nucleo radar a circa {c.get('distance_km','—')} km {c.get('bearing','')} di Giammoro, picco {tr.get('peak_value','—')} {tr.get('unit','')}"
     m=tr.get("motion",{})

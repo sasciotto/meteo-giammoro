@@ -13,11 +13,10 @@ import io
 import json
 import logging
 import math
-import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlparse, unquote
+import observation_guard as guard
 
 import numpy as np
 from PIL import Image
@@ -35,7 +34,6 @@ FRAME_LIMIT = 7
 STEP_MINUTES = 10
 MAX_AGE_MINUTES = 35
 MAX_RUNTIME_SECONDS = 115
-MAX_TIFF_BYTES = 48_000_000
 SOURCE = "Dipartimento della Protezione Civile — Radar-DPC SRI"
 SOURCE_URL = "https://radar.protezionecivile.it/#/pages/dashboard?zoom=6"
 LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/deed.it"
@@ -116,48 +114,11 @@ def utc_millis(now: datetime | None = None) -> int:
 
 def verify_api_response(payload: dict, requested_ms: int) -> str:
     """Require the advertised real TIFF key to describe the requested UTC frame."""
-    key = payload.get("key")
-    url = payload.get("url")
-    if not isinstance(key, str) or not isinstance(url, str):
-        raise ValueError("File radar senza key/URL")
-    expected = datetime.fromtimestamp(requested_ms / 1000, tz=timezone.utc).strftime("%d-%m-%Y-%H-%M")
-    if not re.fullmatch(r"SRI/\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.tif", key):
-        raise ValueError("Nome del prodotto SRI non verificabile")
-    if key != f"SRI/{expected}.tif":
-        raise ValueError(f"Fotogramma DPC inatteso: {key}, richiesta {expected}")
-    parsed = urlparse(url)
-    allowed_hosts = {
-        "dpc-radar.s3.eu-south-1.amazonaws.com",  # Host nelle specifiche pubbliche
-        "s3-prod-dpc-radar.s3.eu-south-1.amazonaws.com",  # Host osservato nel REST 2026-12-07
-    }
-    if (parsed.scheme != "https" or parsed.hostname not in allowed_hosts
-            or parsed.port not in {None, 443} or parsed.username or parsed.password
-            or unquote(parsed.path).lstrip("/") != key):
-        raise ValueError("URL file radar fuori dall'archivio ufficiale previsto")
-    return url
+    return guard.checked_url(payload, "SRI", requested_ms)
 
 
 def download_tiff(product_ms: int) -> bytes:
-    headers = collector.dpc_api_headers() | {"content-type": "application/json"}
-    response = collector.SESSION.post(
-        f"{collector.DPC_RADAR_API}/downloadProduct",
-        json={"productType": "SRI", "productDate": int(product_ms)},
-        headers=headers,
-        timeout=20,
-    )
-    response.raise_for_status()
-    url = verify_api_response(response.json(), product_ms)
-    with collector.SESSION.get(url, timeout=30, stream=True) as remote:
-        remote.raise_for_status()
-        advertised = int(remote.headers.get("content-length", "0") or "0")
-        if advertised > MAX_TIFF_BYTES:
-            raise ValueError("TIFF radar oltre il limite di download")
-        out = io.BytesIO()
-        for chunk in remote.iter_content(chunk_size=512 * 1024):
-            out.write(chunk)
-            if out.tell() > MAX_TIFF_BYTES:
-                raise ValueError("TIFF radar oltre il limite di download")
-        return out.getvalue()
+    return collector.dpc_download_product("SRI", product_ms)
 
 
 def render_png(tiff: bytes) -> tuple[bytes, dict]:
@@ -229,7 +190,7 @@ def build(output: Path, now: datetime | None = None) -> dict:
         latest = collector.dpc_last_product("SRI")
         last_ms = int(latest["time"])
         age = (now_ms - last_ms) / 60000
-        if age < -5 or age > MAX_AGE_MINUTES:
+        if age < 0 or age > MAX_AGE_MINUTES:
             raise ValueError(f"Ultimo SRI non recente o nel futuro ({age:.1f} minuti)")
         for index in range(FRAME_LIMIT):
             if time.monotonic() - start > MAX_RUNTIME_SECONDS:
@@ -250,7 +211,7 @@ def build(output: Path, now: datetime | None = None) -> dict:
                     "area_30km": stats.get("area_30km", {"coverage":"unverified","rain_detected":None}),
                 })
             except Exception as exc:
-                LOG.warning("Frame SRI %s non acquisito: %s", iso(requested_ms), exc)
+                LOG.warning("Frame SRI %s non acquisito: %s", iso(requested_ms), guard.error_code(exc))
         manifest["frames"].reverse()
         # Experimental spatial forecast from three real, time-regular frames.
         # Fail closed: never block publication of actual radar observations.
@@ -280,7 +241,7 @@ def build(output: Path, now: datetime | None = None) -> dict:
                 "intervalli mancanti non interpolati e trasparenza non equivalente a pioggia assente."
             )
     except Exception as exc:
-        LOG.warning("Sequenza Radar-DPC non disponibile: %s", exc)
+        LOG.warning("Sequenza Radar-DPC non disponibile: %s", guard.error_code(exc))
     if "spatial_nowcast" not in manifest:
         manifest["spatial_nowcast"] = {
             "status": "unavailable", "forecast": [],

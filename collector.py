@@ -29,6 +29,7 @@ from typing import Any
 from urllib.parse import urljoin, urlparse
 from zoneinfo import ZoneInfo
 
+import observation_guard as guard
 import requests
 from bs4 import BeautifulSoup
 from pypdf import PdfReader
@@ -793,6 +794,7 @@ def fetch_alert() -> dict[str, Any]:
 
 def dpc_api_headers() -> dict[str, str]:
     return {
+        "Cache-Control": "no-cache",
         "origin": DPC_RADAR_ORIGIN,
         "referer": DPC_RADAR_ORIGIN + "/",
         "accept": "application/json, text/plain, */*",
@@ -802,31 +804,38 @@ def dpc_api_headers() -> dict[str, str]:
 def dpc_last_product(product_type: str) -> dict[str, Any]:
     r = SESSION.get(
         f"{DPC_RADAR_API}/findLastProductByType",
-        params={"type": product_type}, headers=dpc_api_headers(), timeout=20,
+        params={"type": product_type}, headers=dpc_api_headers(), timeout=(4, 8),
     )
     r.raise_for_status()
     payload = r.json()
     products = payload.get("lastProducts") or []
     if not products:
         raise RuntimeError(f"nessun prodotto DPC {product_type}")
-    return products[0]
+    return max(products, key=lambda row: int(row["time"]))
 
 
 def dpc_download_product(product_type: str, timestamp_ms: int) -> bytes:
+    cached = guard.read_raster(product_type, timestamp_ms)
+    if cached:
+        return cached
     headers = dpc_api_headers() | {"content-type": "application/json"}
-    r = SESSION.post(
+    response = SESSION.post(
         f"{DPC_RADAR_API}/downloadProduct",
         json={"productType": product_type, "productDate": int(timestamp_ms)},
-        headers=headers, timeout=25,
+        headers=headers, timeout=(4, 8),
     )
-    r.raise_for_status()
-    payload = r.json()
-    url = payload.get("url")
-    if not url:
-        raise RuntimeError(f"URL download DPC assente per {product_type}")
-    raw = SESSION.get(url, timeout=35)
-    raw.raise_for_status()
-    return raw.content
+    response.raise_for_status()
+    url = guard.checked_url(response.json(), product_type, timestamp_ms)
+    with SESSION.get(url, timeout=(4, 12), stream=True, allow_redirects=False) as remote:
+        remote.raise_for_status()
+        if remote.status_code != 200 or int(remote.headers.get("content-length") or 0) > guard.MAX_BYTES:
+            raise guard.InvalidObservation("unexpected_response")
+        buf = io.BytesIO()
+        for block in remote.iter_content(chunk_size=512 * 1024):
+            if buf.tell() + len(block) > guard.MAX_BYTES:
+                raise guard.InvalidObservation("oversized_product")
+            buf.write(block)
+        return buf.getvalue()
 
 
 def _radius_bbox(lon: float, lat: float, radius_km: float) -> tuple[float, float, float, float]:
@@ -912,19 +921,38 @@ def sample_geotiff_neighborhood(content: bytes, lon: float, lat: float, radius_k
 
 
 def fetch_dpc_product_point(product_type: str, radii_km: tuple[int, ...] = (5, 15, 30)) -> dict[str, Any]:
-    latest = dpc_last_product(product_type)
-    ts = int(latest["time"])
-    raw = dpc_download_product(product_type, ts)
-    stats = [sample_geotiff_neighborhood(raw, REF["longitude"], REF["latitude"], r) for r in radii_km]
-    stamp = datetime.fromtimestamp(ts / 1000, tz=ZoneInfo("UTC")).astimezone(TZ)
-    return {
-        "product": product_type,
-        "ok": True,
-        "timestamp": stamp.isoformat(timespec="minutes"),
-        "age_minutes": max(0, int((now_local() - stamp).total_seconds() / 60)),
-        "period": latest.get("period"),
-        "stats": stats,
-    }
+    # A stale catalogue may coexist with a working download endpoint. Only
+    # accept an exact, recent UTC object, including during recovery.
+    errors = []
+    latest = {}
+    primary = None
+    for attempt in range(2):
+        try:
+            now = now_local()
+            if attempt and product_type in ("SRI", "VMI", "SRT1"):
+                ts = (int(now.timestamp()) // 300 - 2) * 300000
+                if primary is not None and primary <= ts:
+                    ts = primary - 300000
+            else:
+                latest = dpc_last_product(product_type)
+                ts = int(latest["time"])
+            guard.age_minutes(product_type, ts, now)
+            primary = ts
+            raw = dpc_download_product(product_type, ts)
+            stats = [sample_geotiff_neighborhood(raw, REF["longitude"], REF["latitude"], r)
+                     for r in radii_km]
+            if not any(row["count"] > 0 for row in stats):
+                raise guard.InvalidObservation("missing_coverage")
+            age = guard.age_minutes(product_type, ts, now_local())
+            guard.save_raster(product_type, ts, raw)
+            stamp = datetime.fromtimestamp(ts / 1000, tz=TZ)
+            return {"product": product_type, "ok": True, "time_ms": ts,
+                    "timestamp": stamp.isoformat(timespec="minutes"),
+                    "age_minutes": age, "period": latest.get("period"),
+                    "attempts": attempt + 1, "recovery_codes": errors, "stats": stats}
+        except Exception as exc:
+            errors.append(guard.error_code(exc))
+    raise guard.InvalidObservation("/".join(errors))
 
 
 def fetch_dpc_observations() -> dict[str, Any]:
@@ -934,14 +962,15 @@ def fetch_dpc_observations() -> dict[str, Any]:
     # SRI=intensità istantanea, SRT1=cumulata 1h radar+pluviometri, CUM24=rete a terra interpolata,
     # TEMP=rete termometrica interpolata, VMI=riflettività massima, IR_108=satellite.
     for product, radii in [
-        ("SRI", (5, 15, 30)), ("SRT1", (5, 15, 30)), ("CUM24", (5,)),
+        ("SRI", (5, 15, 30, 1, 3)), ("SRT1", (5, 15, 30, 1, 3)), ("CUM24", (5,)),
         ("TEMP", (5,)), ("VMI", (5, 15, 30)), ("IR_108", (5,)),
     ]:
         try:
             products[product] = fetch_dpc_product_point(product, radii)
         except Exception as exc:
-            products[product] = {"product": product, "ok": False, "error": str(exc)}
-            errors.append(f"{product}: {exc}")
+            code = guard.error_code(exc)
+            products[product] = {"product": product, "ok": False, "error": code, "attempts": 2}
+            errors.append(f"{product}: {code}")
     return {"products": products, "errors": errors, "source": "Radar-DPC / Dipartimento Protezione Civile"}
 
 

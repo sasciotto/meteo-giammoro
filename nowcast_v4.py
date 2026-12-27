@@ -507,7 +507,7 @@ def run(data_path: Path, previous_path: Path | None = None, history_path: Path |
     # Blitzortung resta separata dai dati operativi, senza accessi alla sua API.
     data["external_lightning_map"] = external_lightning_map()
     # MTG-LI is exclusively read from a local snapshot. No satellite network I/O here.
-    mtg_li = lightning_mtg_li.read_snapshot()
+    mtg_li = lightning_mtg_li.select_snapshot(lightning_mtg_li.read_snapshot(), previous)
     data["mtg_li"] = mtg_li
     data.setdefault("nowcast_evidence", {})["mtg_li"] = lightning_mtg_li.snapshot_note(mtg_li)
     if not use_validated_satellite_lightning(data, mtg_li):

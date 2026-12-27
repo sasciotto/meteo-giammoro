@@ -1,3 +1,11 @@
+## Stabilizzazione delle osservazioni — 27 dicembre 2026
+
+- Il collector verifica chiave UTC, destinazione HTTPS e scadenza del download. Due tentativi al massimo per prodotto. Per SRI, VMI e SRT1 il recupero può richiedere un fotogramma recente alternativo, sempre con orario esplicito.
+- Nel workflow, METEO_CYCLE_DIR conserva temporaneamente i raster SRI/VMI validati. Tracking e pioggia locale usano il ciclo del collector. La sequenza animata può includere scansioni successive.
+- Prima del tracking il workflow cerca un aggiornamento MTG-LI su main. Il motore seleziona il granulo valido più recente tra checkout, sincronizzazione e ciclo precedente senza estenderne la validità.
+- diagnostics/sources.json riassume fino a 96 cicli distinti, inclusi tentativi, recuperi e indisponibilità consecutive. La disponibilità tecnica non certifica l'accuratezza delle previsioni.
+- Verifica eventi dal rilascio: zero fulmini da soli non giustificano un esito negativo, età negative escluse e distanza zero valida. Campo coverage_rule nelle nuove osservazioni. Nessun ricalcolo retroattivo, quindi attenzione ai confronti cumulativi tra periodi.
+
 ## Addendum operativo — 11 dicembre 2026, audit consolidato
 
 - Audit radar storico `radar_track_audit.py`: coppie di osservazioni coerenti, qualità `good` per entrambi i punti, associazione `matched`, stesso prodotto e track, limite 100 km/h e intervallo 2–45 minuti. Esito diagnostico, non ETA.
