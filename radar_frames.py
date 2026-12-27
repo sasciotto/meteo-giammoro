@@ -152,7 +152,14 @@ def render_png(tiff: bytes) -> tuple[bytes, dict]:
     colored = int(np.count_nonzero(rgba[..., 3]))
     buffer = io.BytesIO()
     Image.fromarray(rgba, mode="RGBA").save(buffer, format="PNG", optimize=True)
+    try:
+        import nowcast_v5
+        cells = nowcast_v5.scene(dest, valid, BOUNDS, (CENTER_LAT, CENTER_LON))
+    except Exception as exc:
+        LOG.warning("V5: %s", type(exc).__name__)
+        cells = None
     return buffer.getvalue(), {
+        "_cells": cells,
         "coverage_fraction": round(coverage / (WIDTH * HEIGHT), 3),
         "echo_pixels": colored,
         "strait": strait_stats(dest,valid),
@@ -185,6 +192,7 @@ def build(output: Path, now: datetime | None = None) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     now_ms = utc_millis(now)
     manifest = empty_manifest(now_ms)
+    scenes = []
     start = time.monotonic()
     try:
         latest = collector.dpc_last_product("SRI")
@@ -202,6 +210,7 @@ def build(output: Path, now: datetime | None = None) -> dict:
                 png, stats = render_png(tiff)
                 name = f"sri-{requested_ms}.png"
                 (output / name).write_bytes(png)
+                scenes.append((iso(requested_ms), stats.get("_cells")))
                 manifest["frames"].append({
                     "time": iso(requested_ms),
                     "file": f"radar_frames/{name}",
@@ -247,6 +256,13 @@ def build(output: Path, now: datetime | None = None) -> dict:
             "status": "unavailable", "forecast": [],
             "note": "Radar non acquisito: nessuna proiezione spaziale creata.",
         }
+    try:
+        import nowcast_v5
+        manifest["nowcast_v5"] = nowcast_v5.evolve(
+            list(reversed(scenes)), now or datetime.now(timezone.utc))
+    except Exception as exc:
+        LOG.warning("V5: %s", type(exc).__name__)
+        manifest["nowcast_v5"] = {"status": "unavailable", "mode": "shadow"}
     (output / "frames.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return manifest
 
@@ -258,6 +274,9 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     summary = build(Path(args.output))
     print("Radar-DPC SRI frames:", summary["status"], "count:", len(summary["frames"]))
+    report = summary["nowcast_v5"]
+    print("V5 shadow", report["status"], "scans", len(report.get("times", [])),
+          "cells", len(report.get("cells", [])), "lost", len(report.get("lost", [])))
     return 0
 
 

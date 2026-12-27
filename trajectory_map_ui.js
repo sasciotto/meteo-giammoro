@@ -276,7 +276,50 @@
     infraredIndex=ir;
     updateOverlay();
   }
+  function showEvolution(){
+    const anchor=byId('trajectoryExtendedArea');
+    if(!anchor)return;
+    let panel=byId('radarV5');
+    if(!panel){
+      panel=document.createElement('section');
+      panel.id='radarV5';
+      panel.className='trajectory-caption';
+      anchor.insertAdjacentElement('afterend',panel);
+    }
+    const report=manifest?.nowcast_v5;
+    const stamp=parseTime(report?.times?.at(-1));
+    if(panel.previousElementSibling!==anchor)anchor.insertAdjacentElement('afterend',panel);
+    panel.hidden=!!lastModel?.demo||forecastHorizon!==0||satelliteView!=='radar'||
+      (stamp!=null&&stamp!==parseTime(currentFrame()?.time));
+    if(panel.hidden)return;
+    panel.replaceChildren();
+    function line(tag,content){
+      const el=document.createElement(tag);
+      el.textContent=content;
+      panel.appendChild(el);
+    }
+    line('strong','Nowcast V5 · Evoluzione entro 30 km · Sperimentale');
+    if(stamp==null||Date.now()-stamp>2100000||stamp>Date.now()||!Array.isArray(report?.cells)){
+      line('p','Scansione recente con copertura sufficiente non disponibile.');
+      return;
+    }
+    const time=new Date(stamp).toLocaleTimeString('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit'});
+    line('p','Ultima scansione SRI delle '+time+' · '+report.times.length+' scansioni consecutive.');
+    if(report.status==='insufficient_history')line('p','Servono tre scansioni per stimare il movimento.');
+    if(!report.cells.length)line('p','Nessun nucleo sopra le soglie V5. Possono esserci precipitazioni deboli.');
+    for(const c of report.cells.slice(0,5)){
+      line('strong',c.distance_km+' km · '+c.sector+' · '+c.phase);
+      if(c.direction){
+        line('p','Verso '+c.direction+' a circa '+c.speed_kmh+' km/h · '+c.approach);
+        line('p','Distanza stimata del centro dalla località · '+c.projections.map(p=>'+'+p.minutes+' min: '+p.distance_km+' km').join(' · '));
+      }else line('p','Movimento non verificato.');
+    }
+    for(const c of report.lost.slice(0,5))line('p','Possibile dissipazione · ultima posizione a '+c.distance_km+' km, '+c.sector+'.');
+    if(report.cells.length>5)line('p','Mostrati i cinque nuclei più vicini su '+report.cells.length+'.');
+    if(report.cells.some(c=>c.direction))line('p','Proiezioni a velocità costante dalla scansione indicata. Non confermano pioggia a Giammoro.');
+  }
   function updateUnifiedTimeline(){
+    showEvolution();
     const slider=byId('trajectoryUnifiedSlider'),play=byId('trajectoryUnifiedPlay');
     const status=byId('trajectoryUnifiedStatus'),badges=byId('trajectoryUnifiedSources');
     const clockNode=byId('trajectoryUnifiedClock');
