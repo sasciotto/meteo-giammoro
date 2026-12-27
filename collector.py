@@ -929,10 +929,13 @@ def fetch_dpc_product_point(product_type: str, radii_km: tuple[int, ...] = (5, 1
     for attempt in range(2):
         try:
             now = now_local()
-            if attempt and product_type in ("SRI", "VMI", "SRT1"):
-                ts = (int(now.timestamp()) // 300 - 2) * 300000
+            if attempt:
+                # Probe an aligned time even when the catalogue itself is stale.
+                step = {"IR_108": 900, "TEMP": 3600, "CUM24": 1800}.get(product_type, 300)
+                lag = {"IR_108": 1800, "TEMP": 1200, "CUM24": 1800}.get(product_type, 600)
+                ts = ((int(now.timestamp()) - lag) // step) * step * 1000
                 if primary is not None and primary <= ts:
-                    ts = primary - 300000
+                    ts = primary - step * 1000
             else:
                 latest = dpc_last_product(product_type)
                 ts = int(latest["time"])
@@ -1021,6 +1024,8 @@ def nowcast_from_dpc_and_models(dpc: dict[str, Any] | None, model_label: str, mo
         return "Moderato (radar vicino)", "moderato", "Eco/precipitazioni rilevati entro ~30 km; traiettoria non dedotta automaticamente: " + ", ".join(evidence)
     if (sri30 or 0) > 0.2 or (vmi30 or 0) >= 20:
         return "Basso–moderato", "moderato", "Segnale radar debole o periferico nell'area vasta: " + ", ".join(evidence)
+    if sri30 is None:
+        return model_label, model_level, model_note + ". Intensità di pioggia attuale non verificabile con SRI."
     return "Basso (radar)", "low", "Radar-DPC senza segnali precipitativi rilevanti entro ~30 km; " + model_note
 
 
@@ -1306,8 +1311,8 @@ def run(offline: bool = False) -> dict[str, Any]:
         if dpc_obs.get("errors"):
             errors.extend(f"radar-dpc: {e}" for e in dpc_obs["errors"])
     except Exception as exc:
-        errors.append(f"radar-dpc: {exc}")
-        dpc_obs = previous.get("dpc_observations", {})
+        errors.append(f"radar-dpc: {guard.error_code(exc)}")
+        dpc_obs = {"products": {}, "errors": ["unavailable"]}
 
     try:
         alert = fetch_alert() if not offline else previous.get("alert", {})

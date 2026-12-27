@@ -380,8 +380,11 @@ def _has_usable_radar(product: dict, max_age_minutes: int) -> bool:
     age = _num(product.get("age_minutes"))
     if age is None or not 0 <= age <= max_age_minutes:
         return False
-    for radius in (1, 3, 5):
+    # Detection uses only the inner two radii. A valid outer ring alone is insufficient.
+    for radius in (1, 3):
         row = _stat(product, radius)
+        if row.get("count") == 0:
+            continue
         if any(_num(row.get(metric)) is not None for metric in ("point", "max", "mean", "p90")):
             return True
     return False
@@ -533,7 +536,23 @@ def update_local_precipitation(data: dict, previous: dict | None = None, now: da
     if not simple:
         return
     indicators = simple.setdefault("indicators", {})
-    if observation_status == "active":
+    tracking = data.get("nowcast_tracking") or {}
+    age = _num(tracking.get("age_minutes"))
+    near_cell = (tracking.get("status") == "detected" and age is not None and 0 <= age <= 35
+                 and any(isinstance(c, dict) and (d := _num(c.get("distance_km"))) is not None
+                         and 0 <= d <= 30 for c in tracking.get("candidates") or []))
+    li = data.get("lightning") or {}
+    li_age = _num(li.get("age_minutes"))
+    flashes = _num((((li.get("radii") or {}).get("30")) or {}).get("flash_count"))
+    electrical = (li.get("status") == "ok" and li_age is not None and 0 <= li_age <= 35
+                  and flashes is not None and flashes > 0)
+    if (observation_status in {"recent", "unavailable"} and
+            (electrical or near_cell or (simple.get("status") == "incoming"
+                                         and age is not None and 0 <= age <= 35))):
+        # Do not let a missing SRI scan or old accumulation erase other live signals.
+        if not sri_valid:
+            simple["detail"] = "La pioggia attuale su Giammoro non è verificabile con SRI."
+    elif observation_status == "active":
         simple["status"] = "active"
         simple["title"] = "Fenomeni vicini o in corso"
         if detection_basis == "pixel radar sul punto":

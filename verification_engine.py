@@ -78,7 +78,7 @@ def lightning_count(data: dict, radius: int) -> int | None:
     item = (lightning.get("radii", {}) or {}).get(str(radius), {}) or {}
     value = item.get("flash_count", item.get("frequency_sum"))
     n = num(value)
-    return int(n) if n is not None else 0
+    return int(n) if n is not None and n >= 0 else None
 
 
 def observation(data: dict) -> dict[str, Any]:

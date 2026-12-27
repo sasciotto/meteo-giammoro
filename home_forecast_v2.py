@@ -38,7 +38,7 @@ def _lightning_count(data: dict, radius: int) -> int | None:
     item = (lightning.get("radii", {}) or {}).get(str(radius), {}) or {}
     value = item.get("flash_count", item.get("frequency_sum"))
     number = base.num(value)
-    return int(number) if number is not None else 0
+    return int(number) if number is not None and number >= 0 else None
 
 
 def _cloud_consensus(data: dict, now: datetime) -> dict | None:
@@ -225,7 +225,7 @@ def _simple_indicators(
     else:
         trajectory = "Non definita"
 
-    if not lightning_fresh:
+    if not lightning_fresh or flashes30 is None:
         lightning = "Dato non disponibile"
     elif flashes20 is not None and flashes20 > 0:
         lightning = "Presenti entro 20 km"
@@ -253,9 +253,9 @@ def simple_nowcast(data: dict) -> dict[str, Any]:
     metrics = ((data.get("territory", {}) or {}).get("metrics", {}) or {})
 
     radar_age = base.num(tracking.get("age_minutes"))
-    radar_fresh = tracking.get("status") in {"detected", "no_cell"} and radar_age is not None and radar_age <= 40
+    radar_fresh = tracking.get("status") in {"detected", "no_cell"} and radar_age is not None and 0 <= radar_age <= 35
     lightning_age = base.num(lightning.get("age_minutes"))
-    lightning_fresh = lightning.get("status") == "ok" and lightning_age is not None and lightning_age <= 35
+    lightning_fresh = lightning.get("status") == "ok" and lightning_age is not None and 0 <= lightning_age <= 35
     rain_1h = base.num((metrics.get("rain_1h", {}) or {}).get("value"))
     rain_available = rain_1h is not None
 
@@ -323,6 +323,10 @@ def simple_nowcast(data: dict) -> dict[str, Any]:
             detail = f"Eco SRI debole osservato a circa {nearest_weak:.0f} km; direzione non stimabile."
             status = "watch"
             title = "Echi deboli da monitorare"
+        elif nearby and (nearest_radar is None or nearest_radar > 30):
+            text = "Fulmini rilevati nei dintorni, entro 30 km. Arrivo di pioggia su Giammoro non confermato."
+            status = "watch"
+            title = "Attività elettrica nei dintorni"
         elif nearby:
             candidates = [c for c in tracking.get("candidates", []) or [] if isinstance(c, dict)]
             motion = tracking.get("motion", {}) or {}
@@ -339,17 +343,15 @@ def simple_nowcast(data: dict) -> dict[str, Any]:
             )
             status = "watch"
             title = "Da monitorare"
-        elif not radar_fresh and not lightning_fresh:
+        elif not radar_fresh:
             text = "I principali dati osservativi sono temporaneamente incompleti. La situazione resta da monitorare."
             status = "watch"
             title = "Da monitorare"
         else:
-            if radar_fresh and lightning_fresh:
+            if lightning_fresh and flashes30 is not None:
                 text = "Al momento radar e fulmini non mostrano fenomeni rilevanti vicino a Giammoro."
-            elif radar_fresh:
-                text = "Il radar non mostra fenomeni rilevanti vicino a Giammoro; i dati sui fulmini sono temporaneamente non disponibili."
             else:
-                text = "Non risultano fulmini vicini a Giammoro; i dati radar sono temporaneamente non disponibili."
+                text = "Il radar non mostra fenomeni rilevanti vicino a Giammoro; i dati sui fulmini sono temporaneamente non disponibili."
             status = "calm"
             title = "Tranquillo"
 

@@ -116,3 +116,47 @@ def test_health_bounded_and_idempotent():
     assert report["sample_count"] == 96
     assert report["sources"]["SRI"]["consecutive_failures"] == 96
     assert report == data["source_health"]
+
+
+def test_hourly_accumulation_alone_does_not_confirm_calm_radar():
+    products = {"SRT1": {"ok": True, "stats": [{"radius_km": 5, "max": 0}]}}
+    label, level, note = collector.nowcast_from_dpc_and_models(
+        {"products": products}, "Moderato", "moderato", "Previsione")
+    assert level == "moderato" and "non verificabile" in note
+    assert not runtime_quality._has_usable_radar(
+        dict(products["SRT1"], timestamp=NOW.isoformat(), age_minutes=1), 35)
+
+
+@pytest.mark.parametrize("signal", ["VMI", "MTG-LI", "unknown"])
+def test_missing_sri_does_not_mask_independent_signals(signal):
+    import home_forecast_v2
+    data = {"lightning": {"status": "ok", "age_minutes": 5, "radii": {}}}
+    if signal == "VMI":
+        data["nowcast_tracking"] = {"status": "detected", "product": "VMI",
+                                    "age_minutes": 7, "candidates": [{"distance_km": 21}]}
+    if signal == "MTG-LI":
+        data["lightning"]["radii"]["30"] = {"flash_count": 1}
+    simple = home_forecast_v2.simple_nowcast(data)
+    data["home_summary"] = {"nowcast_simple": simple}
+    runtime_quality.update_local_precipitation(data, now=NOW)
+    assert simple["status"] == "watch"
+    if signal == "unknown":
+        assert simple["indicators"]["lightning"] == "Dato non disponibile"
+    else:
+        assert "dintorni" in simple["text"]
+        assert "non è verificabile" in simple["detail"]
+
+
+def test_stale_infrared_uses_aligned_utc_recovery(monkeypatch):
+    monkeypatch.setattr(collector, "now_local", lambda: NOW)
+    monkeypatch.setattr(collector, "dpc_last_product", lambda p: {"time": MS - 86400000})
+    expected = int(datetime(2026, 12, 27, 18, 45, tzinfo=timezone.utc).timestamp() * 1000)
+    calls = []
+    def fetch(product, ts):
+        calls.append((product, ts))
+        return b"fixture"
+    monkeypatch.setattr(collector, "dpc_download_product", fetch)
+    monkeypatch.setattr(collector, "sample_geotiff_neighborhood", lambda *args: {"count": 1})
+    row = collector.fetch_dpc_product_point("IR_108", (5,))
+    assert calls == [("IR_108", expected)]
+    assert row["age_minutes"] == 35 and row["recovery_codes"] == ["timestamp_out_of_range"]
