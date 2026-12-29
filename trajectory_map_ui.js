@@ -276,6 +276,27 @@
     infraredIndex=ir;
     updateOverlay();
   }
+  function reserve(){
+    const t=manifest?.reserve_time;
+    return Number.isInteger(t)&&Date.now()>=t*1000&&Date.now()-t*1000<=2100000&&
+      !manifest.frames.length&&!lastModel?.demo&&viewFocus==='rain'&&satelliteView==='radar'&&!forecastHorizon?t:null;
+  }
+  function corridor(L,m){
+    const r=manifest?.nowcast_v5;
+    if(m.demo||!showRadar||forecastHorizon||viewFocus!=='rain'||satelliteView!=='radar'||
+       !r?.times?.length||!L.polygon||parseTime(currentFrame()?.time)!==parseTime(r.times.at(-1))||
+       !timeFresh(r.times.at(-1),35))return;
+    const point=(x,y)=>[CENTER[0]+y/111.195,CENTER[1]+x/(111.195*Math.cos(CENTER[0]*Math.PI/180))];
+    for(const c of r.cells.slice(0,5)){
+      if(!c.projections.length||!Number.isFinite(c.east_km))continue;
+      const end=c.projections.at(-1),dx=end.east_km-c.east_km,dy=end.north_km-c.north_km;
+      const length=Math.hypot(dx,dy);
+      if(!length||!Number.isFinite(end.spread_km))continue;
+      const side=k=>c.projections.map(p=>point(p.east_km-k*dy/length*p.spread_km,p.north_km+k*dx/length*p.spread_km));
+      L.polygon([point(c.east_km,c.north_km),...side(1),...side(-1).reverse()],
+        {color:'#9054c5',weight:2,dashArray:'5 6',fillOpacity:.10,interactive:false}).addTo(vectors);
+    }
+  }
   function showEvolution(){
     const anchor=byId('trajectoryExtendedArea');
     if(!anchor)return;
@@ -298,7 +319,8 @@
       el.textContent=content;
       panel.appendChild(el);
     }
-    line('strong','Nowcast V5 · Evoluzione entro 30 km · Sperimentale');
+    line('strong','Nowcast V5.1 · Evoluzione entro 30 km · Sperimentale');
+    if(lastModel?.data?.source_health?.mode)line('p','Copertura del ciclo meteo · '+lastModel.data.source_health.mode);
     if(stamp==null||Date.now()-stamp>2100000||stamp>Date.now()||!Array.isArray(report?.cells)){
       line('p','Scansione recente con copertura sufficiente non disponibile.');
       return;
@@ -306,7 +328,9 @@
     const time=new Date(stamp).toLocaleTimeString('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit'});
     line('p','Ultima scansione SRI delle '+time+' · '+report.times.length+' scansioni consecutive.');
     if(report.status==='insufficient_history')line('p','Servono tre scansioni per stimare il movimento.');
-    if(!report.cells.length)line('p','Nessun nucleo sopra le soglie V5. Possono esserci precipitazioni deboli.');
+    if(report.excluded_sectors?.length)line('p','Copertura incompleta. Settori esclusi: '+report.excluded_sectors.join(', '));
+    if(report.cells.some(c=>c.projections.length))line('p','Fascia viola tratteggiata · proiezione sperimentale a 60 minuti. Ampiezza indicativa, senza probabilità calibrata.');
+    if(!report.cells.length&&!report.excluded_sectors?.length)line('p','Nessun nucleo sopra le soglie V5. Possono esserci precipitazioni deboli.');
     for(const c of report.cells.slice(0,5)){
       line('strong',c.distance_km+' km · '+c.sector+' · '+c.phase);
       if(c.direction){
@@ -636,7 +660,7 @@
       slider.disabled=frames.length<2||!!lastModel?.demo;}
     if(play){play.disabled=frames.length<2||!!lastModel?.demo;
       play.textContent=playing===null?'Riproduci radar':'Pausa';}
-    if(toggle){toggle.disabled=frames.length===0||!!lastModel?.demo;
+    if(toggle){toggle.disabled=(frames.length===0&&!reserve())||!!lastModel?.demo;
       toggle.textContent=showRadar?'Radar: visibile':'Radar: nascosto';
       toggle.setAttribute('aria-pressed',String(showRadar));}
     if(!el)return;
@@ -658,6 +682,7 @@
         :'SATELLITE MTG IR10,5 non disponibile: nessuna osservazione verificata';
       return;
     }
+    if(reserve()&&showRadar){el.textContent='RainViewer · mosaico generato alle '+clock(new Date(reserve()*1000).toISOString())+' · solo consultazione, copertura locale non verificata.';return;}
     if(!frames.length&&satelliteView==='radar'){el.textContent='Radar-DPC: fotogrammi non disponibili o non verificati. La mappa mostra soltanto i punti di tracking; la copertura radar non è verificabile.';return;}
     if(forecastHorizon && projectionRows().some(p=>Number(p.horizon_minutes)===forecastHorizon)){
       el.textContent='PROIEZIONE SPERIMENTALE: il radar osservato è nascosto per evitare confusione. '+
@@ -698,6 +723,7 @@
     if(!map||!vectors||!lastModel)return;
     vectors.clearLayers();
     const L=window.L,m=lastModel;
+    corridor(L,m);
     // The user's operational observation footprint, not an alert boundary.
     if(typeof L.circle==='function'){
       L.circle(CENTER,{radius:30000,color:'#147f62',weight:2,
@@ -932,6 +958,17 @@
     const frame=currentFrame(),bounds=manifest?.bounds;
     const projected=projectionRows().find(p=>Number(p.horizon_minutes)===forecastHorizon);
     const image=projected||frame;
+    const rv=reserve();
+    if(rv&&showRadar){
+      overlay=window.L.tileLayer('https://tilecache.rainviewer.com/v2/radar/'+rv+'/256/{z}/{x}/{y}/2/1_0.png',{
+        maxNativeZoom:7,maxZoom:17,opacity:.75,attribution:'Weather data by <a href="https://www.rainviewer.com/">RainViewer</a>'
+      }).addTo(map);
+      const tiles=overlay;
+      tiles.on?.('tileerror',()=>{
+        if(overlay!==tiles)return;
+        map.removeLayer(tiles);overlay=null;manifest.reserve_time=null;updateCaption();
+      });
+    }
     if((projected||showRadar)&&!lastModel?.demo&&image&&Array.isArray(bounds)&&bounds.length===4){
       overlay=window.L.imageOverlay(image.file,[[bounds[0],bounds[1]],[bounds[2],bounds[3]]],{
         opacity:projected?.95:.82,interactive:false,

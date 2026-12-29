@@ -40,6 +40,8 @@ on:
       - "trajectory_observations.py"
       - "trajectory_observations_persist.py"
       - "radar_frames.py"
+      - "nowcast_v5.py"
+      - "v51_history.py"
       - "nowcast_audit.py"
       - "nowcast_historical_replay.py"
       - "weather_consistency_audit.py"
@@ -393,6 +395,7 @@ jobs:
           python weather_consistency_audit.py --data data.json --output _site/diagnostics/weather_consistency.json
           if [ -f trajectory_observations.json ]; then cp trajectory_observations.json _site/; fi
           python radar_frames.py --output _site/radar_frames
+          python v51_history.py || echo "::warning::Archivio V5.1 non aggiornato"
           python mtg_infrared.py --output _site/satellite_frames
           python strait_radar_satellite.py --radar _site/radar_frames/frames.json --satellite _site/satellite_frames/frames.json --output _site/comparison/strait.json
           # Independent CTTH readiness: bounded, no alert changes or private downloads to Pages.
@@ -468,7 +471,7 @@ jobs:
         # Pages. Se il deploy fallisce, il dataset resta comunque recuperabile.
         if: always() && steps.weather_data_ready.outcome == 'success'
         run: |
-          DATA_FILES="data.json history.json solar_history.json verification.json calibration_history.json events.json seismic_events.json station_rain_history.json ais_history.json"
+          DATA_FILES="v51_history.json data.json history.json solar_history.json verification.json calibration_history.json events.json seismic_events.json station_rain_history.json ais_history.json"
           if git diff --quiet -- ${DATA_FILES} && git diff --cached --quiet -- ${DATA_FILES}; then
             echo "Nessuna modifica ai dati"
             exit 0

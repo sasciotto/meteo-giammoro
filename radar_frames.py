@@ -195,8 +195,13 @@ def build(output: Path, now: datetime | None = None) -> dict:
     scenes = []
     start = time.monotonic()
     try:
-        latest = collector.dpc_last_product("SRI")
-        last_ms = int(latest["time"])
+        try:
+            last_ms = int(collector.dpc_last_product("SRI")["time"])
+        except Exception:
+            last_ms = 0
+        if now is None and not 0 <= now_ms-last_ms <= MAX_AGE_MINUTES*60000:
+            row = json.loads(Path("data.json").read_text())["dpc_observations"]["products"]["SRI"]
+            last_ms = int(row["time_ms"]) if row.get("ok") else 0
         age = (now_ms - last_ms) / 60000
         if age < 0 or age > MAX_AGE_MINUTES:
             raise ValueError(f"Ultimo SRI non recente o nel futuro ({age:.1f} minuti)")
@@ -206,7 +211,13 @@ def build(output: Path, now: datetime | None = None) -> dict:
                 break
             requested_ms = last_ms - index * STEP_MINUTES * 60_000
             try:
-                tiff = download_tiff(requested_ms)
+                try:
+                    tiff = download_tiff(requested_ms)
+                except Exception:
+                    if now is not None or index >= 3 or time.monotonic()-start > 70:
+                        raise
+                    requested_ms -= 300000
+                    tiff = download_tiff(requested_ms)
                 png, stats = render_png(tiff)
                 name = f"sri-{requested_ms}.png"
                 (output / name).write_bytes(png)
@@ -267,12 +278,33 @@ def build(output: Path, now: datetime | None = None) -> dict:
     return manifest
 
 
+def reserve_time(payload, now):
+    if payload.get("host") != "https://tilecache.rainviewer.com":
+        return None
+    return max((row["time"] for row in payload["radar"]["past"]
+                if type(row.get("time")) is int and 0 <= now-row["time"] <= 2100
+                and row.get("path")==f"/v2/radar/{row['time']}"),default=None)
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", default="_site/radar_frames")
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     summary = build(Path(args.output))
+    if not summary["frames"]:
+        try:
+            response = collector.SESSION.get("https://api.rainviewer.com/public/weather-maps.json",timeout=(3,6))
+            response.raise_for_status()
+            summary["reserve_time"] = reserve_time(response.json(), time.time())
+            print("RainViewer metadata", summary["reserve_time"])
+            if summary["reserve_time"]:
+                path = Path(args.output)/"frames.json"
+                temp = path.with_suffix(".tmp")
+                temp.write_text(json.dumps(summary,ensure_ascii=False))
+                temp.replace(path)
+        except Exception as exc:
+            LOG.warning("RainViewer: %s",type(exc).__name__)
     print("Radar-DPC SRI frames:", summary["status"], "count:", len(summary["frames"]))
     report = summary["nowcast_v5"]
     print("V5 shadow", report["status"], "scans", len(report.get("times", [])),

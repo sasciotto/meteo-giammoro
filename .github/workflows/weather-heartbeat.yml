@@ -45,6 +45,19 @@ jobs:
             echo "::warning::${old_active} run meteo attivi/accodati da oltre 25 minuti: non bloccano il recupero"
           fi
 
+      - name: Recupera MTG-LI se manca un tentativo recente
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          file=$(timeout 10 gh api "$api/contents/lightning_mtg_li.json?ref=main" --jq .content | base64 -d)
+          if jq -e '(.observed_at | sub("\\+00:00$";"Z") | fromdateiso8601) as $t |
+            .status=="ok" and (now-$t)>=0 and (now-$t)<1200' <<<"$file" >/dev/null; then exit 0; fi
+          runs=$(timeout 10 gh api "$api/actions/workflows/update-mtg-li.yml/runs?per_page=5")
+          if jq -e 'any(.workflow_runs[]; (now-(.created_at|fromdateiso8601))<600)' <<<"$runs" >/dev/null; then exit 0; fi
+          timeout 12 gh api --method POST "$api/actions/workflows/update-mtg-li.yml/dispatches" -f ref=main
+
       - name: Avvia aggiornamento meteo se necessario
         if: steps.active_update.outputs.active == '0'
         env:

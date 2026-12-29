@@ -104,7 +104,11 @@ def source_health(data, previous):
             if key in cycle.get("available", []):
                 break
             row["consecutive_failures"] += 1
-    return {"updated_at": now, "sample_count": len(cycles), "sources": sources, "cycles": cycles}
+    full = all(sources.get(k,{}).get("ok") for k in ("SRI","VMI","MTG-LI","local_rain","tracking"))
+    full = full and bool((data.get("station_feed_health") or {}).get("online_support"))
+    partial = any(sources.get(k,{}).get("ok") for k in ("MTG-LI","local_rain","tracking","SRT1"))
+    mode = "completa" if full else "ridotta" if partial else "emergenza dati"
+    return {"mode": mode, "updated_at": now, "sample_count": len(cycles), "sources": sources, "cycles": cycles}
 
 
 if __name__ == "__main__":
