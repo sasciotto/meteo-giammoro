@@ -9,6 +9,7 @@ Nothing is committed to the repository; published PNGs live in Pages artifacts.
 from __future__ import annotations
 
 import argparse
+import re
 import io
 import json
 import logging
@@ -283,7 +284,7 @@ def reserve_time(payload, now):
         return None
     return max((row["time"] for row in payload["radar"]["past"]
                 if type(row.get("time")) is int and 0 <= now-row["time"] <= 2100
-                and row.get("path")==f"/v2/radar/{row['time']}"),default=None)
+                and re.fullmatch(r"/v2/radar/[a-zA-Z0-9_-]{1,64}",row.get("path",""))),default=None)
 
 
 def main() -> int:
@@ -296,9 +297,12 @@ def main() -> int:
         try:
             response = collector.SESSION.get("https://api.rainviewer.com/public/weather-maps.json",timeout=(3,6))
             response.raise_for_status()
-            summary["reserve_time"] = reserve_time(response.json(), time.time())
+            payload = response.json()
+            summary["reserve_time"] = reserve_time(payload, time.time())
             print("RainViewer metadata", summary["reserve_time"])
             if summary["reserve_time"]:
+                summary["reserve_path"] = next(r["path"] for r in payload["radar"]["past"]
+                    if r["time"] == summary["reserve_time"] and re.fullmatch(r"/v2/radar/[a-zA-Z0-9_-]{1,64}",r["path"]))
                 path = Path(args.output)/"frames.json"
                 temp = path.with_suffix(".tmp")
                 temp.write_text(json.dumps(summary,ensure_ascii=False))

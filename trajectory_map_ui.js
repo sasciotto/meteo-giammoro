@@ -144,6 +144,17 @@
         });
         if(!response.ok)throw Error('Manifest radar non acquisibile');
         const result=cleanFrames(await response.json());
+        if(!result.frames.length&&!result.reserve_time&&!lastModel?.demo){
+          try{
+            const reply=await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store',signal:AbortSignal.timeout(4500)});
+            const data=await reply.json();
+            if(reply.ok&&data.host==='https://tilecache.rainviewer.com'){
+              const candidate=data.radar.past.filter(row=>Number.isInteger(row.time)&&row.time*1000<=Date.now()&&
+                Date.now()-row.time*1000<=2100000&&/^\/v2\/radar\/[a-zA-Z0-9_-]{1,64}$/.test(row.path)).sort((a,b)=>b.time-a.time)[0];
+              if(candidate){result.reserve_time=candidate.time;result.reserve_path=candidate.path;}
+            }
+          }catch(_){}
+        }
         manifest=result;
         frameIndex=result.frames.length-1;
         if(unifiedTime===null&&frameIndex>=0)
@@ -278,7 +289,7 @@
   }
   function reserve(){
     const t=manifest?.reserve_time;
-    return Number.isInteger(t)&&Date.now()>=t*1000&&Date.now()-t*1000<=2100000&&
+    return /^\/v2\/radar\/[a-zA-Z0-9_-]{1,64}$/.test(manifest?.reserve_path||'')&&Number.isInteger(t)&&Date.now()>=t*1000&&Date.now()-t*1000<=2100000&&
       !manifest.frames.length&&!lastModel?.demo&&viewFocus==='rain'&&satelliteView==='radar'&&!forecastHorizon?t:null;
   }
   function corridor(L,m){
@@ -960,7 +971,7 @@
     const image=projected||frame;
     const rv=reserve();
     if(rv&&showRadar){
-      overlay=window.L.tileLayer('https://tilecache.rainviewer.com/v2/radar/'+rv+'/256/{z}/{x}/{y}/2/1_0.png',{
+      overlay=window.L.tileLayer('https://tilecache.rainviewer.com'+manifest.reserve_path+'/256/{z}/{x}/{y}/2/1_0.png',{
         maxNativeZoom:7,maxZoom:17,opacity:.75,attribution:'Weather data by <a href="https://www.rainviewer.com/">RainViewer</a>'
       }).addTo(map);
       const tiles=overlay;

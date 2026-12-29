@@ -50,3 +50,11 @@ def test_archive():
     rows=update(rows,obs,future)
     assert summarize(rows)["by_minutes"][15]["hits"]==1
     assert update([],r,future)[0]["predictions"] == [{"minutes":30}]
+
+
+def test_opaque_frame_identifier():
+    row={"time":100,"path":"/v2/radar/abceaa7de41c"}
+    data={"host":"https://tilecache.rainviewer.com","radar":{"past":[row]}}
+    assert rf.reserve_time(data,150)==100
+    row["path"]="/v2/radar/../other"
+    assert rf.reserve_time(data,150) is None
