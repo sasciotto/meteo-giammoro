@@ -1,7 +1,7 @@
 {
   "meta": {
     "schema_version": "2.1",
-    "last_check": "29/12/2026 19:45 CET",
+    "last_check": "29/12/2026 20:02 CET",
     "analysis_engine": "collector Python + regole deterministiche",
     "reference_area": "Giammoro, Pace del Mela (ME)",
     "coordinates": [
@@ -10,17 +10,13 @@
     ],
     "collector_status": "degraded",
     "collector_errors": [
-      "radar-dpc: SRI: timestamp_out_of_range/http_503",
-      "radar-dpc: SRT1: timestamp_out_of_range/http_503",
-      "radar-dpc: CUM24: timestamp_out_of_range/http_503",
-      "radar-dpc: TEMP: timestamp_out_of_range/http_503",
-      "radar-dpc: VMI: timestamp_out_of_range/http_503",
-      "radar-dpc: IR_108: timestamp_out_of_range/http_503"
+      "radar-dpc: VMI: missing_coverage/missing_coverage",
+      "radar-dpc: IR_108: timestamp_out_of_range/http_500"
     ],
     "collector_warnings": [
       "allerta regionale non accessibile; consultare le fonti ufficiali"
     ],
-    "last_check_iso": "2026-12-29T19:45:19+01:00"
+    "last_check_iso": "2026-12-29T20:02:28+01:00"
   },
   "primary_station": {
     "name": "MeteoGiammoro",
@@ -32,9 +28,9 @@
     "note": "Stazione MeteoGiammoro riattivata secondo comunicazione del gestore il 16/11/2026. Dati e freschezza del feed non ancora verificati automaticamente: misure locali escluse dai calcoli fino a validazione."
   },
   "nowcast": {
-    "label": "Basso",
+    "label": "Basso (radar)",
     "level": "low",
-    "note": "Nessun segnale modellistico rilevante nel brevissimo termine 0–3 h. Radar-DPC non disponibile nel ciclo corrente. EUMETSAT MTG-LI: nessun flash osservato entro 30 km nel granulo recente disponibile. Copertura radar non verificabile. Presenza e movimento dei nuclei sconosciuti."
+    "note": "Radar-DPC senza segnali precipitativi rilevanti entro ~30 km; Nessun segnale modellistico rilevante nel brevissimo termine 0–3 h. EUMETSAT MTG-LI: nessun flash osservato entro 30 km nel granulo recente disponibile. Nessun nucleo radar sufficientemente definito per il tracking nel raggio analizzato."
   },
   "risk_48h": {
     "label": "Nessun modello indica pioggia significativa",
@@ -61,47 +57,47 @@
     "basis": "Valori riferiti alle coordinate di Giammoro da ItaliaMeteo ICON-2I; le stazioni circostanti sono usate separatamente per controllo e contesto, non come sostituzione diretta.",
     "metrics": {
       "temperature": {
-        "value": 9.3,
+        "value": 10.04,
         "unit": " °C",
-        "quality": "ItaliaMeteo ICON-2I"
+        "quality": "Radar-DPC TEMP (rete termometrica interpolata)"
       },
       "dew_point": {
-        "value": 8.1,
+        "value": null,
         "unit": " °C",
-        "quality": "derivato da T/UR"
+        "quality": "non disponibile: temperatura e umidità da fonti diverse"
       },
       "humidity": {
-        "value": 92.0,
+        "value": 93.0,
         "unit": " %",
         "quality": "ItaliaMeteo ICON-2I"
       },
       "pressure": {
-        "value": 1024.9,
+        "value": 1025.0,
         "unit": " hPa",
-        "trend": "stabile · Δ1h +0.3 hPa · Δ3h +1.4 hPa",
+        "trend": "stabile · Δ1h +0.3 hPa · Δ3h +1.2 hPa",
         "trend_quality": "trend modellistico sul punto"
       },
       "wind": {
         "value": 9.0,
         "unit": " km/h",
-        "direction": 162
+        "direction": 161
       },
       "gust": {
         "value": 15.5,
         "unit": " km/h"
       },
       "rain_1h": {
-        "value": null,
+        "value": 0.0,
         "unit": " mm",
-        "quality": "n/d"
+        "quality": "Radar-DPC SRT1"
       },
       "rain_24h": {
-        "value": null,
+        "value": 0.0,
         "unit": " mm",
-        "quality": "n/d"
+        "quality": "Radar-DPC CUM24"
       },
       "cloud_cover": {
-        "value": 8.0,
+        "value": 2.0,
         "unit": " %"
       }
     },
@@ -116,7 +112,7 @@
     "source": "DPC nazionale - Bollettino di criticità/allerta",
     "url": "https://mappe.protezionecivile.gov.it/it/mappe-rischi/bollettino-di-criticita/index.html",
     "parser_note": "livello ufficiale non validato: non assegnare un colore",
-    "retrieved_at": "2026-12-29T19:45+01:00",
+    "retrieved_at": "2026-12-29T20:02+01:00",
     "verification_status": "no_explicit_zone_level",
     "regional_status": "unavailable",
     "regional_error_class": "SSLError",
@@ -176,12 +172,12 @@
       "source_quality_label": "Rete locale affidabile",
       "status": "online",
       "status_label": "Online",
-      "updated": "19:24 · 20 min fa",
-      "temperature": 11.5,
-      "dew_point": 8.2,
+      "updated": "19:44 · 18 min fa",
+      "temperature": 11.8,
+      "dew_point": 8.5,
       "humidity": 80.0,
-      "pressure": 1027.8,
-      "wind": 2.2,
+      "pressure": 1027.7,
+      "wind": 3.4,
       "gust": 11.2,
       "wind_direction": null,
       "rain_1h": 0.0,
@@ -191,7 +187,7 @@
       "excluded_from_analysis": false,
       "note": "Stazione effettiva: Archi - San Filippo del Mela (LineaMeteo) Ecowitt WS3900 - Schermatura Originaria. Il dato resta attribuito a questa stazione ed è usato solo come supporto per Pace del Mela / area Giammoro.",
       "rain_15m": 0.0,
-      "rain_30m": 0.0,
+      "rain_30m": null,
       "network_inferred": true,
       "network_inference_note": "Rete inferita dal suffisso esplicito del nome stazione nel feed CMS."
     },
@@ -203,14 +199,14 @@
       "source_quality_label": "Fonte da classificare",
       "status": "online",
       "status_label": "Online",
-      "updated": "19:40 · 4 min fa",
+      "updated": "19:58 · 4 min fa",
       "temperature": 11.1,
       "dew_point": 8.0,
       "humidity": 81.0,
-      "pressure": 1022.5,
-      "wind": 4.0,
+      "pressure": 1022.4,
+      "wind": 1.8,
       "gust": 14.8,
-      "wind_direction": "SE",
+      "wind_direction": "SSW",
       "rain_1h": 0.0,
       "rain_24h": null,
       "rain_day": 0.0,
@@ -218,7 +214,7 @@
       "excluded_from_analysis": false,
       "note": "Stazione effettiva: Milazzo - Piana Ecowitt WS2910 - Schermatura Originaria. Il dato resta attribuito a questa stazione ed è usato solo come supporto per Milazzo.",
       "rain_15m": 0.0,
-      "rain_30m": null
+      "rain_30m": 0.0
     },
     {
       "name": "San Filippo del Mela",
@@ -251,10 +247,10 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "19:10 · 34 min fa",
-      "temperature": 10.3,
-      "dew_point": 7.2,
-      "humidity": 81.0,
+      "updated": "19:30 · 32 min fa",
+      "temperature": 11.3,
+      "dew_point": 8.0,
+      "humidity": 80.0,
       "pressure": null,
       "wind": null,
       "gust": null,
@@ -278,9 +274,9 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "19:10 · 34 min fa",
-      "temperature": 9.3,
-      "dew_point": 7.2,
+      "updated": "19:30 · 32 min fa",
+      "temperature": 9.0,
+      "dew_point": 7.0,
       "humidity": 87.0,
       "pressure": null,
       "wind": null,
@@ -328,9 +324,9 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "18:50 · 54 min fa",
-      "temperature": 11.3,
-      "dew_point": 7.8,
+      "updated": "19:20 · 42 min fa",
+      "temperature": 11.1,
+      "dew_point": 7.6,
       "humidity": 79.0,
       "pressure": null,
       "wind": null,
@@ -355,10 +351,10 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "19:10 · 34 min fa",
-      "temperature": 12.2,
-      "dew_point": 8.7,
-      "humidity": 79.0,
+      "updated": "19:30 · 32 min fa",
+      "temperature": 12.3,
+      "dew_point": 8.6,
+      "humidity": 78.0,
       "pressure": null,
       "wind": null,
       "gust": null,
@@ -382,14 +378,14 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "19:10 · 34 min fa",
-      "temperature": 10.6,
+      "updated": "19:30 · 32 min fa",
+      "temperature": 10.4,
       "dew_point": 8.7,
-      "humidity": 88.0,
-      "pressure": 1021.9,
-      "wind": 7.9,
+      "humidity": 89.0,
+      "pressure": 1021.8,
+      "wind": 5.8,
       "gust": 9.4,
-      "wind_direction": "SW",
+      "wind_direction": "WSW",
       "rain_1h": 0.0,
       "rain_24h": null,
       "rain_day": 0.0,
@@ -409,9 +405,9 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "19:00 · 44 min fa",
-      "temperature": 9.3,
-      "dew_point": 9.3,
+      "updated": "19:30 · 32 min fa",
+      "temperature": 9.0,
+      "dew_point": 9.0,
       "humidity": 100.0,
       "pressure": null,
       "wind": null,
@@ -423,8 +419,8 @@
       "altitude_m": 70.0,
       "excluded_from_analysis": false,
       "note": "Stazione aggiuntiva di supporto territoriale.",
-      "rain_15m": 0.0,
-      "rain_30m": 0.0,
+      "rain_15m": null,
+      "rain_30m": null,
       "network_inferred": true,
       "network_inference_note": "Rete inferita dal suffisso esplicito del nome stazione nel feed CMS."
     },
@@ -436,11 +432,11 @@
       "source_quality_label": "Rete locale affidabile",
       "status": "online",
       "status_label": "Online",
-      "updated": "19:40 · 4 min fa",
-      "temperature": 8.9,
-      "dew_point": 6.7,
+      "updated": "20:00 · 2 min fa",
+      "temperature": 8.5,
+      "dew_point": 6.3,
       "humidity": 86.0,
-      "pressure": 1025.7,
+      "pressure": 1025.6,
       "wind": 0.0,
       "gust": 4.0,
       "wind_direction": null,
@@ -463,14 +459,14 @@
       "source_quality_label": "Rete ufficiale",
       "status": "online",
       "status_label": "Online",
-      "updated": "19:10 · 34 min fa",
+      "updated": "19:30 · 32 min fa",
       "temperature": 8.0,
-      "dew_point": 5.5,
-      "humidity": 84.0,
+      "dew_point": 5.6,
+      "humidity": 85.0,
       "pressure": null,
-      "wind": 1.4,
+      "wind": 4.7,
       "gust": 8.3,
-      "wind_direction": "S",
+      "wind_direction": "SSE",
       "rain_1h": 0.0,
       "rain_24h": null,
       "rain_day": 0.0,
@@ -486,7 +482,7 @@
   "station_feed_health": {
     "source": "Centro Meteorologico Siciliano - Database Stazioni Live",
     "url": "https://www.centrometeosicilia.it/stations/database.php",
-    "rows": 651,
+    "rows": 585,
     "configured_groups": 9,
     "matched_groups": 7,
     "online_support": 10,
@@ -499,61 +495,285 @@
     "products": {
       "SRI": {
         "product": "SRI",
-        "ok": false,
-        "error": "timestamp_out_of_range/http_503",
-        "attempts": 2
+        "ok": true,
+        "time_ms": 1798570200000,
+        "timestamp": "2026-12-29T19:50+01:00",
+        "age_minutes": 12,
+        "period": "PT5M",
+        "attempts": 1,
+        "recovery_codes": [],
+        "stats": [
+          {
+            "radius_km": 5,
+            "count": 144,
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 144,
+              "valid_pixels": 144
+            }
+          },
+          {
+            "radius_km": 15,
+            "count": 1024,
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 1024,
+              "valid_pixels": 1024
+            }
+          },
+          {
+            "radius_km": 30,
+            "count": 3844,
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 3844,
+              "valid_pixels": 3844
+            }
+          },
+          {
+            "radius_km": 1,
+            "count": 12,
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 12,
+              "valid_pixels": 12
+            }
+          },
+          {
+            "radius_km": 3,
+            "count": 56,
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 56,
+              "valid_pixels": 56
+            }
+          }
+        ]
       },
       "SRT1": {
         "product": "SRT1",
-        "ok": false,
-        "error": "timestamp_out_of_range/http_503",
-        "attempts": 2
+        "ok": true,
+        "time_ms": 1798570200000,
+        "timestamp": "2026-12-29T19:50+01:00",
+        "age_minutes": 12,
+        "period": "PT5M",
+        "attempts": 1,
+        "recovery_codes": [],
+        "stats": [
+          {
+            "radius_km": 5,
+            "count": 144,
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 144,
+              "valid_pixels": 144
+            }
+          },
+          {
+            "radius_km": 15,
+            "count": 1024,
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 1024,
+              "valid_pixels": 1024
+            }
+          },
+          {
+            "radius_km": 30,
+            "count": 3844,
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 3844,
+              "valid_pixels": 3844
+            }
+          },
+          {
+            "radius_km": 1,
+            "count": 12,
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 12,
+              "valid_pixels": 12
+            }
+          },
+          {
+            "radius_km": 3,
+            "count": 56,
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 56,
+              "valid_pixels": 56
+            }
+          }
+        ]
       },
       "CUM24": {
         "product": "CUM24",
-        "ok": false,
-        "error": "timestamp_out_of_range/http_503",
-        "attempts": 2
+        "ok": true,
+        "time_ms": 1798569000000,
+        "timestamp": "2026-12-29T19:30+01:00",
+        "age_minutes": 32,
+        "period": "PT30M",
+        "attempts": 1,
+        "recovery_codes": [],
+        "stats": [
+          {
+            "radius_km": 5,
+            "count": 120,
+            "point": 0.0,
+            "max": 0.8,
+            "mean": 0.17,
+            "p90": 0.52,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "EPSG:4326",
+              "raster_width": 1341,
+              "raster_height": 1233,
+              "raster_nodata_defined": true,
+              "window_pixels": 120,
+              "valid_pixels": 120
+            }
+          }
+        ]
       },
       "TEMP": {
         "product": "TEMP",
-        "ok": false,
-        "error": "timestamp_out_of_range/http_503",
-        "attempts": 2
+        "ok": true,
+        "time_ms": 1798567200000,
+        "timestamp": "2026-12-29T19:00+01:00",
+        "age_minutes": 62,
+        "period": "PT1H",
+        "attempts": 1,
+        "recovery_codes": [],
+        "stats": [
+          {
+            "radius_km": 5,
+            "count": 30,
+            "point": 10.04,
+            "max": 11.57,
+            "mean": 8.1,
+            "p90": 10.05,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "EPSG:4326",
+              "raster_width": 631,
+              "raster_height": 576,
+              "raster_nodata_defined": false,
+              "window_pixels": 35,
+              "valid_pixels": 30
+            }
+          }
+        ]
       },
       "VMI": {
         "product": "VMI",
         "ok": false,
-        "error": "timestamp_out_of_range/http_503",
+        "error": "missing_coverage/missing_coverage",
         "attempts": 2
       },
       "IR_108": {
         "product": "IR_108",
         "ok": false,
-        "error": "timestamp_out_of_range/http_503",
+        "error": "timestamp_out_of_range/http_500",
         "attempts": 2
       }
     },
     "errors": [
-      "SRI: timestamp_out_of_range/http_503",
-      "SRT1: timestamp_out_of_range/http_503",
-      "CUM24: timestamp_out_of_range/http_503",
-      "TEMP: timestamp_out_of_range/http_503",
-      "VMI: timestamp_out_of_range/http_503",
-      "IR_108: timestamp_out_of_range/http_503"
+      "VMI: missing_coverage/missing_coverage",
+      "IR_108: timestamp_out_of_range/http_500"
     ],
     "source": "Radar-DPC / Dipartimento Protezione Civile"
   },
   "nowcast_evidence": {
-    "radar": "Radar-DPC non acquisito nel ciclo corrente; nessun valore radar viene inventato.",
-    "rain_gauges": "Stazioni/pluviometri raccolti dal feed locale: 651 righe disponibili; vengono mostrate solo le stazioni selezionate e la rete originaria.",
+    "radar": "Radar-DPC: SRI max 5 km: 0 mm/h; SRI max 15 km: 0 mm/h; SRI max 30 km: 0 mm/h; SRT1 max 5 km: 0 mm · aggiornamento 2026-12-29T19:50+01:00",
+    "rain_gauges": "Stazioni/pluviometri raccolti dal feed locale: 585 righe disponibili; vengono mostrate solo le stazioni selezionate e la rete originaria.",
     "lightning": "EUMETSAT MTG-LI: nessun flash osservato entro 30 km nel granulo recente disponibile.",
     "satellite": "Prodotto satellitare DPC IR10.8 non acquisito nel ciclo corrente.",
-    "wind_pressure": "Pressione sul punto: stabile; Δ1h +0.3 hPa; Δ3h +1.4 hPa. Trend modellistico, non misura barometrica locale.",
+    "wind_pressure": "Pressione sul punto: stabile; Δ1h +0.3 hPa; Δ3h +1.2 hPa. Trend modellistico, non misura barometrica locale.",
     "local_effects": "Giammoro viene valutata come area costiera della Valle del Mela, con possibili differenze rispetto a Milazzo, rilievi di Santa Lucia/Monforte e Stretto di Messina.",
     "tracking_quality": "Tracking radar non disponibile: nessuna cella tracciabile.",
     "approaching_cells": "Nessuna cella radar significativa rilevata nell'area di monitoraggio.",
-    "mtg_li": "MTG-LI EUMETSAT (granulo satellitare, non cumulata oraria): flash entro 5/10/20/30 km = 0/0/0/0; osservato alle 2026-12-29T18:40:00+00:00 UTC, età 5 min. Il sensore non identifica necessariamente il punto di impatto al suolo."
+    "mtg_li": "MTG-LI EUMETSAT (granulo satellitare, non cumulata oraria): flash entro 5/10/20/30 km = 0/0/0/0; osservato alle 2026-12-29T18:40:00+00:00 UTC, età 22 min. Il sensore non identifica necessariamente il punto di impatto al suolo."
   },
   "models": [
     {
@@ -566,7 +786,7 @@
     {
       "horizon": "3–48 h",
       "models": "ICON-2I · ICON · ECMWF IFS · GFS",
-      "signal": "ItaliaMeteo ICON-2I: pioggia 0.0 mm, raff 17 km/h | DWD ICON: pioggia 0.0 mm, raff 18 km/h | ECMWF IFS: pioggia 0.0 mm, raff 20 km/h | NOAA GFS: pioggia 0.0 mm, raff 14 km/h",
+      "signal": "ItaliaMeteo ICON-2I: pioggia 0.0 mm, raff 17 km/h | DWD ICON: pioggia 0.0 mm, raff 18 km/h | ECMWF IFS: pioggia 0.0 mm, raff 20 km/h | NOAA GFS: pioggia 0.0 mm, raff 13 km/h",
       "agreement": "quantità più coerente",
       "note": "Tendenza: Nessun modello indica pioggia significativa. Impatto: Basso (modellistico). Accumuli 0,0–0,0 mm; mediana 0,0 mm."
     },
@@ -584,18 +804,18 @@
       "id": "italia_meteo_arpae_icon_2i",
       "ok": true,
       "current": {
-        "time": "2026-12-29T19:30",
+        "time": "2026-12-29T20:00",
         "interval": 900,
-        "temperature_2m": 9.3,
-        "relative_humidity_2m": 92,
+        "temperature_2m": 8.9,
+        "relative_humidity_2m": 93,
         "precipitation": 0.0,
         "rain": 0.0,
         "showers": 0.0,
         "weather_code": 0,
-        "cloud_cover": 8,
-        "pressure_msl": 1024.9,
+        "cloud_cover": 2,
+        "pressure_msl": 1025.0,
         "wind_speed_10m": 9.0,
-        "wind_direction_10m": 162,
+        "wind_direction_10m": 161,
         "wind_gusts_10m": 15.5
       },
       "next_0_3h": {
@@ -619,11 +839,11 @@
       "days_2_7": {
         "precip_sum": 0.0,
         "precip_max_h": 0.0,
-        "gust_max": 15.8,
+        "gust_max": 15.5,
         "cape_max": 0.0,
         "thunder_signal": false,
         "temp_min": 9.9,
-        "temp_max": 10.5
+        "temp_max": 10.2
       },
       "grid": {
         "latitude": 38.2,
@@ -636,18 +856,18 @@
       "id": "dwd_icon_seamless",
       "ok": true,
       "current": {
-        "time": "2026-12-29T19:30",
+        "time": "2026-12-29T20:00",
         "interval": 900,
-        "temperature_2m": 12.1,
-        "relative_humidity_2m": 90,
+        "temperature_2m": 11.8,
+        "relative_humidity_2m": 89,
         "precipitation": 0.0,
         "rain": 0.0,
         "showers": 0.0,
         "weather_code": 2,
-        "cloud_cover": 68,
-        "pressure_msl": 1024.5,
-        "wind_speed_10m": 7.4,
-        "wind_direction_10m": 157,
+        "cloud_cover": 67,
+        "pressure_msl": 1024.7,
+        "wind_speed_10m": 7.9,
+        "wind_direction_10m": 156,
         "wind_gusts_10m": 13.3
       },
       "next_0_3h": {
@@ -688,19 +908,19 @@
       "id": "ecmwf_ifs",
       "ok": true,
       "current": {
-        "time": "2026-12-29T19:30",
+        "time": "2026-12-29T20:00",
         "interval": 900,
         "temperature_2m": 14.6,
-        "relative_humidity_2m": 82,
+        "relative_humidity_2m": 86,
         "precipitation": 0.0,
         "rain": 0.0,
         "showers": 0.0,
-        "weather_code": 1,
-        "cloud_cover": 30,
-        "pressure_msl": 1024.8,
-        "wind_speed_10m": 1.5,
-        "wind_direction_10m": 111,
-        "wind_gusts_10m": 7.9
+        "weather_code": 0,
+        "cloud_cover": 4,
+        "pressure_msl": 1025.2,
+        "wind_speed_10m": 5.1,
+        "wind_direction_10m": 172,
+        "wind_gusts_10m": 6.8
       },
       "next_0_3h": {
         "precip_sum": 0.0,
@@ -721,11 +941,11 @@
         "temp_max": 17.1
       },
       "days_2_7": {
-        "precip_sum": 73.0,
+        "precip_sum": 73.6,
         "precip_max_h": 4.2,
         "gust_max": 70.2,
         "cape_max": 120.0,
-        "thunder_signal": true,
+        "thunder_signal": false,
         "temp_min": 9.5,
         "temp_max": 16.3
       },
@@ -740,24 +960,24 @@
       "id": "ncep_gfs_seamless",
       "ok": true,
       "current": {
-        "time": "2026-12-29T19:30",
+        "time": "2026-12-29T20:00",
         "interval": 900,
-        "temperature_2m": 11.0,
-        "relative_humidity_2m": 90,
+        "temperature_2m": 10.9,
+        "relative_humidity_2m": 89,
         "precipitation": 0.0,
         "rain": 0.0,
         "showers": 0.0,
         "weather_code": 0,
         "cloud_cover": 0,
-        "pressure_msl": 1024.4,
-        "wind_speed_10m": 5.4,
-        "wind_direction_10m": 176,
-        "wind_gusts_10m": 5.4
+        "pressure_msl": 1024.7,
+        "wind_speed_10m": 5.8,
+        "wind_direction_10m": 180,
+        "wind_gusts_10m": 5.0
       },
       "next_0_3h": {
         "precip_sum": 0.0,
         "precip_max_h": 0.0,
-        "gust_max": 6.1,
+        "gust_max": 6.5,
         "cape_max": 0.0,
         "thunder_signal": false,
         "temp_min": 10.4,
@@ -766,7 +986,7 @@
       "next_3_48h": {
         "precip_sum": 0.0,
         "precip_max_h": 0.0,
-        "gust_max": 13.7,
+        "gust_max": 13.3,
         "cape_max": 0.0,
         "thunder_signal": false,
         "temp_min": 9.8,
@@ -775,8 +995,8 @@
       "days_2_7": {
         "precip_sum": 26.6,
         "precip_max_h": 3.8,
-        "gust_max": 65.2,
-        "cape_max": 300.0,
+        "gust_max": 60.8,
+        "cape_max": 160.0,
         "thunder_signal": false,
         "temp_min": 7.4,
         "temp_max": 17.2
@@ -1045,7 +1265,7 @@
   ],
   "nearby_station_rain": {
     "source": "CMS - cumulati giornalieri delle singole stazioni",
-    "updated_at": "2026-12-29T19:45:00+01:00",
+    "updated_at": "2026-12-29T20:02:00+01:00",
     "window_minutes": [
       15,
       30,
@@ -1073,8 +1293,8 @@
         "status": "ok",
         "solar_wm2": 0.0,
         "uv_index": 0.0,
-        "observed_at": "2026-12-29T18:45:01Z",
-        "retrieved_at": "2026-12-29T18:45:12.467168Z",
+        "observed_at": "2026-12-29T19:01:49Z",
+        "retrieved_at": "2026-12-29T19:02:20.079637Z",
         "method": "cumulus-realtime",
         "note": "Lettura dal feed Cumulus MX corrente della stazione; i file privi di prova di freschezza vengono scartati."
       },
@@ -1090,7 +1310,7 @@
         "solar_wm2": 0.0,
         "uv_index": 0.0,
         "observed_at": null,
-        "retrieved_at": "2026-12-29T18:45:12.467168Z",
+        "retrieved_at": "2026-12-29T19:02:20.079637Z",
         "method": "wunderground-public-pws-page",
         "note": "Valori UV e radiazione letti dalla dashboard pubblica della PWS Archi; acquisizione best-effort e indipendente dalle altre fonti."
       },
@@ -1106,14 +1326,14 @@
         "solar_wm2": 0.0,
         "uv_index": 0.0,
         "observed_at": null,
-        "retrieved_at": "2026-12-29T18:45:12.467168Z",
+        "retrieved_at": "2026-12-29T19:02:20.079637Z",
         "method": "meteonetwork-public-page",
         "note": "Valore letto dalla pagina pubblica ufficiale MeteoNetwork; il timestamp della misura non è esposto in modo affidabile dal parser, quindi viene mostrato il tempo di acquisizione."
       }
     ],
     "status": "ok",
     "message": "Osservazione satellitare LSA SAF disponibile.",
-    "updated_at": "2026-12-29T18:45:12.467168Z",
+    "updated_at": "2026-12-29T19:02:20.079637Z",
     "observation": {
       "source": "EUMETSAT LSA SAF MDSSFTD (LSA-207)",
       "source_url": "https://lsa-saf.eumetsat.int/en/data/products/radiation/",
@@ -1131,7 +1351,7 @@
       "aod_550nm": null,
       "opacity_index": null,
       "quality_flag": null,
-      "age_minutes": 45
+      "age_minutes": 62
     },
     "daily": {
       "local_date": "2026-12-29",
@@ -1143,15 +1363,29 @@
     }
   },
   "nowcast_tracking": {
-    "status": "unavailable",
+    "status": "no_cell",
+    "product": "SRI",
+    "unit": "mm/h",
+    "threshold": 2.0,
+    "peak_value": 0.0,
+    "candidate_count": 0,
+    "candidates": [],
+    "weak_echoes": [],
+    "weak_echoes_truncated": false,
+    "scan_radius_km": 105,
+    "weak_echo_note": "Echi SRI osservati sotto la soglia del tracking: non sono nuclei validati, non producono ETA.",
+    "timestamp": "2026-12-29T19:50+01:00",
+    "age_minutes": 12,
     "motion": {
       "status": "unavailable"
     },
+    "association": {
+      "status": "no_candidate"
+    },
     "sri_weak_echoes": [],
-    "sri_weak_echo_timestamp": null,
-    "sri_weak_echo_status": "unavailable",
+    "sri_weak_echo_timestamp": "2026-12-29T19:50+01:00",
+    "sri_weak_echo_status": "available",
     "errors": [
-      "SRI: unavailable",
       "VMI: unavailable"
     ],
     "track_quality": {
@@ -1434,16 +1668,16 @@
     }
   },
   "analysis_confidence": {
-    "score": 55,
-    "label": "Media",
-    "status": "degraded",
+    "score": 86,
+    "label": "Molto alta",
+    "status": "good",
     "semantic": "data_quality",
     "components": {
-      "radar_freshness": 0,
-      "radar_crosscheck": 0,
+      "radar_freshness": 27,
+      "radar_crosscheck": 8,
       "station_support": 20,
       "model_availability": 15,
-      "lightning_support": 20
+      "lightning_support": 16
     },
     "note": "Punteggio di qualità dell'analisi: misura freschezza e disponibilità di radar, cross-check, stazioni, modelli e fulminazioni. Non è una probabilità di previsione corretta. Campo legacy analysis_confidence mantenuto solo per compatibilità.",
     "deprecated_alias": true
@@ -1458,7 +1692,7 @@
     "last_attempt_at": "2026-12-29T18:44:50+00:00",
     "phase": "complete",
     "quality": "satellite_observation",
-    "age_minutes": 5,
+    "age_minutes": 22,
     "radii": {
       "5": {
         "flash_count": 0
@@ -1476,13 +1710,13 @@
     "product_id": "W_XX-EUMETSAT-Darmstadt,IMG+SAT,MTI1+LI-2-LFL--FD--x-x--ARC-x_C_EUMT_20261229184018_L2PF_OPE_20261229183000_20261229184000_N__O_0112_0000",
     "nearest_km": null,
     "window": "one EUMETSAT LFL product; not a rolling 30/60-minute total",
-    "selected_from": "sync"
+    "selected_from": "checkout"
   },
   "approaching_cells": {
     "status": "none",
-    "timestamp": null,
-    "product": null,
-    "unit": null,
+    "timestamp": "2026-12-29T19:50+01:00",
+    "product": "SRI",
+    "unit": "mm/h",
     "reference": "Giammoro, Pace del Mela (ME)",
     "observed_cells": 0,
     "matched_cells": 0,
@@ -1513,7 +1747,7 @@
     "last_attempt_at": "2026-12-29T18:44:50+00:00",
     "phase": "complete",
     "quality": "satellite_observation",
-    "age_minutes": 5,
+    "age_minutes": 22,
     "radii": {
       "5": {
         "flash_count": 0
@@ -1531,13 +1765,9 @@
     "product_id": "W_XX-EUMETSAT-Darmstadt,IMG+SAT,MTI1+LI-2-LFL--FD--x-x--ARC-x_C_EUMT_20261229184018_L2PF_OPE_20261229183000_20261229184000_N__O_0112_0000",
     "nearest_km": null,
     "window": "one EUMETSAT LFL product; not a rolling 30/60-minute total",
-    "selected_from": "sync"
+    "selected_from": "checkout"
   },
   "pressure_history": [
-    {
-      "timestamp": "2026-12-29T13:56:17+01:00",
-      "hpa": 1022.6
-    },
     {
       "timestamp": "2026-12-29T14:16:30+01:00",
       "hpa": 1022.6
@@ -1605,13 +1835,17 @@
     {
       "timestamp": "2026-12-29T19:45:19+01:00",
       "hpa": 1024.9
+    },
+    {
+      "timestamp": "2026-12-29T20:02:28+01:00",
+      "hpa": 1025.0
     }
   ],
   "pressure_trend": {
     "status": "ready",
     "tendency": "stabile",
     "delta_1h_hpa": 0.3,
-    "delta_3h_hpa": 1.4,
+    "delta_3h_hpa": 1.2,
     "samples": 18,
     "source": "pressione sul punto da modello; non misura barometrica locale"
   },
@@ -1701,26 +1935,26 @@
     ]
   },
   "analysis_quality": {
-    "score": 55,
-    "label": "Media",
-    "status": "degraded",
+    "score": 86,
+    "label": "Molto alta",
+    "status": "good",
     "semantic": "data_quality",
     "components": {
-      "radar_freshness": 0,
-      "radar_crosscheck": 0,
+      "radar_freshness": 27,
+      "radar_crosscheck": 8,
       "station_support": 20,
       "model_availability": 15,
-      "lightning_support": 20
+      "lightning_support": 16
     },
     "note": "Punteggio di qualità dell'analisi: misura freschezza e disponibilità di radar, cross-check, stazioni, modelli e fulminazioni. Non è una probabilità di previsione corretta."
   },
   "trajectory_reliability": {
     "score": null,
-    "label": "Non disponibile",
-    "status": "unavailable",
+    "label": "Non applicabile",
+    "status": "not_applicable",
     "semantic": "trajectory_reliability",
     "components": {},
-    "note": "Tracking radar non disponibile in questo ciclo."
+    "note": "Nessuna cella significativa da tracciare: l'affidabilità della traiettoria non è applicabile."
   },
   "predictive_confidence": {
     "score": null,
@@ -1734,7 +1968,7 @@
     "note": "Confidenza previsionale non espressa in percentuale: il progetto non dispone ancora di una calibrazione probabilistica affidabile. Campioni evento cumulativi v2 disponibili: 859/20 come soglia minima di studio; il superamento della soglia non equivale a una probabilità calibrata."
   },
   "home_summary": {
-    "generated_at": "2026-12-29T19:45:19+01:00",
+    "generated_at": "2026-12-29T20:02:28+01:00",
     "source": "Consenso multi-modello (ICON-2I · DWD ICON · ECMWF IFS · NOAA GFS)",
     "current": {
       "icon": "☁",
@@ -1748,16 +1982,16 @@
         "icon": "✓"
       },
       "storm": {
-        "title": "Radar non disponibile",
-        "text": "Non sono stati rilevati fulmini entro 20 km nei dati validi; l'assenza di celle radar non è verificabile.",
-        "icon": "◷"
+        "title": "Nessun segnale osservativo rilevato",
+        "text": "Nessun fulmine entro 20 km e nessuna cella significativa nel radar disponibile.",
+        "icon": "☂"
       },
       "condition_available": true,
       "sky_estimate": {
         "status": "model_consensus",
         "source": "previsione multi-modello, non osservazione locale",
-        "cloud_cover": 19.0,
-        "spread": 68.0,
+        "cloud_cover": 3.0,
+        "spread": 67.0,
         "model_count": 4,
         "models": [
           "ItaliaMeteo ICON-2I",
@@ -1774,31 +2008,13 @@
     },
     "hourly": [
       {
-        "time": "2026-12-29T19:00+01:00",
-        "label_time": "19:00",
-        "temperature": 11.8,
-        "precipitation": 0.0,
-        "precipitation_min": 0.0,
-        "precipitation_max": 0.0,
-        "cloud_cover": 17.0,
-        "cloud_spread": 69.0,
-        "wind_kmh": 6.5,
-        "gust_kmh": 10.8,
-        "model_count": 4,
-        "consensus": true,
-        "icon": "☁",
-        "kind": "cloudy",
-        "label": "Cielo variabile",
-        "weather_code": 2
-      },
-      {
         "time": "2026-12-29T20:00+01:00",
         "label_time": "20:00",
         "temperature": 11.4,
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 18.5,
+        "cloud_cover": 3.0,
         "cloud_spread": 67.0,
         "wind_kmh": 7.9,
         "gust_kmh": 13.3,
@@ -1816,10 +2032,10 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 11.5,
-        "cloud_spread": 62.0,
-        "wind_kmh": 6.8,
-        "gust_kmh": 10.6,
+        "cloud_cover": 31.0,
+        "cloud_spread": 91.0,
+        "wind_kmh": 8.6,
+        "gust_kmh": 14.9,
         "model_count": 4,
         "consensus": true,
         "icon": "☁",
@@ -1834,9 +2050,9 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 15.0,
+        "cloud_cover": 4.5,
         "cloud_spread": 56.0,
-        "wind_kmh": 7.5,
+        "wind_kmh": 8.8,
         "gust_kmh": 12.9,
         "model_count": 4,
         "consensus": true,
@@ -1852,9 +2068,9 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 20.5,
-        "cloud_spread": 94.0,
-        "wind_kmh": 8.4,
+        "cloud_cover": 6.5,
+        "cloud_spread": 41.0,
+        "wind_kmh": 8.8,
         "gust_kmh": 14.4,
         "model_count": 4,
         "consensus": true,
@@ -1871,9 +2087,9 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 19.0,
-        "wind_kmh": 9.0,
-        "gust_kmh": 16.2,
+        "cloud_spread": 9.0,
+        "wind_kmh": 8.6,
+        "gust_kmh": 14.9,
         "model_count": 4,
         "consensus": true,
         "icon": "☾",
@@ -1889,7 +2105,7 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 15.0,
+        "cloud_spread": 3.0,
         "wind_kmh": 9.0,
         "gust_kmh": 15.8,
         "model_count": 4,
@@ -1907,9 +2123,9 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 10.0,
-        "wind_kmh": 8.7,
-        "gust_kmh": 15.5,
+        "cloud_spread": 7.0,
+        "wind_kmh": 8.6,
+        "gust_kmh": 14.9,
         "model_count": 4,
         "consensus": true,
         "icon": "☾",
@@ -1925,8 +2141,8 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 13.0,
-        "wind_kmh": 8.7,
+        "cloud_spread": 6.0,
+        "wind_kmh": 8.6,
         "gust_kmh": 14.8,
         "model_count": 4,
         "consensus": true,
@@ -1943,7 +2159,7 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 13.0,
+        "cloud_spread": 3.0,
         "wind_kmh": 8.4,
         "gust_kmh": 14.8,
         "model_count": 4,
@@ -1961,7 +2177,7 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 13.0,
+        "cloud_spread": 8.0,
         "wind_kmh": 8.2,
         "gust_kmh": 14.4,
         "model_count": 4,
@@ -1997,7 +2213,7 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 16.0,
+        "cloud_spread": 19.0,
         "wind_kmh": 8.6,
         "gust_kmh": 14.4,
         "model_count": 4,
@@ -2015,7 +2231,7 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 13.0,
+        "cloud_spread": 18.0,
         "wind_kmh": 8.6,
         "gust_kmh": 15.1,
         "model_count": 4,
@@ -2033,15 +2249,15 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 5.0,
+        "cloud_spread": 23.0,
         "wind_kmh": 6.0,
         "gust_kmh": 14.8,
         "model_count": 4,
         "consensus": true,
-        "icon": "☀",
-        "kind": "calm",
-        "label": "Sereno",
-        "weather_code": 0
+        "icon": "⛅",
+        "kind": "cloudy",
+        "label": "Poco nuvoloso",
+        "weather_code": 1
       },
       {
         "time": "2026-12-30T10:00+01:00",
@@ -2051,7 +2267,7 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 8.0,
+        "cloud_spread": 9.0,
         "wind_kmh": 1.4,
         "gust_kmh": 10.4,
         "model_count": 4,
@@ -2069,7 +2285,7 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 15.0,
+        "cloud_spread": 5.0,
         "wind_kmh": 5.0,
         "gust_kmh": 9.7,
         "model_count": 4,
@@ -2087,15 +2303,15 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 24.0,
+        "cloud_spread": 5.0,
         "wind_kmh": 6.6,
         "gust_kmh": 13.2,
         "model_count": 4,
         "consensus": true,
-        "icon": "⛅",
-        "kind": "cloudy",
-        "label": "Poco nuvoloso",
-        "weather_code": 1
+        "icon": "☀",
+        "kind": "calm",
+        "label": "Sereno",
+        "weather_code": 0
       },
       {
         "time": "2026-12-30T13:00+01:00",
@@ -2105,15 +2321,15 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 2.0,
-        "cloud_spread": 41.0,
+        "cloud_spread": 23.0,
         "wind_kmh": 7.9,
         "gust_kmh": 15.3,
         "model_count": 4,
         "consensus": true,
         "icon": "⛅",
         "kind": "cloudy",
-        "label": "Cielo variabile",
-        "weather_code": 2
+        "label": "Poco nuvoloso",
+        "weather_code": 1
       },
       {
         "time": "2026-12-30T14:00+01:00",
@@ -2123,15 +2339,15 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "cloud_spread": 40.0,
+        "cloud_spread": 32.0,
         "wind_kmh": 6.9,
         "gust_kmh": 15.2,
         "model_count": 4,
         "consensus": true,
         "icon": "⛅",
         "kind": "cloudy",
-        "label": "Cielo variabile",
-        "weather_code": 2
+        "label": "Poco nuvoloso",
+        "weather_code": 1
       },
       {
         "time": "2026-12-30T15:00+01:00",
@@ -2141,15 +2357,15 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 18.0,
-        "cloud_spread": 45.0,
+        "cloud_spread": 28.0,
         "wind_kmh": 5.8,
         "gust_kmh": 12.8,
         "model_count": 4,
         "consensus": true,
         "icon": "⛅",
         "kind": "cloudy",
-        "label": "Cielo variabile",
-        "weather_code": 2
+        "label": "Poco nuvoloso",
+        "weather_code": 1
       },
       {
         "time": "2026-12-30T16:00+01:00",
@@ -2158,9 +2374,9 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 33.5,
+        "cloud_cover": 23.0,
         "cloud_spread": 56.0,
-        "wind_kmh": 3.5,
+        "wind_kmh": 4.3,
         "gust_kmh": 10.1,
         "model_count": 4,
         "consensus": true,
@@ -2176,10 +2392,10 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 40.5,
-        "cloud_spread": 42.0,
-        "wind_kmh": 2.3,
-        "gust_kmh": 6.7,
+        "cloud_cover": 29.0,
+        "cloud_spread": 37.0,
+        "wind_kmh": 2.1,
+        "gust_kmh": 7.0,
         "model_count": 4,
         "consensus": true,
         "icon": "⛅",
@@ -2194,9 +2410,9 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 25.0,
-        "cloud_spread": 37.0,
-        "wind_kmh": 6.1,
+        "cloud_cover": 12.0,
+        "cloud_spread": 36.0,
+        "wind_kmh": 5.4,
         "gust_kmh": 11.1,
         "model_count": 4,
         "consensus": true,
@@ -2212,9 +2428,9 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 23.5,
-        "cloud_spread": 97.0,
-        "wind_kmh": 7.8,
+        "cloud_cover": 7.0,
+        "cloud_spread": 42.0,
+        "wind_kmh": 6.9,
         "gust_kmh": 13.1,
         "model_count": 4,
         "consensus": true,
@@ -2230,9 +2446,9 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 13.5,
+        "cloud_cover": 5.5,
         "cloud_spread": 34.0,
-        "wind_kmh": 8.2,
+        "wind_kmh": 7.9,
         "gust_kmh": 14.6,
         "model_count": 4,
         "consensus": true,
@@ -2248,8 +2464,8 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 19.0,
-        "cloud_spread": 46.0,
+        "cloud_cover": 11.5,
+        "cloud_spread": 38.0,
         "wind_kmh": 8.1,
         "gust_kmh": 14.2,
         "model_count": 4,
@@ -2266,10 +2482,10 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 27.5,
+        "cloud_cover": 22.5,
         "cloud_spread": 66.0,
-        "wind_kmh": 9.3,
-        "gust_kmh": 15.5,
+        "wind_kmh": 8.6,
+        "gust_kmh": 14.9,
         "model_count": 4,
         "consensus": true,
         "icon": "☁",
@@ -2284,7 +2500,7 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 36.5,
+        "cloud_cover": 38.5,
         "cloud_spread": 84.0,
         "wind_kmh": 9.3,
         "gust_kmh": 16.0,
@@ -2303,9 +2519,9 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 17.0,
-        "cloud_spread": 52.0,
-        "wind_kmh": 8.7,
-        "gust_kmh": 16.9,
+        "cloud_spread": 37.0,
+        "wind_kmh": 8.6,
+        "gust_kmh": 15.8,
         "model_count": 4,
         "consensus": true,
         "icon": "☁",
@@ -2321,7 +2537,7 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 22.0,
-        "cloud_spread": 56.0,
+        "cloud_spread": 39.0,
         "wind_kmh": 8.4,
         "gust_kmh": 15.2,
         "model_count": 4,
@@ -2338,7 +2554,7 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 40.0,
+        "cloud_cover": 38.0,
         "cloud_spread": 38.0,
         "wind_kmh": 8.7,
         "gust_kmh": 15.2,
@@ -2357,7 +2573,7 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 20.0,
-        "cloud_spread": 50.0,
+        "cloud_spread": 59.0,
         "wind_kmh": 8.8,
         "gust_kmh": 14.9,
         "model_count": 4,
@@ -2375,7 +2591,7 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 42.5,
-        "cloud_spread": 45.0,
+        "cloud_spread": 55.0,
         "wind_kmh": 9.1,
         "gust_kmh": 15.7,
         "model_count": 4,
@@ -2393,7 +2609,7 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 78.0,
-        "cloud_spread": 49.0,
+        "cloud_spread": 47.0,
         "wind_kmh": 9.3,
         "gust_kmh": 16.2,
         "model_count": 4,
@@ -2411,9 +2627,27 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 100.0,
-        "cloud_spread": 1.0,
+        "cloud_spread": 2.0,
         "wind_kmh": 9.3,
         "gust_kmh": 16.4,
+        "model_count": 4,
+        "consensus": true,
+        "icon": "☁",
+        "kind": "cloudy",
+        "label": "Molto nuvoloso",
+        "weather_code": 3
+      },
+      {
+        "time": "2026-12-31T07:00+01:00",
+        "label_time": "07:00",
+        "temperature": 10.9,
+        "precipitation": 0.0,
+        "precipitation_min": 0.0,
+        "precipitation_max": 0.0,
+        "cloud_cover": 100.0,
+        "cloud_spread": 2.0,
+        "wind_kmh": 10.1,
+        "gust_kmh": 17.0,
         "model_count": 4,
         "consensus": true,
         "icon": "☁",
@@ -2483,7 +2717,7 @@
         {
           "label": "NOAA GFS",
           "precip_mm": 0.0,
-          "gust_max_kmh": 13.7,
+          "gust_max_kmh": 13.3,
           "cape_max": 0
         }
       ],
@@ -2497,18 +2731,18 @@
     "stale": false,
     "nowcast_simple": {
       "window": "0–3 h",
-      "status": "watch",
-      "title": "Previsione 0–3 h: pioggia non significativa nei modelli",
-      "text": "Tutti i 4 modelli disponibili prevedono 0 mm di precipitazioni nelle prossime 3 ore. Il radar SRI non permette di verificare la pioggia attuale su Giammoro.",
-      "detail": "Previsione modellistica, non osservazione. Il radar locale non è disponibile per una conferma in tempo reale.",
+      "status": "calm",
+      "title": "Tranquillo",
+      "text": "Al momento radar e fulmini non mostrano fenomeni rilevanti vicino a Giammoro.",
+      "detail": null,
       "nearest_signal_km": null,
       "indicators": {
-        "radar": "SRI/SRT1: copertura non verificabile",
+        "radar": "Nessun nucleo rilevante",
         "trajectory": "Non applicabile",
         "lightning": "Assenti entro 30 km",
         "distance": null,
-        "pioggia_locale": "Non verificabile",
-        "modelli_0_3h": "4 modelli: 0 mm previsti"
+        "pioggia_locale": "Nessuna pioggia locale rilevata ora",
+        "modelli_0_3h": "Segnale modellistico basso"
       }
     },
     "hourly_consensus": {
@@ -2526,25 +2760,9 @@
   },
   "tools_meteogram": {
     "source": "Consenso multi-modello orario, senza nuove richieste ai modelli",
-    "generated_at": "2026-12-29T19:45:19+01:00",
+    "generated_at": "2026-12-29T20:02:28+01:00",
     "available": true,
     "hours": [
-      {
-        "time": "2026-12-29T19:00+01:00",
-        "model_count": 4,
-        "temperature": 11.8,
-        "precipitation": 0.0,
-        "precipitation_min": 0.0,
-        "precipitation_max": 0.0,
-        "cloud_cover": 17.0,
-        "wind_kmh": 6.5,
-        "gust_kmh": 10.8,
-        "wind_direction": 145.3,
-        "wind_min": 2.1,
-        "wind_max": 8.6,
-        "gust_min": 5.0,
-        "gust_max": 15.1
-      },
       {
         "time": "2026-12-29T20:00+01:00",
         "model_count": 4,
@@ -2552,13 +2770,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 18.5,
+        "cloud_cover": 3.0,
         "wind_kmh": 7.9,
         "gust_kmh": 13.3,
-        "wind_direction": 165.6,
-        "wind_min": 1.8,
+        "wind_direction": 167.2,
+        "wind_min": 5.1,
         "wind_max": 9.0,
-        "gust_min": 5.4,
+        "gust_min": 5.0,
         "gust_max": 15.5
       },
       {
@@ -2568,13 +2786,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 11.5,
-        "wind_kmh": 6.8,
-        "gust_kmh": 10.6,
+        "cloud_cover": 31.0,
+        "wind_kmh": 8.6,
+        "gust_kmh": 14.9,
         "wind_direction": 169.3,
-        "wind_min": 2.9,
+        "wind_min": 5.4,
         "wind_max": 9.0,
-        "gust_min": 5.8,
+        "gust_min": 5.0,
         "gust_max": 15.8
       },
       {
@@ -2584,13 +2802,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 15.0,
-        "wind_kmh": 7.5,
+        "cloud_cover": 4.5,
+        "wind_kmh": 8.8,
         "gust_kmh": 12.9,
-        "wind_direction": 167.2,
+        "wind_direction": 166.7,
         "wind_min": 4.5,
         "wind_max": 9.4,
-        "gust_min": 6.1,
+        "gust_min": 5.8,
         "gust_max": 16.2
       },
       {
@@ -2600,13 +2818,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 20.5,
-        "wind_kmh": 8.4,
+        "cloud_cover": 6.5,
+        "wind_kmh": 8.8,
         "gust_kmh": 14.4,
         "wind_direction": 167.2,
         "wind_min": 5.5,
         "wind_max": 9.4,
-        "gust_min": 6.1,
+        "gust_min": 6.5,
         "gust_max": 16.6
       },
       {
@@ -2617,12 +2835,12 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "wind_kmh": 9.0,
-        "gust_kmh": 16.2,
+        "wind_kmh": 8.6,
+        "gust_kmh": 14.9,
         "wind_direction": 166.3,
         "wind_min": 6.2,
-        "wind_max": 10.3,
-        "gust_min": 6.1,
+        "wind_max": 9.8,
+        "gust_min": 6.8,
         "gust_max": 16.9
       },
       {
@@ -2637,8 +2855,8 @@
         "gust_kmh": 15.8,
         "wind_direction": 164.8,
         "wind_min": 6.2,
-        "wind_max": 10.6,
-        "gust_min": 5.0,
+        "wind_max": 10.2,
+        "gust_min": 6.1,
         "gust_max": 18.0
       },
       {
@@ -2649,12 +2867,12 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "wind_kmh": 8.7,
-        "gust_kmh": 15.5,
-        "wind_direction": 165.8,
+        "wind_kmh": 8.6,
+        "gust_kmh": 14.9,
+        "wind_direction": 165.3,
         "wind_min": 5.4,
-        "wind_max": 10.4,
-        "gust_min": 4.3,
+        "wind_max": 8.8,
+        "gust_min": 5.8,
         "gust_max": 17.6
       },
       {
@@ -2665,12 +2883,12 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 0.0,
-        "wind_kmh": 8.7,
+        "wind_kmh": 8.6,
         "gust_kmh": 14.8,
-        "wind_direction": 169.3,
+        "wind_direction": 168.8,
         "wind_min": 5.8,
-        "wind_max": 9.6,
-        "gust_min": 4.0,
+        "wind_max": 8.7,
+        "gust_min": 5.4,
         "gust_max": 16.9
       },
       {
@@ -2683,10 +2901,10 @@
         "cloud_cover": 0.0,
         "wind_kmh": 8.4,
         "gust_kmh": 14.8,
-        "wind_direction": 173.0,
-        "wind_min": 6.2,
+        "wind_direction": 173.5,
+        "wind_min": 5.8,
         "wind_max": 8.6,
-        "gust_min": 4.0,
+        "gust_min": 5.4,
         "gust_max": 16.2
       },
       {
@@ -2699,10 +2917,10 @@
         "cloud_cover": 0.0,
         "wind_kmh": 8.2,
         "gust_kmh": 14.4,
-        "wind_direction": 174.0,
+        "wind_direction": 174.3,
         "wind_min": 5.8,
         "wind_max": 8.6,
-        "gust_min": 3.2,
+        "gust_min": 4.7,
         "gust_max": 15.1
       },
       {
@@ -2715,10 +2933,10 @@
         "cloud_cover": 0.0,
         "wind_kmh": 8.4,
         "gust_kmh": 14.0,
-        "wind_direction": 174.5,
+        "wind_direction": 173.8,
         "wind_min": 5.1,
         "wind_max": 8.6,
-        "gust_min": 3.2,
+        "gust_min": 4.3,
         "gust_max": 15.1
       },
       {
@@ -2731,10 +2949,10 @@
         "cloud_cover": 0.0,
         "wind_kmh": 8.6,
         "gust_kmh": 14.4,
-        "wind_direction": 173.5,
+        "wind_direction": 172.5,
         "wind_min": 5.8,
         "wind_max": 8.7,
-        "gust_min": 3.6,
+        "gust_min": 4.7,
         "gust_max": 15.1
       },
       {
@@ -2747,10 +2965,10 @@
         "cloud_cover": 0.0,
         "wind_kmh": 8.6,
         "gust_kmh": 15.1,
-        "wind_direction": 172.0,
-        "wind_min": 5.5,
+        "wind_direction": 171.2,
+        "wind_min": 6.8,
         "wind_max": 9.2,
-        "gust_min": 4.3,
+        "gust_min": 5.0,
         "gust_max": 15.1
       },
       {
@@ -2763,10 +2981,10 @@
         "cloud_cover": 0.0,
         "wind_kmh": 6.0,
         "gust_kmh": 14.8,
-        "wind_direction": 163.3,
-        "wind_min": 1.7,
+        "wind_direction": 171.1,
+        "wind_min": 4.1,
         "wind_max": 6.1,
-        "gust_min": 4.0,
+        "gust_min": 4.7,
         "gust_max": 15.1
       },
       {
@@ -2797,7 +3015,7 @@
         "gust_kmh": 9.7,
         "wind_direction": null,
         "wind_min": 4.0,
-        "wind_max": 6.7,
+        "wind_max": 7.0,
         "gust_min": 4.0,
         "gust_max": 11.5
       },
@@ -2811,10 +3029,10 @@
         "cloud_cover": 0.0,
         "wind_kmh": 6.6,
         "gust_kmh": 13.2,
-        "wind_direction": 343.3,
+        "wind_direction": 343.7,
         "wind_min": 1.5,
-        "wind_max": 9.1,
-        "gust_min": 7.6,
+        "wind_max": 9.4,
+        "gust_min": 7.2,
         "gust_max": 14.4
       },
       {
@@ -2827,10 +3045,10 @@
         "cloud_cover": 2.0,
         "wind_kmh": 7.9,
         "gust_kmh": 15.3,
-        "wind_direction": 358.2,
+        "wind_direction": 358.4,
         "wind_min": 3.6,
-        "wind_max": 9.8,
-        "gust_min": 9.0,
+        "wind_max": 10.1,
+        "gust_min": 8.3,
         "gust_max": 16.6
       },
       {
@@ -2843,10 +3061,10 @@
         "cloud_cover": 0.0,
         "wind_kmh": 6.9,
         "gust_kmh": 15.2,
-        "wind_direction": 355.3,
+        "wind_direction": 355.5,
         "wind_min": 4.8,
-        "wind_max": 8.8,
-        "gust_min": 9.4,
+        "wind_max": 9.1,
+        "gust_min": 8.6,
         "gust_max": 16.6
       },
       {
@@ -2859,9 +3077,9 @@
         "cloud_cover": 18.0,
         "wind_kmh": 5.8,
         "gust_kmh": 12.8,
-        "wind_direction": 356.4,
+        "wind_direction": 357.3,
         "wind_min": 4.0,
-        "wind_max": 6.5,
+        "wind_max": 7.3,
         "gust_min": 7.9,
         "gust_max": 15.5
       },
@@ -2872,13 +3090,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 33.5,
-        "wind_kmh": 3.5,
+        "cloud_cover": 23.0,
+        "wind_kmh": 4.3,
         "gust_kmh": 10.1,
-        "wind_direction": 3.6,
+        "wind_direction": 6.2,
         "wind_min": 3.2,
         "wind_max": 5.2,
-        "gust_min": 7.2,
+        "gust_min": 7.9,
         "gust_max": 12.2
       },
       {
@@ -2888,9 +3106,9 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 40.5,
-        "wind_kmh": 2.3,
-        "gust_kmh": 6.7,
+        "cloud_cover": 29.0,
+        "wind_kmh": 2.1,
+        "gust_kmh": 7.0,
         "wind_direction": 76.0,
         "wind_min": 1.1,
         "wind_max": 3.2,
@@ -2904,10 +3122,10 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 25.0,
-        "wind_kmh": 6.1,
+        "cloud_cover": 12.0,
+        "wind_kmh": 5.4,
         "gust_kmh": 11.1,
-        "wind_direction": 157.0,
+        "wind_direction": 158.9,
         "wind_min": 2.9,
         "wind_max": 7.5,
         "gust_min": 6.5,
@@ -2920,10 +3138,10 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 23.5,
-        "wind_kmh": 7.8,
+        "cloud_cover": 7.0,
+        "wind_kmh": 6.9,
         "gust_kmh": 13.1,
-        "wind_direction": 160.7,
+        "wind_direction": 162.2,
         "wind_min": 4.1,
         "wind_max": 8.4,
         "gust_min": 5.8,
@@ -2936,13 +3154,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 13.5,
-        "wind_kmh": 8.2,
+        "cloud_cover": 5.5,
+        "wind_kmh": 7.9,
         "gust_kmh": 14.6,
-        "wind_direction": 163.6,
+        "wind_direction": 164.1,
         "wind_min": 4.3,
-        "wind_max": 9.8,
-        "gust_min": 5.4,
+        "wind_max": 8.3,
+        "gust_min": 5.0,
         "gust_max": 15.1
       },
       {
@@ -2952,13 +3170,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 19.0,
+        "cloud_cover": 11.5,
         "wind_kmh": 8.1,
         "gust_kmh": 14.2,
         "wind_direction": 169.0,
         "wind_min": 5.0,
-        "wind_max": 11.5,
-        "gust_min": 6.1,
+        "wind_max": 9.5,
+        "gust_min": 5.4,
         "gust_max": 17.6
       },
       {
@@ -2968,13 +3186,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 27.5,
-        "wind_kmh": 9.3,
-        "gust_kmh": 15.5,
+        "cloud_cover": 22.5,
+        "wind_kmh": 8.6,
+        "gust_kmh": 14.9,
         "wind_direction": 173.8,
         "wind_min": 5.9,
         "wind_max": 11.9,
-        "gust_min": 5.8,
+        "gust_min": 6.5,
         "gust_max": 18.4
       },
       {
@@ -2984,13 +3202,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 36.5,
+        "cloud_cover": 38.5,
         "wind_kmh": 9.3,
         "gust_kmh": 16.0,
         "wind_direction": 169.3,
         "wind_min": 6.1,
-        "wind_max": 12.1,
-        "gust_min": 6.1,
+        "wind_max": 12.8,
+        "gust_min": 7.2,
         "gust_max": 18.4
       },
       {
@@ -3001,12 +3219,12 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 17.0,
-        "wind_kmh": 8.7,
-        "gust_kmh": 16.9,
-        "wind_direction": 165.5,
+        "wind_kmh": 8.6,
+        "gust_kmh": 15.8,
+        "wind_direction": 165.2,
         "wind_min": 6.6,
-        "wind_max": 11.5,
-        "gust_min": 6.1,
+        "wind_max": 12.4,
+        "gust_min": 7.2,
         "gust_max": 18.4
       },
       {
@@ -3019,10 +3237,10 @@
         "cloud_cover": 22.0,
         "wind_kmh": 8.4,
         "gust_kmh": 15.2,
-        "wind_direction": 163.5,
+        "wind_direction": 163.8,
         "wind_min": 6.7,
-        "wind_max": 11.2,
-        "gust_min": 6.8,
+        "wind_max": 11.9,
+        "gust_min": 7.2,
         "gust_max": 18.0
       },
       {
@@ -3032,13 +3250,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 40.0,
+        "cloud_cover": 38.0,
         "wind_kmh": 8.7,
         "gust_kmh": 15.2,
-        "wind_direction": 160.3,
+        "wind_direction": 160.5,
         "wind_min": 7.5,
-        "wind_max": 10.9,
-        "gust_min": 7.6,
+        "wind_max": 11.8,
+        "gust_min": 8.6,
         "gust_max": 18.0
       },
       {
@@ -3053,7 +3271,7 @@
         "gust_kmh": 14.9,
         "wind_direction": 161.0,
         "wind_min": 8.1,
-        "wind_max": 11.8,
+        "wind_max": 11.7,
         "gust_min": 9.7,
         "gust_max": 18.7
       },
@@ -3067,10 +3285,10 @@
         "cloud_cover": 42.5,
         "wind_kmh": 9.1,
         "gust_kmh": 15.7,
-        "wind_direction": 161.0,
+        "wind_direction": 160.7,
         "wind_min": 8.0,
-        "wind_max": 11.8,
-        "gust_min": 9.7,
+        "wind_max": 10.2,
+        "gust_min": 10.4,
         "gust_max": 19.1
       },
       {
@@ -3085,8 +3303,8 @@
         "gust_kmh": 16.2,
         "wind_direction": 163.0,
         "wind_min": 8.4,
-        "wind_max": 11.3,
-        "gust_min": 9.7,
+        "wind_max": 10.3,
+        "gust_min": 10.1,
         "gust_max": 19.1
       },
       {
@@ -3101,8 +3319,8 @@
         "gust_kmh": 16.4,
         "wind_direction": 162.9,
         "wind_min": 9.0,
-        "wind_max": 11.2,
-        "gust_min": 11.2,
+        "wind_max": 11.7,
+        "gust_min": 10.8,
         "gust_max": 18.0
       },
       {
@@ -3117,8 +3335,8 @@
         "gust_kmh": 17.0,
         "wind_direction": 159.7,
         "wind_min": 9.0,
-        "wind_max": 12.4,
-        "gust_min": 12.6,
+        "wind_max": 12.8,
+        "gust_min": 10.8,
         "gust_max": 19.4
       },
       {
@@ -3133,8 +3351,8 @@
         "gust_kmh": 17.1,
         "wind_direction": 156.9,
         "wind_min": 9.5,
-        "wind_max": 12.6,
-        "gust_min": 13.7,
+        "wind_max": 13.0,
+        "gust_min": 13.3,
         "gust_max": 20.2
       },
       {
@@ -3144,13 +3362,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 77.5,
-        "wind_kmh": 8.6,
+        "cloud_cover": 77.0,
+        "wind_kmh": 8.9,
         "gust_kmh": 16.2,
         "wind_direction": 151.7,
         "wind_min": 7.9,
         "wind_max": 10.3,
-        "gust_min": 13.3,
+        "gust_min": 13.0,
         "gust_max": 19.8
       },
       {
@@ -3160,11 +3378,11 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 68.0,
+        "cloud_cover": 66.0,
         "wind_kmh": 5.8,
         "gust_kmh": 14.0,
-        "wind_direction": 140.0,
-        "wind_min": 4.6,
+        "wind_direction": 139.7,
+        "wind_min": 4.3,
         "wind_max": 10.3,
         "gust_min": 11.5,
         "gust_max": 14.4
@@ -3176,10 +3394,10 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 43.0,
-        "wind_kmh": 5.5,
-        "gust_kmh": 9.8,
-        "wind_direction": 127.2,
+        "cloud_cover": 49.5,
+        "wind_kmh": 5.7,
+        "gust_kmh": 9.4,
+        "wind_direction": 129.3,
         "wind_min": 2.5,
         "wind_max": 9.1,
         "gust_min": 9.0,
@@ -3192,10 +3410,10 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 38.0,
-        "wind_kmh": 6.0,
-        "gust_kmh": 8.1,
-        "wind_direction": 109.3,
+        "cloud_cover": 28.5,
+        "wind_kmh": 4.0,
+        "gust_kmh": 7.6,
+        "wind_direction": 115.2,
         "wind_min": 0.4,
         "wind_max": 8.4,
         "gust_min": 5.0,
@@ -3208,13 +3426,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 35.5,
-        "wind_kmh": 6.3,
+        "cloud_cover": 24.5,
+        "wind_kmh": 5.9,
         "gust_kmh": 10.1,
         "wind_direction": null,
         "wind_min": 4.3,
         "wind_max": 8.7,
-        "gust_min": 6.1,
+        "gust_min": 5.8,
         "gust_max": 15.1
       },
       {
@@ -3224,13 +3442,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 21.0,
+        "cloud_cover": 14.5,
         "wind_kmh": 6.7,
         "gust_kmh": 11.6,
-        "wind_direction": 91.3,
+        "wind_direction": 93.1,
         "wind_min": 4.3,
         "wind_max": 7.4,
-        "gust_min": 7.6,
+        "gust_min": 8.6,
         "gust_max": 14.4
       },
       {
@@ -3240,13 +3458,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 26.5,
+        "cloud_cover": 32.5,
         "wind_kmh": 5.6,
         "gust_kmh": 10.4,
-        "wind_direction": 117.0,
+        "wind_direction": 118.0,
         "wind_min": 1.8,
-        "wind_max": 8.0,
-        "gust_min": 8.3,
+        "wind_max": 8.1,
+        "gust_min": 8.6,
         "gust_max": 13.3
       },
       {
@@ -3258,10 +3476,10 @@
         "precipitation_max": 0.0,
         "cloud_cover": 17.0,
         "wind_kmh": 5.7,
-        "gust_kmh": 10.1,
-        "wind_direction": 130.5,
+        "gust_kmh": 9.7,
+        "wind_direction": 130.7,
         "wind_min": 4.3,
-        "wind_max": 7.5,
+        "wind_max": 7.6,
         "gust_min": 7.2,
         "gust_max": 12.2
       },
@@ -3277,7 +3495,7 @@
         "gust_kmh": 12.2,
         "wind_direction": 147.6,
         "wind_min": 6.9,
-        "wind_max": 8.2,
+        "wind_max": 8.3,
         "gust_min": 8.3,
         "gust_max": 14.0
       },
@@ -3289,12 +3507,12 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 32.0,
-        "wind_kmh": 8.9,
+        "wind_kmh": 8.6,
         "gust_kmh": 14.6,
-        "wind_direction": 164.2,
+        "wind_direction": 164.0,
         "wind_min": 8.6,
         "wind_max": 9.2,
-        "gust_min": 10.4,
+        "gust_min": 9.0,
         "gust_max": 15.5
       },
       {
@@ -3304,13 +3522,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 39.5,
+        "cloud_cover": 43.5,
         "wind_kmh": 9.0,
         "gust_kmh": 14.9,
         "wind_direction": 167.0,
         "wind_min": 7.4,
-        "wind_max": 9.6,
-        "gust_min": 10.1,
+        "wind_max": 9.2,
+        "gust_min": 9.7,
         "gust_max": 15.8
       },
       {
@@ -3323,10 +3541,10 @@
         "cloud_cover": 27.5,
         "wind_kmh": 8.6,
         "gust_kmh": 14.8,
-        "wind_direction": 168.2,
+        "wind_direction": 168.5,
         "wind_min": 8.2,
-        "wind_max": 10.7,
-        "gust_min": 11.2,
+        "wind_max": 11.4,
+        "gust_min": 11.5,
         "gust_max": 16.2
       },
       {
@@ -3336,13 +3554,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 51.5,
+        "cloud_cover": 57.0,
         "wind_kmh": 8.6,
         "gust_kmh": 15.2,
         "wind_direction": 165.2,
         "wind_min": 8.3,
-        "wind_max": 12.3,
-        "gust_min": 10.4,
+        "wind_max": 12.8,
+        "gust_min": 10.1,
         "gust_max": 18.0
       },
       {
@@ -3352,13 +3570,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 75.0,
+        "cloud_cover": 73.5,
         "wind_kmh": 8.2,
         "gust_kmh": 14.9,
         "wind_direction": 166.0,
         "wind_min": 7.2,
-        "wind_max": 12.4,
-        "gust_min": 11.5,
+        "wind_max": 12.3,
+        "gust_min": 9.7,
         "gust_max": 18.4
       },
       {
@@ -3368,13 +3586,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 77.0,
+        "cloud_cover": 76.5,
         "wind_kmh": 8.2,
         "gust_kmh": 14.6,
         "wind_direction": 167.7,
         "wind_min": 7.2,
-        "wind_max": 11.9,
-        "gust_min": 10.4,
+        "wind_max": 11.6,
+        "gust_min": 10.8,
         "gust_max": 18.4
       },
       {
@@ -3387,9 +3605,9 @@
         "cloud_cover": 100.0,
         "wind_kmh": 7.6,
         "gust_kmh": 13.3,
-        "wind_direction": 173.7,
+        "wind_direction": 173.4,
         "wind_min": 7.4,
-        "wind_max": 10.8,
+        "wind_max": 12.1,
         "gust_min": 8.6,
         "gust_max": 17.6
       },
@@ -3401,12 +3619,12 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 95.0,
-        "wind_kmh": 8.2,
-        "gust_kmh": 14.0,
+        "wind_kmh": 10.3,
+        "gust_kmh": 15.3,
         "wind_direction": 173.1,
         "wind_min": 6.2,
-        "wind_max": 11.2,
-        "gust_min": 6.5,
+        "wind_max": 12.4,
+        "gust_min": 4.3,
         "gust_max": 16.6
       },
       {
@@ -3416,13 +3634,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 97.0,
-        "wind_kmh": 8.0,
-        "gust_kmh": 14.0,
-        "wind_direction": 193.5,
+        "cloud_cover": 88.0,
+        "wind_kmh": 9.1,
+        "gust_kmh": 15.3,
+        "wind_direction": 193.9,
         "wind_min": 2.8,
-        "wind_max": 10.6,
-        "gust_min": 4.0,
+        "wind_max": 10.1,
+        "gust_min": 1.1,
         "gust_max": 16.6
       },
       {
@@ -3432,13 +3650,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 98.0,
-        "wind_kmh": 9.6,
+        "cloud_cover": 97.0,
+        "wind_kmh": 10.2,
         "gust_kmh": 15.1,
         "wind_direction": null,
         "wind_min": 4.8,
-        "wind_max": 11.2,
-        "gust_min": 3.6,
+        "wind_max": 12.5,
+        "gust_min": 2.2,
         "gust_max": 16.2
       },
       {
@@ -3449,12 +3667,12 @@
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
         "cloud_cover": 100.0,
-        "wind_kmh": 8.4,
+        "wind_kmh": 9.8,
         "gust_kmh": 14.6,
         "wind_direction": null,
         "wind_min": 5.5,
-        "wind_max": 9.7,
-        "gust_min": 5.0,
+        "wind_max": 12.4,
+        "gust_min": 4.7,
         "gust_max": 15.8
       },
       {
@@ -3464,13 +3682,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 96.0,
-        "wind_kmh": 8.8,
-        "gust_kmh": 13.7,
+        "cloud_cover": 91.0,
+        "wind_kmh": 6.8,
+        "gust_kmh": 11.9,
         "wind_direction": null,
         "wind_min": 5.6,
-        "wind_max": 10.8,
-        "gust_min": 5.0,
+        "wind_max": 10.9,
+        "gust_min": 8.3,
         "gust_max": 15.5
       },
       {
@@ -3480,13 +3698,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 95.0,
-        "wind_kmh": 8.8,
-        "gust_kmh": 14.2,
-        "wind_direction": 232.7,
+        "cloud_cover": 91.0,
+        "wind_kmh": 5.6,
+        "gust_kmh": 12.6,
+        "wind_direction": 235.5,
         "wind_min": 5.1,
-        "wind_max": 12.5,
-        "gust_min": 5.0,
+        "wind_max": 11.2,
+        "gust_min": 11.2,
         "gust_max": 17.3
       },
       {
@@ -3496,13 +3714,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.0,
-        "cloud_cover": 100.0,
-        "wind_kmh": 14.0,
-        "gust_kmh": 19.4,
-        "wind_direction": 275.9,
+        "cloud_cover": 97.0,
+        "wind_kmh": 13.1,
+        "gust_kmh": 20.5,
+        "wind_direction": 279.4,
         "wind_min": 6.1,
         "wind_max": 14.1,
-        "gust_min": 9.4,
+        "gust_min": 19.4,
         "gust_max": 23.4
       },
       {
@@ -3512,14 +3730,14 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 0.1,
-        "cloud_cover": 97.0,
+        "cloud_cover": 98.0,
         "wind_kmh": 13.0,
         "gust_kmh": 23.8,
-        "wind_direction": 276.1,
+        "wind_direction": 277.8,
         "wind_min": 8.6,
-        "wind_max": 15.3,
+        "wind_max": 15.2,
         "gust_min": 20.9,
-        "gust_max": 25.6
+        "gust_max": 30.2
       },
       {
         "time": "2027-01-01T09:00+01:00",
@@ -3528,12 +3746,12 @@
         "precipitation": 0.1,
         "precipitation_min": 0.0,
         "precipitation_max": 0.2,
-        "cloud_cover": 96.0,
+        "cloud_cover": 100.0,
         "wind_kmh": 15.6,
-        "gust_kmh": 28.1,
-        "wind_direction": 283.9,
+        "gust_kmh": 28.4,
+        "wind_direction": 278.6,
         "wind_min": 10.9,
-        "wind_max": 20.7,
+        "wind_max": 21.4,
         "gust_min": 26.6,
         "gust_max": 28.8
       },
@@ -3544,13 +3762,13 @@
         "precipitation": 0.3,
         "precipitation_min": 0.3,
         "precipitation_max": 0.8,
-        "cloud_cover": 99.0,
+        "cloud_cover": 100.0,
         "wind_kmh": 16.2,
         "gust_kmh": 30.6,
-        "wind_direction": 281.8,
+        "wind_direction": 278.8,
         "wind_min": 11.4,
-        "wind_max": 25.6,
-        "gust_min": 24.1,
+        "wind_max": 25.9,
+        "gust_min": 22.7,
         "gust_max": 34.6
       },
       {
@@ -3560,12 +3778,12 @@
         "precipitation": 0.7,
         "precipitation_min": 0.7,
         "precipitation_max": 1.3,
-        "cloud_cover": 100.0,
+        "cloud_cover": 94.0,
         "wind_kmh": 12.2,
         "gust_kmh": 28.8,
-        "wind_direction": 281.8,
+        "wind_direction": 278.4,
         "wind_min": 11.8,
-        "wind_max": 24.3,
+        "wind_max": 24.7,
         "gust_min": 25.9,
         "gust_max": 35.3
       },
@@ -3576,12 +3794,12 @@
         "precipitation": 0.6,
         "precipitation_min": 0.2,
         "precipitation_max": 0.7,
-        "cloud_cover": 100.0,
+        "cloud_cover": 92.0,
         "wind_kmh": 13.4,
         "gust_kmh": 26.6,
-        "wind_direction": 281.8,
+        "wind_direction": 279.1,
         "wind_min": 12.6,
-        "wind_max": 22.2,
+        "wind_max": 22.5,
         "gust_min": 24.1,
         "gust_max": 33.5
       },
@@ -3598,7 +3816,7 @@
         "wind_direction": 283.2,
         "wind_min": 13.3,
         "wind_max": 22.1,
-        "gust_min": 25.2,
+        "gust_min": 27.0,
         "gust_max": 32.8
       },
       {
@@ -3608,13 +3826,13 @@
         "precipitation": 0.0,
         "precipitation_min": 0.0,
         "precipitation_max": 1.4,
-        "cloud_cover": 85.0,
+        "cloud_cover": 88.0,
         "wind_kmh": 17.3,
         "gust_kmh": 30.2,
-        "wind_direction": 286.5,
+        "wind_direction": 290.9,
         "wind_min": 15.3,
-        "wind_max": 20.5,
-        "gust_min": 23.4,
+        "wind_max": 20.9,
+        "gust_min": 25.2,
         "gust_max": 31.7
       },
       {
@@ -3624,13 +3842,13 @@
         "precipitation": 0.1,
         "precipitation_min": 0.0,
         "precipitation_max": 0.1,
-        "cloud_cover": 93.0,
+        "cloud_cover": 97.0,
         "wind_kmh": 17.7,
         "gust_kmh": 33.1,
-        "wind_direction": 291.5,
+        "wind_direction": 292.9,
         "wind_min": 13.2,
-        "wind_max": 23.6,
-        "gust_min": 22.7,
+        "wind_max": 23.9,
+        "gust_min": 23.8,
         "gust_max": 33.5
       },
       {
@@ -3640,13 +3858,13 @@
         "precipitation": 0.1,
         "precipitation_min": 0.0,
         "precipitation_max": 0.2,
-        "cloud_cover": 92.0,
+        "cloud_cover": 98.0,
         "wind_kmh": 14.5,
         "gust_kmh": 30.6,
-        "wind_direction": 292.9,
+        "wind_direction": 289.4,
         "wind_min": 13.5,
-        "wind_max": 23.6,
-        "gust_min": 25.6,
+        "wind_max": 22.7,
+        "gust_min": 22.7,
         "gust_max": 32.4
       },
       {
@@ -3656,13 +3874,13 @@
         "precipitation": 0.2,
         "precipitation_min": 0.0,
         "precipitation_max": 0.3,
-        "cloud_cover": 98.0,
+        "cloud_cover": 91.0,
         "wind_kmh": 14.3,
         "gust_kmh": 31.0,
-        "wind_direction": 289.5,
+        "wind_direction": 286.0,
         "wind_min": 12.2,
-        "wind_max": 20.7,
-        "gust_min": 26.3,
+        "wind_max": 20.2,
+        "gust_min": 25.2,
         "gust_max": 32.4
       },
       {
@@ -3672,27 +3890,34 @@
         "precipitation": 0.5,
         "precipitation_min": 0.0,
         "precipitation_max": 0.6,
-        "cloud_cover": 82.0,
+        "cloud_cover": 79.0,
         "wind_kmh": 11.8,
-        "gust_kmh": 27.0,
-        "wind_direction": 280.0,
+        "gust_kmh": 22.3,
+        "wind_direction": 286.7,
         "wind_min": 8.4,
-        "wind_max": 18.6,
+        "wind_max": 19.4,
         "gust_min": 20.9,
         "gust_max": 29.2
+      },
+      {
+        "time": "2027-01-01T19:00+01:00",
+        "model_count": 3,
+        "temperature": 13.2,
+        "precipitation": 0.4,
+        "precipitation_min": 0.0,
+        "precipitation_max": 0.7,
+        "cloud_cover": 63.0,
+        "wind_kmh": 12.1,
+        "gust_kmh": 26.3,
+        "wind_direction": 275.7,
+        "wind_min": 8.9,
+        "wind_max": 19.4,
+        "gust_min": 15.8,
+        "gust_max": 28.8
       }
     ],
     "models": {
       "ICON-2I": [
-        {
-          "time": "2026-12-29T19:00+01:00",
-          "temperature": 9.7,
-          "precipitation": 0.0,
-          "cloud_cover": 12.0,
-          "wind_kmh": 8.6,
-          "gust_kmh": 15.1,
-          "wind_direction": 162.0
-        },
         {
           "time": "2026-12-29T20:00+01:00",
           "temperature": 8.9,
@@ -4163,15 +4388,6 @@
         }
       ],
       "DWD ICON": [
-        {
-          "time": "2026-12-29T19:00+01:00",
-          "temperature": 12.7,
-          "precipitation": 0.0,
-          "cloud_cover": 69.0,
-          "wind_kmh": 6.5,
-          "gust_kmh": 10.8,
-          "wind_direction": 161.0
-        },
         {
           "time": "2026-12-29T20:00+01:00",
           "temperature": 11.8,
@@ -4810,33 +5026,33 @@
           "wind_kmh": 8.4,
           "gust_kmh": 20.9,
           "wind_direction": 263.0
+        },
+        {
+          "time": "2027-01-01T19:00+01:00",
+          "temperature": 13.9,
+          "precipitation": 0.0,
+          "cloud_cover": 63.0,
+          "wind_kmh": 8.9,
+          "gust_kmh": 15.8,
+          "wind_direction": 243.0
         }
       ],
       "ECMWF IFS": [
         {
-          "time": "2026-12-29T19:00+01:00",
-          "temperature": 14.6,
-          "precipitation": 0.0,
-          "cloud_cover": 22.0,
-          "wind_kmh": 2.1,
-          "gust_kmh": 9.0,
-          "wind_direction": 75.0
-        },
-        {
           "time": "2026-12-29T20:00+01:00",
           "temperature": 14.6,
           "precipitation": 0.0,
-          "cloud_cover": 35.0,
-          "wind_kmh": 1.8,
+          "cloud_cover": 4.0,
+          "wind_kmh": 5.1,
           "gust_kmh": 6.8,
-          "wind_direction": null
+          "wind_direction": 172.0
         },
         {
           "time": "2026-12-29T21:00+01:00",
           "temperature": 14.3,
           "precipitation": 0.0,
-          "cloud_cover": 23.0,
-          "wind_kmh": 2.9,
+          "cloud_cover": 91.0,
+          "wind_kmh": 8.1,
           "gust_kmh": 7.2,
           "wind_direction": 180.0
         },
@@ -4844,17 +5060,17 @@
           "time": "2026-12-29T22:00+01:00",
           "temperature": 13.3,
           "precipitation": 0.0,
-          "cloud_cover": 30.0,
-          "wind_kmh": 6.5,
+          "cloud_cover": 9.0,
+          "wind_kmh": 9.2,
           "gust_kmh": 11.5,
-          "wind_direction": 186.0
+          "wind_direction": 184.0
         },
         {
           "time": "2026-12-29T23:00+01:00",
           "temperature": 12.4,
           "precipitation": 0.0,
-          "cloud_cover": 94.0,
-          "wind_kmh": 8.6,
+          "cloud_cover": 13.0,
+          "wind_kmh": 9.4,
           "gust_kmh": 14.8,
           "wind_direction": 182.0
         },
@@ -4862,8 +5078,8 @@
           "time": "2026-12-30T00:00+01:00",
           "temperature": 11.8,
           "precipitation": 0.0,
-          "cloud_cover": 19.0,
-          "wind_kmh": 10.3,
+          "cloud_cover": 9.0,
+          "wind_kmh": 9.8,
           "gust_kmh": 16.9,
           "wind_direction": 173.0
         },
@@ -4871,8 +5087,8 @@
           "time": "2026-12-30T01:00+01:00",
           "temperature": 11.6,
           "precipitation": 0.0,
-          "cloud_cover": 15.0,
-          "wind_kmh": 10.6,
+          "cloud_cover": 3.0,
+          "wind_kmh": 10.2,
           "gust_kmh": 18.0,
           "wind_direction": 170.0
         },
@@ -4880,143 +5096,143 @@
           "time": "2026-12-30T02:00+01:00",
           "temperature": 11.9,
           "precipitation": 0.0,
-          "cloud_cover": 10.0,
-          "wind_kmh": 10.4,
+          "cloud_cover": 7.0,
+          "wind_kmh": 8.8,
           "gust_kmh": 17.6,
-          "wind_direction": 171.0
+          "wind_direction": 169.0
         },
         {
           "time": "2026-12-30T03:00+01:00",
           "temperature": 12.1,
           "precipitation": 0.0,
-          "cloud_cover": 13.0,
-          "wind_kmh": 9.6,
+          "cloud_cover": 6.0,
+          "wind_kmh": 7.1,
           "gust_kmh": 16.9,
-          "wind_direction": 176.0
+          "wind_direction": 174.0
         },
         {
           "time": "2026-12-30T04:00+01:00",
           "temperature": 11.9,
           "precipitation": 0.0,
-          "cloud_cover": 13.0,
-          "wind_kmh": 8.1,
+          "cloud_cover": 3.0,
+          "wind_kmh": 5.8,
           "gust_kmh": 16.2,
-          "wind_direction": 185.0
+          "wind_direction": 187.0
         },
         {
           "time": "2026-12-30T05:00+01:00",
           "temperature": 11.6,
           "precipitation": 0.0,
-          "cloud_cover": 13.0,
-          "wind_kmh": 7.1,
+          "cloud_cover": 8.0,
+          "wind_kmh": 6.0,
           "gust_kmh": 14.4,
-          "wind_direction": 189.0
+          "wind_direction": 190.0
         },
         {
           "time": "2026-12-30T06:00+01:00",
           "temperature": 11.7,
           "precipitation": 0.0,
           "cloud_cover": 13.0,
-          "wind_kmh": 6.1,
+          "wind_kmh": 7.7,
           "gust_kmh": 13.3,
-          "wind_direction": 194.0
+          "wind_direction": 191.0
         },
         {
           "time": "2026-12-30T07:00+01:00",
           "temperature": 11.9,
           "precipitation": 0.0,
-          "cloud_cover": 16.0,
-          "wind_kmh": 6.2,
+          "cloud_cover": 19.0,
+          "wind_kmh": 8.3,
           "gust_kmh": 12.2,
-          "wind_direction": 195.0
+          "wind_direction": 191.0
         },
         {
           "time": "2026-12-30T08:00+01:00",
           "temperature": 12.3,
           "precipitation": 0.0,
-          "cloud_cover": 13.0,
-          "wind_kmh": 5.5,
+          "cloud_cover": 18.0,
+          "wind_kmh": 7.3,
           "gust_kmh": 12.2,
-          "wind_direction": 193.0
+          "wind_direction": 190.0
         },
         {
           "time": "2026-12-30T09:00+01:00",
           "temperature": 13.3,
           "precipitation": 0.0,
-          "cloud_cover": 5.0,
-          "wind_kmh": 1.7,
+          "cloud_cover": 23.0,
+          "wind_kmh": 4.1,
           "gust_kmh": 11.2,
-          "wind_direction": null
+          "wind_direction": 195.0
         },
         {
           "time": "2026-12-30T10:00+01:00",
           "temperature": 14.4,
           "precipitation": 0.0,
-          "cloud_cover": 8.0,
-          "wind_kmh": 4.1,
+          "cloud_cover": 9.0,
+          "wind_kmh": 3.6,
           "gust_kmh": 8.3,
-          "wind_direction": 311.0
+          "wind_direction": 303.0
         },
         {
           "time": "2026-12-30T11:00+01:00",
           "temperature": 14.4,
           "precipitation": 0.0,
-          "cloud_cover": 15.0,
-          "wind_kmh": 6.7,
+          "cloud_cover": 5.0,
+          "wind_kmh": 7.0,
           "gust_kmh": 11.5,
-          "wind_direction": 326.0
+          "wind_direction": 328.0
         },
         {
           "time": "2026-12-30T12:00+01:00",
           "temperature": 14.2,
           "precipitation": 0.0,
-          "cloud_cover": 24.0,
-          "wind_kmh": 9.1,
+          "cloud_cover": 5.0,
+          "wind_kmh": 9.4,
           "gust_kmh": 14.4,
-          "wind_direction": 335.0
+          "wind_direction": 336.0
         },
         {
           "time": "2026-12-30T13:00+01:00",
           "temperature": 14.4,
           "precipitation": 0.0,
-          "cloud_cover": 41.0,
-          "wind_kmh": 9.8,
+          "cloud_cover": 23.0,
+          "wind_kmh": 10.1,
           "gust_kmh": 15.5,
-          "wind_direction": 337.0
+          "wind_direction": 338.0
         },
         {
           "time": "2026-12-30T14:00+01:00",
           "temperature": 14.6,
           "precipitation": 0.0,
-          "cloud_cover": 40.0,
-          "wind_kmh": 8.8,
+          "cloud_cover": 32.0,
+          "wind_kmh": 9.1,
           "gust_kmh": 15.5,
-          "wind_direction": 332.0
+          "wind_direction": 333.0
         },
         {
           "time": "2026-12-30T15:00+01:00",
           "temperature": 14.7,
           "precipitation": 0.0,
-          "cloud_cover": 48.0,
-          "wind_kmh": 6.5,
+          "cloud_cover": 31.0,
+          "wind_kmh": 7.3,
           "gust_kmh": 14.4,
-          "wind_direction": 326.0
+          "wind_direction": 330.0
         },
         {
           "time": "2026-12-30T16:00+01:00",
           "temperature": 14.6,
           "precipitation": 0.0,
-          "cloud_cover": 45.0,
-          "wind_kmh": 3.4,
+          "cloud_cover": 24.0,
+          "wind_kmh": 5.0,
           "gust_kmh": 11.9,
-          "wind_direction": 328.0
+          "wind_direction": 339.0
         },
         {
           "time": "2026-12-30T17:00+01:00",
           "temperature": 14.4,
           "precipitation": 0.0,
-          "cloud_cover": 48.0,
-          "wind_kmh": 1.8,
+          "cloud_cover": 20.0,
+          "wind_kmh": 1.4,
           "gust_kmh": 7.9,
           "wind_direction": null
         },
@@ -5024,35 +5240,35 @@
           "time": "2026-12-30T18:00+01:00",
           "temperature": 14.1,
           "precipitation": 0.0,
-          "cloud_cover": 42.0,
-          "wind_kmh": 5.0,
+          "cloud_cover": 15.0,
+          "wind_kmh": 3.6,
           "gust_kmh": 9.7,
-          "wind_direction": 206.0
+          "wind_direction": 217.0
         },
         {
           "time": "2026-12-30T19:00+01:00",
           "temperature": 13.8,
           "precipitation": 0.0,
-          "cloud_cover": 97.0,
-          "wind_kmh": 7.3,
+          "cloud_cover": 9.0,
+          "wind_kmh": 5.5,
           "gust_kmh": 12.2,
-          "wind_direction": 200.0
+          "wind_direction": 207.0
         },
         {
           "time": "2026-12-30T20:00+01:00",
           "temperature": 14.1,
           "precipitation": 0.0,
-          "cloud_cover": 25.0,
-          "wind_kmh": 9.8,
+          "cloud_cover": 9.0,
+          "wind_kmh": 7.8,
           "gust_kmh": 15.1,
-          "wind_direction": 185.0
+          "wind_direction": 187.0
         },
         {
           "time": "2026-12-30T21:00+01:00",
           "temperature": 13.9,
           "precipitation": 0.0,
-          "cloud_cover": 46.0,
-          "wind_kmh": 11.5,
+          "cloud_cover": 23.0,
+          "wind_kmh": 9.5,
           "gust_kmh": 17.6,
           "wind_direction": 180.0
         },
@@ -5060,7 +5276,7 @@
           "time": "2026-12-30T22:00+01:00",
           "temperature": 13.6,
           "precipitation": 0.0,
-          "cloud_cover": 55.0,
+          "cloud_cover": 45.0,
           "wind_kmh": 11.9,
           "gust_kmh": 18.4,
           "wind_direction": 182.0
@@ -5069,8 +5285,8 @@
           "time": "2026-12-30T23:00+01:00",
           "temperature": 13.9,
           "precipitation": 0.0,
-          "cloud_cover": 46.0,
-          "wind_kmh": 12.1,
+          "cloud_cover": 50.0,
+          "wind_kmh": 12.8,
           "gust_kmh": 18.4,
           "wind_direction": 183.0
         },
@@ -5078,35 +5294,35 @@
           "time": "2026-12-31T00:00+01:00",
           "temperature": 13.8,
           "precipitation": 0.0,
-          "cloud_cover": 52.0,
-          "wind_kmh": 11.5,
+          "cloud_cover": 37.0,
+          "wind_kmh": 12.4,
           "gust_kmh": 18.4,
-          "wind_direction": 183.0
+          "wind_direction": 182.0
         },
         {
           "time": "2026-12-31T01:00+01:00",
           "temperature": 13.1,
           "precipitation": 0.0,
-          "cloud_cover": 62.0,
-          "wind_kmh": 11.2,
+          "cloud_cover": 45.0,
+          "wind_kmh": 11.9,
           "gust_kmh": 18.0,
-          "wind_direction": 176.0
+          "wind_direction": 177.0
         },
         {
           "time": "2026-12-31T02:00+01:00",
           "temperature": 12.7,
           "precipitation": 0.0,
-          "cloud_cover": 49.0,
-          "wind_kmh": 10.9,
+          "cloud_cover": 45.0,
+          "wind_kmh": 11.8,
           "gust_kmh": 18.0,
-          "wind_direction": 173.0
+          "wind_direction": 174.0
         },
         {
           "time": "2026-12-31T03:00+01:00",
           "temperature": 11.9,
           "precipitation": 0.0,
-          "cloud_cover": 57.0,
-          "wind_kmh": 11.8,
+          "cloud_cover": 66.0,
+          "wind_kmh": 11.7,
           "gust_kmh": 18.7,
           "wind_direction": 171.0
         },
@@ -5114,17 +5330,17 @@
           "time": "2026-12-31T04:00+01:00",
           "temperature": 12.0,
           "precipitation": 0.0,
-          "cloud_cover": 79.0,
-          "wind_kmh": 11.8,
+          "cloud_cover": 89.0,
+          "wind_kmh": 10.2,
           "gust_kmh": 19.1,
-          "wind_direction": 174.0
+          "wind_direction": 173.0
         },
         {
           "time": "2026-12-31T05:00+01:00",
           "temperature": 12.4,
           "precipitation": 0.0,
-          "cloud_cover": 96.0,
-          "wind_kmh": 11.3,
+          "cloud_cover": 94.0,
+          "wind_kmh": 10.3,
           "gust_kmh": 19.1,
           "wind_direction": 179.0
         },
@@ -5132,8 +5348,8 @@
           "time": "2026-12-31T06:00+01:00",
           "temperature": 12.4,
           "precipitation": 0.0,
-          "cloud_cover": 99.0,
-          "wind_kmh": 11.2,
+          "cloud_cover": 98.0,
+          "wind_kmh": 11.7,
           "gust_kmh": 18.0,
           "wind_direction": 184.0
         },
@@ -5142,7 +5358,7 @@
           "temperature": 12.1,
           "precipitation": 0.0,
           "cloud_cover": 98.0,
-          "wind_kmh": 12.4,
+          "wind_kmh": 12.8,
           "gust_kmh": 19.4,
           "wind_direction": 181.0
         },
@@ -5150,8 +5366,8 @@
           "time": "2026-12-31T08:00+01:00",
           "temperature": 12.6,
           "precipitation": 0.0,
-          "cloud_cover": 94.0,
-          "wind_kmh": 12.6,
+          "cloud_cover": 95.0,
+          "wind_kmh": 13.0,
           "gust_kmh": 20.2,
           "wind_direction": 177.0
         },
@@ -5159,8 +5375,8 @@
           "time": "2026-12-31T09:00+01:00",
           "temperature": 14.3,
           "precipitation": 0.0,
-          "cloud_cover": 84.0,
-          "wind_kmh": 8.7,
+          "cloud_cover": 83.0,
+          "wind_kmh": 9.4,
           "gust_kmh": 19.8,
           "wind_direction": 172.0
         },
@@ -5168,71 +5384,71 @@
           "time": "2026-12-31T10:00+01:00",
           "temperature": 16.1,
           "precipitation": 0.0,
-          "cloud_cover": 69.0,
-          "wind_kmh": 4.6,
+          "cloud_cover": 65.0,
+          "wind_kmh": 4.3,
           "gust_kmh": 14.4,
-          "wind_direction": 159.0
+          "wind_direction": 158.0
         },
         {
           "time": "2026-12-31T11:00+01:00",
           "temperature": 16.7,
           "precipitation": 0.0,
-          "cloud_cover": 57.0,
-          "wind_kmh": 3.2,
+          "cloud_cover": 70.0,
+          "wind_kmh": 3.7,
           "gust_kmh": 9.0,
-          "wind_direction": 133.0
+          "wind_direction": 141.0
         },
         {
           "time": "2026-12-31T12:00+01:00",
           "temperature": 17.0,
           "precipitation": 0.0,
-          "cloud_cover": 58.0,
+          "cloud_cover": 39.0,
           "wind_kmh": 4.0,
           "gust_kmh": 7.6,
-          "wind_direction": 80.0
+          "wind_direction": 98.0
         },
         {
           "time": "2026-12-31T13:00+01:00",
           "temperature": 17.1,
           "precipitation": 0.0,
-          "cloud_cover": 52.0,
-          "wind_kmh": 6.3,
+          "cloud_cover": 30.0,
+          "wind_kmh": 5.9,
           "gust_kmh": 10.1,
-          "wind_direction": 66.0
+          "wind_direction": 76.0
         },
         {
           "time": "2026-12-31T14:00+01:00",
           "temperature": 17.1,
           "precipitation": 0.0,
-          "cloud_cover": 25.0,
+          "cloud_cover": 12.0,
           "wind_kmh": 7.2,
           "gust_kmh": 11.2,
-          "wind_direction": 86.0
+          "wind_direction": 91.0
         },
         {
           "time": "2026-12-31T15:00+01:00",
           "temperature": 17.1,
           "precipitation": 0.0,
-          "cloud_cover": 41.0,
-          "wind_kmh": 8.0,
+          "cloud_cover": 53.0,
+          "wind_kmh": 8.1,
           "gust_kmh": 11.9,
-          "wind_direction": 104.0
+          "wind_direction": 107.0
         },
         {
           "time": "2026-12-31T16:00+01:00",
           "temperature": 16.8,
           "precipitation": 0.0,
-          "cloud_cover": 53.0,
-          "wind_kmh": 7.5,
+          "cloud_cover": 73.0,
+          "wind_kmh": 7.6,
           "gust_kmh": 12.2,
-          "wind_direction": 114.0
+          "wind_direction": 115.0
         },
         {
           "time": "2026-12-31T17:00+01:00",
           "temperature": 16.1,
           "precipitation": 0.0,
-          "cloud_cover": 62.0,
-          "wind_kmh": 8.2,
+          "cloud_cover": 71.0,
+          "wind_kmh": 8.3,
           "gust_kmh": 12.6,
           "wind_direction": 147.0
         },
@@ -5240,17 +5456,17 @@
           "time": "2026-12-31T18:00+01:00",
           "temperature": 15.6,
           "precipitation": 0.0,
-          "cloud_cover": 54.0,
-          "wind_kmh": 9.2,
+          "cloud_cover": 70.0,
+          "wind_kmh": 8.6,
           "gust_kmh": 14.0,
-          "wind_direction": 169.0
+          "wind_direction": 168.0
         },
         {
           "time": "2026-12-31T19:00+01:00",
           "temperature": 15.1,
           "precipitation": 0.0,
-          "cloud_cover": 71.0,
-          "wind_kmh": 9.6,
+          "cloud_cover": 80.0,
+          "wind_kmh": 9.2,
           "gust_kmh": 14.8,
           "wind_direction": 168.0
         },
@@ -5259,16 +5475,16 @@
           "temperature": 14.8,
           "precipitation": 0.0,
           "cloud_cover": 73.0,
-          "wind_kmh": 10.7,
+          "wind_kmh": 11.4,
           "gust_kmh": 16.2,
-          "wind_direction": 166.0
+          "wind_direction": 167.0
         },
         {
           "time": "2026-12-31T21:00+01:00",
           "temperature": 14.7,
           "precipitation": 0.0,
-          "cloud_cover": 67.0,
-          "wind_kmh": 12.3,
+          "cloud_cover": 78.0,
+          "wind_kmh": 12.8,
           "gust_kmh": 18.0,
           "wind_direction": 166.0
         },
@@ -5276,8 +5492,8 @@
           "time": "2026-12-31T22:00+01:00",
           "temperature": 14.7,
           "precipitation": 0.0,
-          "cloud_cover": 73.0,
-          "wind_kmh": 12.4,
+          "cloud_cover": 70.0,
+          "wind_kmh": 12.3,
           "gust_kmh": 18.4,
           "wind_direction": 166.0
         },
@@ -5285,8 +5501,8 @@
           "time": "2026-12-31T23:00+01:00",
           "temperature": 14.7,
           "precipitation": 0.0,
-          "cloud_cover": 74.0,
-          "wind_kmh": 11.9,
+          "cloud_cover": 73.0,
+          "wind_kmh": 11.6,
           "gust_kmh": 18.4,
           "wind_direction": 176.0
         },
@@ -5294,17 +5510,17 @@
           "time": "2027-01-01T00:00+01:00",
           "temperature": 14.9,
           "precipitation": 0.0,
-          "cloud_cover": 69.0,
-          "wind_kmh": 10.8,
+          "cloud_cover": 86.0,
+          "wind_kmh": 12.1,
           "gust_kmh": 17.6,
-          "wind_direction": 184.0
+          "wind_direction": 183.0
         },
         {
           "time": "2027-01-01T01:00+01:00",
           "temperature": 15.3,
           "precipitation": 0.0,
           "cloud_cover": 95.0,
-          "wind_kmh": 11.2,
+          "wind_kmh": 12.4,
           "gust_kmh": 16.6,
           "wind_direction": 181.0
         },
@@ -5312,100 +5528,100 @@
           "time": "2027-01-01T02:00+01:00",
           "temperature": 16.1,
           "precipitation": 0.0,
-          "cloud_cover": 97.0,
-          "wind_kmh": 10.6,
+          "cloud_cover": 77.0,
+          "wind_kmh": 10.1,
           "gust_kmh": 16.6,
-          "wind_direction": 203.0
+          "wind_direction": 204.0
         },
         {
           "time": "2027-01-01T03:00+01:00",
           "temperature": 16.2,
           "precipitation": 0.0,
-          "cloud_cover": 98.0,
-          "wind_kmh": 11.2,
+          "cloud_cover": 84.0,
+          "wind_kmh": 12.5,
           "gust_kmh": 16.2,
-          "wind_direction": 226.0
+          "wind_direction": 220.0
         },
         {
           "time": "2027-01-01T04:00+01:00",
           "temperature": 16.0,
           "precipitation": 0.0,
-          "cloud_cover": 97.0,
-          "wind_kmh": 9.7,
+          "cloud_cover": 77.0,
+          "wind_kmh": 12.4,
           "gust_kmh": 15.8,
-          "wind_direction": 214.0
+          "wind_direction": 206.0
         },
         {
           "time": "2027-01-01T05:00+01:00",
           "temperature": 16.0,
           "precipitation": 0.0,
-          "cloud_cover": 96.0,
-          "wind_kmh": 10.8,
+          "cloud_cover": 89.0,
+          "wind_kmh": 10.9,
           "gust_kmh": 15.5,
-          "wind_direction": 208.0
+          "wind_direction": 207.0
         },
         {
           "time": "2027-01-01T06:00+01:00",
           "temperature": 16.1,
           "precipitation": 0.0,
-          "cloud_cover": 95.0,
-          "wind_kmh": 12.5,
+          "cloud_cover": 91.0,
+          "wind_kmh": 11.2,
           "gust_kmh": 17.3,
-          "wind_direction": 224.0
+          "wind_direction": 230.0
         },
         {
           "time": "2027-01-01T07:00+01:00",
           "temperature": 16.3,
           "precipitation": 0.0,
-          "cloud_cover": 100.0,
-          "wind_kmh": 14.0,
+          "cloud_cover": 94.0,
+          "wind_kmh": 13.1,
           "gust_kmh": 19.4,
-          "wind_direction": 246.0
+          "wind_direction": 257.0
         },
         {
           "time": "2027-01-01T08:00+01:00",
           "temperature": 16.1,
           "precipitation": 0.0,
-          "cloud_cover": 96.0,
-          "wind_kmh": 15.3,
+          "cloud_cover": 98.0,
+          "wind_kmh": 15.2,
           "gust_kmh": 20.9,
-          "wind_direction": 261.0
+          "wind_direction": 266.0
         },
         {
           "time": "2027-01-01T09:00+01:00",
           "temperature": 15.6,
           "precipitation": 0.0,
-          "cloud_cover": 91.0,
-          "wind_kmh": 20.7,
+          "cloud_cover": 100.0,
+          "wind_kmh": 21.4,
           "gust_kmh": 26.6,
-          "wind_direction": 271.0
+          "wind_direction": 255.0
         },
         {
           "time": "2027-01-01T10:00+01:00",
           "temperature": 14.8,
           "precipitation": 0.3,
-          "cloud_cover": 91.0,
-          "wind_kmh": 25.6,
+          "cloud_cover": 100.0,
+          "wind_kmh": 25.9,
           "gust_kmh": 34.6,
-          "wind_direction": 270.0
+          "wind_direction": 261.0
         },
         {
           "time": "2027-01-01T11:00+01:00",
           "temperature": 15.0,
           "precipitation": 0.7,
-          "cloud_cover": 100.0,
-          "wind_kmh": 24.3,
+          "cloud_cover": 90.0,
+          "wind_kmh": 24.7,
           "gust_kmh": 35.3,
-          "wind_direction": 270.0
+          "wind_direction": 260.0
         },
         {
           "time": "2027-01-01T12:00+01:00",
           "temperature": 14.6,
           "precipitation": 0.2,
-          "cloud_cover": 100.0,
-          "wind_kmh": 22.2,
+          "cloud_cover": 86.0,
+          "wind_kmh": 22.5,
           "gust_kmh": 33.5,
-          "wind_direction": 268.0
+          "wind_direction": 260.0
         },
         {
           "time": "2027-01-01T13:00+01:00",
@@ -5420,65 +5636,65 @@
           "time": "2027-01-01T14:00+01:00",
           "temperature": 14.6,
           "precipitation": 1.4,
-          "cloud_cover": 85.0,
-          "wind_kmh": 20.5,
+          "cloud_cover": 88.0,
+          "wind_kmh": 20.9,
           "gust_kmh": 31.7,
-          "wind_direction": 267.0
+          "wind_direction": 280.0
         },
         {
           "time": "2027-01-01T15:00+01:00",
           "temperature": 15.2,
           "precipitation": 0.1,
-          "cloud_cover": 80.0,
-          "wind_kmh": 23.6,
+          "cloud_cover": 97.0,
+          "wind_kmh": 23.9,
           "gust_kmh": 33.5,
-          "wind_direction": 280.0
+          "wind_direction": 284.0
         },
         {
           "time": "2027-01-01T16:00+01:00",
           "temperature": 15.0,
           "precipitation": 0.2,
-          "cloud_cover": 92.0,
-          "wind_kmh": 23.6,
+          "cloud_cover": 98.0,
+          "wind_kmh": 22.7,
           "gust_kmh": 32.4,
-          "wind_direction": 287.0
+          "wind_direction": 277.0
         },
         {
           "time": "2027-01-01T17:00+01:00",
           "temperature": 14.1,
           "precipitation": 0.3,
-          "cloud_cover": 98.0,
-          "wind_kmh": 20.7,
+          "cloud_cover": 91.0,
+          "wind_kmh": 20.2,
           "gust_kmh": 32.4,
-          "wind_direction": 284.0
+          "wind_direction": 274.0
         },
         {
           "time": "2027-01-01T18:00+01:00",
           "temperature": 13.9,
           "precipitation": 0.5,
-          "cloud_cover": 82.0,
-          "wind_kmh": 18.6,
+          "cloud_cover": 79.0,
+          "wind_kmh": 19.4,
           "gust_kmh": 29.2,
-          "wind_direction": 268.0
+          "wind_direction": 287.0
+        },
+        {
+          "time": "2027-01-01T19:00+01:00",
+          "temperature": 13.2,
+          "precipitation": 0.7,
+          "cloud_cover": 63.0,
+          "wind_kmh": 19.4,
+          "gust_kmh": 28.8,
+          "wind_direction": 277.0
         }
       ],
       "NOAA GFS": [
-        {
-          "time": "2026-12-29T19:00+01:00",
-          "temperature": 11.0,
-          "precipitation": 0.0,
-          "cloud_cover": 0.0,
-          "wind_kmh": 5.2,
-          "gust_kmh": 5.0,
-          "wind_direction": 168.0
-        },
         {
           "time": "2026-12-29T20:00+01:00",
           "temperature": 10.9,
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 5.8,
-          "gust_kmh": 5.4,
+          "gust_kmh": 5.0,
           "wind_direction": 180.0
         },
         {
@@ -5487,7 +5703,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 5.4,
-          "gust_kmh": 5.8,
+          "gust_kmh": 5.0,
           "wind_direction": 180.0
         },
         {
@@ -5496,7 +5712,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 4.5,
-          "gust_kmh": 6.1,
+          "gust_kmh": 5.8,
           "wind_direction": 166.0
         },
         {
@@ -5505,7 +5721,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 5.5,
-          "gust_kmh": 6.1,
+          "gust_kmh": 6.5,
           "wind_direction": 169.0
         },
         {
@@ -5514,7 +5730,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 6.2,
-          "gust_kmh": 6.1,
+          "gust_kmh": 6.8,
           "wind_direction": 170.0
         },
         {
@@ -5523,7 +5739,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 6.2,
-          "gust_kmh": 5.0,
+          "gust_kmh": 6.1,
           "wind_direction": 173.0
         },
         {
@@ -5532,7 +5748,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 5.4,
-          "gust_kmh": 4.3,
+          "gust_kmh": 5.8,
           "wind_direction": 172.0
         },
         {
@@ -5541,7 +5757,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 5.8,
-          "gust_kmh": 4.0,
+          "gust_kmh": 5.4,
           "wind_direction": 180.0
         },
         {
@@ -5550,7 +5766,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 6.2,
-          "gust_kmh": 4.0,
+          "gust_kmh": 5.4,
           "wind_direction": 187.0
         },
         {
@@ -5559,7 +5775,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 5.8,
-          "gust_kmh": 3.2,
+          "gust_kmh": 4.7,
           "wind_direction": 187.0
         },
         {
@@ -5568,7 +5784,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 5.1,
-          "gust_kmh": 3.2,
+          "gust_kmh": 4.3,
           "wind_direction": 184.0
         },
         {
@@ -5577,7 +5793,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 5.8,
-          "gust_kmh": 3.6,
+          "gust_kmh": 4.7,
           "wind_direction": 187.0
         },
         {
@@ -5586,7 +5802,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 6.8,
-          "gust_kmh": 4.3,
+          "gust_kmh": 5.0,
           "wind_direction": 180.0
         },
         {
@@ -5595,7 +5811,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 5.9,
-          "gust_kmh": 4.0,
+          "gust_kmh": 4.7,
           "wind_direction": 169.0
         },
         {
@@ -5622,7 +5838,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 1.5,
-          "gust_kmh": 7.6,
+          "gust_kmh": 7.2,
           "wind_direction": null
         },
         {
@@ -5631,7 +5847,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 3.6,
-          "gust_kmh": 9.0,
+          "gust_kmh": 8.3,
           "wind_direction": 45.0
         },
         {
@@ -5640,7 +5856,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 4.8,
-          "gust_kmh": 9.4,
+          "gust_kmh": 8.6,
           "wind_direction": 27.0
         },
         {
@@ -5658,7 +5874,7 @@
           "precipitation": 0.0,
           "cloud_cover": 6.0,
           "wind_kmh": 5.2,
-          "gust_kmh": 7.2,
+          "gust_kmh": 7.9,
           "wind_direction": 16.0
         },
         {
@@ -5667,7 +5883,7 @@
           "precipitation": 0.0,
           "cloud_cover": 6.0,
           "wind_kmh": 2.8,
-          "gust_kmh": 6.8,
+          "gust_kmh": 7.6,
           "wind_direction": 50.0
         },
         {
@@ -5694,7 +5910,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 4.3,
-          "gust_kmh": 5.4,
+          "gust_kmh": 5.0,
           "wind_direction": 156.0
         },
         {
@@ -5703,7 +5919,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 5.0,
-          "gust_kmh": 6.1,
+          "gust_kmh": 5.4,
           "wind_direction": 180.0
         },
         {
@@ -5712,7 +5928,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 5.9,
-          "gust_kmh": 5.8,
+          "gust_kmh": 6.5,
           "wind_direction": 191.0
         },
         {
@@ -5721,7 +5937,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 6.1,
-          "gust_kmh": 6.1,
+          "gust_kmh": 7.2,
           "wind_direction": 183.0
         },
         {
@@ -5730,7 +5946,7 @@
           "precipitation": 0.0,
           "cloud_cover": 0.0,
           "wind_kmh": 6.6,
-          "gust_kmh": 6.1,
+          "gust_kmh": 7.2,
           "wind_direction": 167.0
         },
         {
@@ -5739,7 +5955,7 @@
           "precipitation": 0.0,
           "cloud_cover": 7.0,
           "wind_kmh": 6.7,
-          "gust_kmh": 6.8,
+          "gust_kmh": 7.2,
           "wind_direction": 164.0
         },
         {
@@ -5748,7 +5964,7 @@
           "precipitation": 0.0,
           "cloud_cover": 12.0,
           "wind_kmh": 7.5,
-          "gust_kmh": 7.6,
+          "gust_kmh": 8.6,
           "wind_direction": 163.0
         },
         {
@@ -5766,7 +5982,7 @@
           "precipitation": 0.0,
           "cloud_cover": 49.0,
           "wind_kmh": 8.0,
-          "gust_kmh": 9.7,
+          "gust_kmh": 10.4,
           "wind_direction": 153.0
         },
         {
@@ -5775,7 +5991,7 @@
           "precipitation": 0.0,
           "cloud_cover": 80.0,
           "wind_kmh": 8.4,
-          "gust_kmh": 9.7,
+          "gust_kmh": 10.1,
           "wind_direction": 155.0
         },
         {
@@ -5784,7 +6000,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 9.0,
-          "gust_kmh": 11.2,
+          "gust_kmh": 10.8,
           "wind_direction": 151.0
         },
         {
@@ -5793,7 +6009,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 9.0,
-          "gust_kmh": 12.6,
+          "gust_kmh": 10.8,
           "wind_direction": 151.0
         },
         {
@@ -5802,7 +6018,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 10.3,
-          "gust_kmh": 13.7,
+          "gust_kmh": 13.3,
           "wind_direction": 151.0
         },
         {
@@ -5811,7 +6027,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 10.3,
-          "gust_kmh": 13.3,
+          "gust_kmh": 13.0,
           "wind_direction": 151.0
         },
         {
@@ -5829,7 +6045,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 9.1,
-          "gust_kmh": 10.1,
+          "gust_kmh": 9.4,
           "wind_direction": 146.0
         },
         {
@@ -5838,7 +6054,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 8.4,
-          "gust_kmh": 8.6,
+          "gust_kmh": 6.1,
           "wind_direction": 140.0
         },
         {
@@ -5847,7 +6063,7 @@
           "precipitation": 0.0,
           "cloud_cover": 96.0,
           "wind_kmh": 8.7,
-          "gust_kmh": 6.1,
+          "gust_kmh": 5.8,
           "wind_direction": 135.0
         },
         {
@@ -5856,7 +6072,7 @@
           "precipitation": 0.0,
           "cloud_cover": 91.0,
           "wind_kmh": 6.1,
-          "gust_kmh": 7.6,
+          "gust_kmh": 8.6,
           "wind_direction": 130.0
         },
         {
@@ -5865,7 +6081,7 @@
           "precipitation": 0.0,
           "cloud_cover": 75.0,
           "wind_kmh": 4.9,
-          "gust_kmh": 8.3,
+          "gust_kmh": 8.6,
           "wind_direction": 126.0
         },
         {
@@ -5874,7 +6090,7 @@
           "precipitation": 0.0,
           "cloud_cover": 19.0,
           "wind_kmh": 4.4,
-          "gust_kmh": 7.9,
+          "gust_kmh": 7.2,
           "wind_direction": 125.0
         },
         {
@@ -5892,7 +6108,7 @@
           "precipitation": 0.0,
           "cloud_cover": 46.0,
           "wind_kmh": 8.7,
-          "gust_kmh": 10.4,
+          "gust_kmh": 9.0,
           "wind_direction": 175.0
         },
         {
@@ -5901,7 +6117,7 @@
           "precipitation": 0.0,
           "cloud_cover": 79.0,
           "wind_kmh": 9.0,
-          "gust_kmh": 10.1,
+          "gust_kmh": 9.7,
           "wind_direction": 180.0
         },
         {
@@ -5910,7 +6126,7 @@
           "precipitation": 0.0,
           "cloud_cover": 54.0,
           "wind_kmh": 8.7,
-          "gust_kmh": 11.2,
+          "gust_kmh": 11.5,
           "wind_direction": 185.0
         },
         {
@@ -5919,7 +6135,7 @@
           "precipitation": 0.0,
           "cloud_cover": 88.0,
           "wind_kmh": 8.3,
-          "gust_kmh": 10.4,
+          "gust_kmh": 10.1,
           "wind_direction": 180.0
         },
         {
@@ -5928,7 +6144,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 7.2,
-          "gust_kmh": 11.5,
+          "gust_kmh": 9.7,
           "wind_direction": 180.0
         },
         {
@@ -5937,7 +6153,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 7.2,
-          "gust_kmh": 10.4,
+          "gust_kmh": 10.8,
           "wind_direction": 177.0
         },
         {
@@ -5955,7 +6171,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 6.2,
-          "gust_kmh": 6.5,
+          "gust_kmh": 4.3,
           "wind_direction": 187.0
         },
         {
@@ -5964,7 +6180,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 2.8,
-          "gust_kmh": 4.0,
+          "gust_kmh": 1.1,
           "wind_direction": 230.0
         },
         {
@@ -5973,7 +6189,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 4.8,
-          "gust_kmh": 3.6,
+          "gust_kmh": 2.2,
           "wind_direction": 312.0
         },
         {
@@ -5982,7 +6198,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 5.5,
-          "gust_kmh": 5.0,
+          "gust_kmh": 4.7,
           "wind_direction": 302.0
         },
         {
@@ -5991,7 +6207,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 5.6,
-          "gust_kmh": 5.0,
+          "gust_kmh": 8.3,
           "wind_direction": 297.0
         },
         {
@@ -6000,7 +6216,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 5.6,
-          "gust_kmh": 5.0,
+          "gust_kmh": 12.6,
           "wind_direction": 297.0
         },
         {
@@ -6009,7 +6225,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 6.1,
-          "gust_kmh": 9.4,
+          "gust_kmh": 20.5,
           "wind_direction": 298.0
         },
         {
@@ -6018,7 +6234,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 8.6,
-          "gust_kmh": 25.6,
+          "gust_kmh": 30.2,
           "wind_direction": 303.0
         },
         {
@@ -6027,7 +6243,7 @@
           "precipitation": 0.1,
           "cloud_cover": 100.0,
           "wind_kmh": 10.9,
-          "gust_kmh": 28.1,
+          "gust_kmh": 28.4,
           "wind_direction": 304.0
         },
         {
@@ -6036,7 +6252,7 @@
           "precipitation": 0.8,
           "cloud_cover": 100.0,
           "wind_kmh": 11.4,
-          "gust_kmh": 24.1,
+          "gust_kmh": 22.7,
           "wind_direction": 305.0
         },
         {
@@ -6063,7 +6279,7 @@
           "precipitation": 0.0,
           "cloud_cover": 100.0,
           "wind_kmh": 13.3,
-          "gust_kmh": 25.2,
+          "gust_kmh": 27.0,
           "wind_direction": 308.0
         },
         {
@@ -6072,7 +6288,7 @@
           "precipitation": 0.0,
           "cloud_cover": 90.0,
           "wind_kmh": 15.3,
-          "gust_kmh": 23.4,
+          "gust_kmh": 25.2,
           "wind_direction": 311.0
         },
         {
@@ -6081,7 +6297,7 @@
           "precipitation": 0.1,
           "cloud_cover": 99.0,
           "wind_kmh": 13.2,
-          "gust_kmh": 22.7,
+          "gust_kmh": 23.8,
           "wind_direction": 313.0
         },
         {
@@ -6090,7 +6306,7 @@
           "precipitation": 0.1,
           "cloud_cover": 100.0,
           "wind_kmh": 13.5,
-          "gust_kmh": 25.6,
+          "gust_kmh": 22.7,
           "wind_direction": 316.0
         },
         {
@@ -6099,7 +6315,7 @@
           "precipitation": 0.2,
           "cloud_cover": 100.0,
           "wind_kmh": 14.3,
-          "gust_kmh": 26.3,
+          "gust_kmh": 25.2,
           "wind_direction": 315.0
         },
         {
@@ -6108,8 +6324,17 @@
           "precipitation": 0.6,
           "cloud_cover": 100.0,
           "wind_kmh": 11.8,
-          "gust_kmh": 27.0,
+          "gust_kmh": 22.3,
           "wind_direction": 310.0
+        },
+        {
+          "time": "2027-01-01T19:00+01:00",
+          "temperature": 11.4,
+          "precipitation": 0.4,
+          "cloud_cover": 100.0,
+          "wind_kmh": 12.1,
+          "gust_kmh": 26.3,
+          "wind_direction": 307.0
         }
       ]
     },
@@ -7033,7 +7258,7 @@
     "source_url": "https://openwaters.io/ais/",
     "license_url": "https://openwaters.io/ais/#license",
     "attribution": "Open Waters AIS e ricevitori volontari (condizioni ODbL/CC0)",
-    "retrieved_at": "2026-12-29T19:45:19+01:00",
+    "retrieved_at": "2026-12-29T20:02:28+01:00",
     "status": "ok",
     "coverage": "observed",
     "bounds": [
@@ -7047,84 +7272,126 @@
       ]
     ],
     "max_position_age_minutes": 30,
-    "recent_count": 44,
-    "excluded_other_sources": 1,
+    "recent_count": 43,
+    "excluded_other_sources": 0,
     "note": "Conteggi diagnostici, non posizioni delle navi. Il browser legge direttamente la fonte. Non idoneo alla navigazione."
   },
   "local_precipitation": {
-    "generated_at": "2026-12-29T19:45:21+01:00",
-    "status": "unavailable",
-    "label": "Dato radar locale non disponibile: pioggia non verificabile",
-    "observation_valid": false,
-    "coverage_status": "unavailable",
+    "generated_at": "2026-12-29T20:02:30+01:00",
+    "status": "dry",
+    "label": "Nessuna pioggia locale rilevata ora",
+    "observation_valid": true,
+    "coverage_status": "verified",
     "observation_basis": "Radar-DPC multi-raggio 1/3/5 km + persistenza temporale",
     "point_measurement_available": false,
-    "radar_point_pixel_available": false,
+    "radar_point_pixel_available": true,
     "area_values_are_not_point_measurements": true,
     "last_detected_at": null,
-    "current_detection_basis": "copertura radar locale non verificabile: campioni SRI mancanti o obsoleti",
-    "recent_accumulation_signal": null,
+    "current_detection_basis": "nessun segnale radar locale coerente",
+    "recent_accumulation_signal": false,
     "radar": {
       "sri": {
-        "timestamp": null,
-        "age_minutes": null,
+        "timestamp": "2026-12-29T19:50+01:00",
+        "age_minutes": 12.50075810139974,
         "1": {
-          "point": null,
-          "max": null,
-          "mean": null,
-          "p90": null,
-          "count": null,
-          "coverage": "unknown",
-          "diagnostics": {}
+          "point": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "p90": 0.0,
+          "count": 12,
+          "coverage": "valid_pixels",
+          "diagnostics": {
+            "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+            "raster_width": 1200,
+            "raster_height": 1400,
+            "raster_nodata_defined": false,
+            "window_pixels": 12,
+            "valid_pixels": 12
+          }
         },
         "3": {
-          "point": null,
-          "max": null,
-          "mean": null,
-          "p90": null,
-          "count": null,
-          "coverage": "unknown",
-          "diagnostics": {}
+          "point": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "p90": 0.0,
+          "count": 56,
+          "coverage": "valid_pixels",
+          "diagnostics": {
+            "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+            "raster_width": 1200,
+            "raster_height": 1400,
+            "raster_nodata_defined": false,
+            "window_pixels": 56,
+            "valid_pixels": 56
+          }
         },
         "5": {
-          "point": null,
-          "max": null,
-          "mean": null,
-          "p90": null,
-          "count": null,
-          "coverage": "unknown",
-          "diagnostics": {}
+          "point": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "p90": 0.0,
+          "count": 144,
+          "coverage": "valid_pixels",
+          "diagnostics": {
+            "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+            "raster_width": 1200,
+            "raster_height": 1400,
+            "raster_nodata_defined": false,
+            "window_pixels": 144,
+            "valid_pixels": 144
+          }
         }
       },
       "srt1": {
-        "timestamp": null,
-        "age_minutes": null,
+        "timestamp": "2026-12-29T19:50+01:00",
+        "age_minutes": 12.50075810139974,
         "1": {
-          "point": null,
-          "max": null,
-          "mean": null,
-          "p90": null,
-          "count": null,
-          "coverage": "unknown",
-          "diagnostics": {}
+          "point": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "p90": 0.0,
+          "count": 12,
+          "coverage": "valid_pixels",
+          "diagnostics": {
+            "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+            "raster_width": 1200,
+            "raster_height": 1400,
+            "raster_nodata_defined": false,
+            "window_pixels": 12,
+            "valid_pixels": 12
+          }
         },
         "3": {
-          "point": null,
-          "max": null,
-          "mean": null,
-          "p90": null,
-          "count": null,
-          "coverage": "unknown",
-          "diagnostics": {}
+          "point": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "p90": 0.0,
+          "count": 56,
+          "coverage": "valid_pixels",
+          "diagnostics": {
+            "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+            "raster_width": 1200,
+            "raster_height": 1400,
+            "raster_nodata_defined": false,
+            "window_pixels": 56,
+            "valid_pixels": 56
+          }
         },
         "5": {
-          "point": null,
-          "max": null,
-          "mean": null,
-          "p90": null,
-          "count": null,
-          "coverage": "unknown",
-          "diagnostics": {}
+          "point": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "p90": 0.0,
+          "count": 144,
+          "coverage": "valid_pixels",
+          "diagnostics": {
+            "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+            "raster_width": 1200,
+            "raster_height": 1400,
+            "raster_nodata_defined": false,
+            "window_pixels": 144,
+            "valid_pixels": 144
+          }
         }
       }
     },
@@ -7144,77 +7411,6 @@
     },
     "impact_level": "low",
     "history": [
-      {
-        "timestamp": "2026-12-29T17:00+01:00",
-        "rain_detected": null,
-        "observation_valid": false,
-        "recent_accumulation": null,
-        "sri_valid": false,
-        "srt1_valid": false,
-        "basis": "copertura radar locale non verificabile: campioni SRI mancanti o obsoleti",
-        "sri": {
-          "timestamp": null,
-          "age_minutes": null,
-          "1": {
-            "point": null,
-            "max": null,
-            "mean": null,
-            "p90": null,
-            "count": null,
-            "coverage": "unknown",
-            "diagnostics": {}
-          },
-          "3": {
-            "point": null,
-            "max": null,
-            "mean": null,
-            "p90": null,
-            "count": null,
-            "coverage": "unknown",
-            "diagnostics": {}
-          },
-          "5": {
-            "point": null,
-            "max": null,
-            "mean": null,
-            "p90": null,
-            "count": null,
-            "coverage": "unknown",
-            "diagnostics": {}
-          }
-        },
-        "srt1": {
-          "timestamp": null,
-          "age_minutes": null,
-          "1": {
-            "point": null,
-            "max": null,
-            "mean": null,
-            "p90": null,
-            "count": null,
-            "coverage": "unknown",
-            "diagnostics": {}
-          },
-          "3": {
-            "point": null,
-            "max": null,
-            "mean": null,
-            "p90": null,
-            "count": null,
-            "coverage": "unknown",
-            "diagnostics": {}
-          },
-          "5": {
-            "point": null,
-            "max": null,
-            "mean": null,
-            "p90": null,
-            "count": null,
-            "coverage": "unknown",
-            "diagnostics": {}
-          }
-        }
-      },
       {
         "timestamp": "2026-12-29T17:21+01:00",
         "rain_detected": null,
@@ -7782,60 +7978,170 @@
             "diagnostics": {}
           }
         }
+      },
+      {
+        "timestamp": "2026-12-29T20:02+01:00",
+        "rain_detected": false,
+        "observation_valid": true,
+        "recent_accumulation": false,
+        "sri_valid": true,
+        "srt1_valid": true,
+        "basis": "nessun segnale radar locale coerente",
+        "sri": {
+          "timestamp": "2026-12-29T19:50+01:00",
+          "age_minutes": 12.50075810139974,
+          "1": {
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "count": 12,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 12,
+              "valid_pixels": 12
+            }
+          },
+          "3": {
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "count": 56,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 56,
+              "valid_pixels": 56
+            }
+          },
+          "5": {
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "count": 144,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 144,
+              "valid_pixels": 144
+            }
+          }
+        },
+        "srt1": {
+          "timestamp": "2026-12-29T19:50+01:00",
+          "age_minutes": 12.50075810139974,
+          "1": {
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "count": 12,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 12,
+              "valid_pixels": 12
+            }
+          },
+          "3": {
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "count": 56,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 56,
+              "valid_pixels": 56
+            }
+          },
+          "5": {
+            "point": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "p90": 0.0,
+            "count": 144,
+            "coverage": "valid_pixels",
+            "diagnostics": {
+              "raster_crs": "PROJCS[\"unnamed\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",42],PARAMETER[\"central_meridian\",12.5],PARAMETER[\"scale_factor\",1],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+              "raster_width": 1200,
+              "raster_height": 1400,
+              "raster_nodata_defined": false,
+              "window_pixels": 144,
+              "valid_pixels": 144
+            }
+          }
+        }
       }
     ],
-    "errors": [
-      "unavailable",
-      "unavailable"
-    ],
-    "note": "La presenza di pioggia e l'impatto sono separati. I valori areali entro 1/3/5 km non sono accumuli puntuali. Copertura SRI non verificabile: non è possibile concludere che l'area sia asciutta."
+    "errors": [],
+    "note": "La presenza di pioggia e l'impatto sono separati. I valori areali entro 1/3/5 km non sono accumuli puntuali. La copertura SRI contiene campioni validi e recenti."
   },
   "source_health": {
     "mode": "ridotta",
-    "updated_at": "2026-12-29T19:45:19+01:00",
+    "updated_at": "2026-12-29T20:02:28+01:00",
     "sample_count": 96,
     "sources": {
       "SRI": {
-        "ok": false,
-        "at": null,
-        "attempts": 2,
-        "error": "timestamp_out_of_range/http_503",
+        "ok": true,
+        "at": "2026-12-29T19:50+01:00",
+        "attempts": 1,
+        "error": null,
         "recovery_codes": [],
-        "available_cycles": 0,
-        "consecutive_failures": 96
+        "available_cycles": 1,
+        "consecutive_failures": 0
       },
       "SRT1": {
-        "ok": false,
-        "at": null,
-        "attempts": 2,
-        "error": "timestamp_out_of_range/http_503",
+        "ok": true,
+        "at": "2026-12-29T19:50+01:00",
+        "attempts": 1,
+        "error": null,
         "recovery_codes": [],
-        "available_cycles": 0,
-        "consecutive_failures": 96
+        "available_cycles": 1,
+        "consecutive_failures": 0
       },
       "CUM24": {
-        "ok": false,
-        "at": null,
-        "attempts": 2,
-        "error": "timestamp_out_of_range/http_503",
+        "ok": true,
+        "at": "2026-12-29T19:30+01:00",
+        "attempts": 1,
+        "error": null,
         "recovery_codes": [],
-        "available_cycles": 0,
-        "consecutive_failures": 96
+        "available_cycles": 1,
+        "consecutive_failures": 0
       },
       "TEMP": {
-        "ok": false,
-        "at": null,
-        "attempts": 2,
-        "error": "timestamp_out_of_range/http_503",
+        "ok": true,
+        "at": "2026-12-29T19:00+01:00",
+        "attempts": 1,
+        "error": null,
         "recovery_codes": [],
-        "available_cycles": 0,
-        "consecutive_failures": 96
+        "available_cycles": 1,
+        "consecutive_failures": 0
       },
       "VMI": {
         "ok": false,
         "at": null,
         "attempts": 2,
-        "error": "timestamp_out_of_range/http_503",
+        "error": "missing_coverage/missing_coverage",
         "recovery_codes": [],
         "available_cycles": 0,
         "consecutive_failures": 96
@@ -7844,7 +8150,7 @@
         "ok": false,
         "at": null,
         "attempts": 2,
-        "error": "timestamp_out_of_range/http_503",
+        "error": "timestamp_out_of_range/http_500",
         "recovery_codes": [],
         "available_cycles": 0,
         "consecutive_failures": 96
@@ -7853,26 +8159,22 @@
         "ok": true,
         "at": "2026-12-29T18:40:00+00:00",
         "status": "ok",
-        "selected_from": "sync",
-        "available_cycles": 60,
+        "selected_from": "checkout",
+        "available_cycles": 61,
         "consecutive_failures": 0
       },
       "local_rain": {
-        "ok": false,
-        "available_cycles": 0,
-        "consecutive_failures": 96
+        "ok": true,
+        "available_cycles": 1,
+        "consecutive_failures": 0
       },
       "tracking": {
-        "ok": false,
-        "available_cycles": 0,
-        "consecutive_failures": 96
+        "ok": true,
+        "available_cycles": 1,
+        "consecutive_failures": 0
       }
     },
     "cycles": [
-      {
-        "at": "2026-12-28T11:24:36+01:00",
-        "available": []
-      },
       {
         "at": "2026-12-28T11:44:37+01:00",
         "available": [
@@ -8372,11 +8674,23 @@
         "available": [
           "MTG-LI"
         ]
+      },
+      {
+        "at": "2026-12-29T20:02:28+01:00",
+        "available": [
+          "SRI",
+          "SRT1",
+          "CUM24",
+          "TEMP",
+          "MTG-LI",
+          "local_rain",
+          "tracking"
+        ]
       }
     ]
   },
   "verification": {
-    "updated_at": "2026-12-29T18:45:21+00:00",
+    "updated_at": "2026-12-29T19:02:30+00:00",
     "summary": {
       "total_results": 300,
       "evaluable_results": 6,
@@ -8478,20 +8792,20 @@
         "event_samples": 0,
         "covered_events": 0,
         "event_coverage_percent": null,
-        "positive_samples": 1,
-        "false_positive_samples": 1,
+        "positive_samples": 2,
+        "false_positive_samples": 2,
         "false_positive_ratio_percent": 100.0,
         "note": "Il watch è un precursore diagnostico, non un'allerta né una probabilità calibrata."
       },
       "metric_version": "local-event-v2",
       "cumulative_event_metrics": {
-        "samples": 15526,
+        "samples": 15529,
         "true_positive": 220,
-        "true_negative": 14313,
+        "true_negative": 14316,
         "false_positive": 354,
         "false_negative": 639,
         "event_samples": 859,
-        "no_event_samples": 14667,
+        "no_event_samples": 14670,
         "event_detection_percent": 25.6,
         "precision_percent": 38.3,
         "false_alarm_ratio_percent": 61.7,
@@ -8502,13 +8816,13 @@
       },
       "cumulative_by_horizon": {
         "30": {
-          "samples": 5186,
+          "samples": 5187,
           "true_positive": 122,
-          "true_negative": 4746,
+          "true_negative": 4747,
           "false_positive": 155,
           "false_negative": 163,
           "event_samples": 285,
-          "no_event_samples": 4901,
+          "no_event_samples": 4902,
           "event_detection_percent": 42.8,
           "precision_percent": 44.0,
           "false_alarm_ratio_percent": 56.0,
@@ -8518,13 +8832,13 @@
           "accuracy_percent": 93.9
         },
         "60": {
-          "samples": 5179,
+          "samples": 5180,
           "true_positive": 90,
-          "true_negative": 4712,
+          "true_negative": 4713,
           "false_positive": 180,
           "false_negative": 197,
           "event_samples": 287,
-          "no_event_samples": 4892,
+          "no_event_samples": 4893,
           "event_detection_percent": 31.4,
           "precision_percent": 33.3,
           "false_alarm_ratio_percent": 66.7,
@@ -8534,13 +8848,13 @@
           "accuracy_percent": 92.7
         },
         "120": {
-          "samples": 5161,
+          "samples": 5162,
           "true_positive": 8,
-          "true_negative": 4855,
+          "true_negative": 4856,
           "false_positive": 19,
           "false_negative": 279,
           "event_samples": 287,
-          "no_event_samples": 4874,
+          "no_event_samples": 4875,
           "event_detection_percent": 2.8,
           "precision_percent": 29.6,
           "false_alarm_ratio_percent": 70.4,
@@ -8576,7 +8890,7 @@
       "precipitation_presence": {
         "metric_version": "local-precipitation-v2",
         "semantic": "rain_presence_not_severity",
-        "skipped_unverifiable": 3119,
+        "skipped_unverifiable": 3122,
         "legacy_v1": {
           "archived": true,
           "note": "I conteggi v1 rimangono nell'archivio e non sono sommati al denominatore v2."
@@ -8639,15 +8953,15 @@
       }
     },
     "latest_result": {
-      "snapshot_id": "20261229T164216Z",
-      "issued_at": "2026-12-29T16:42:16+00:00",
-      "verified_at": "2026-12-29T18:45:21+00:00",
+      "snapshot_id": "20261229T170215Z",
+      "issued_at": "2026-12-29T17:02:15+00:00",
+      "verified_at": "2026-12-29T19:02:30+00:00",
       "horizon_minutes": 120,
-      "outcome": "inconclusive",
+      "outcome": "correct",
       "predicted_event": false,
       "predicted_watch": false,
-      "observed_event": null,
-      "nearby_signal": null,
+      "observed_event": false,
+      "nearby_signal": false,
       "issuance_context": {
         "source": "issuance_only",
         "radar_product": null,
@@ -8671,13 +8985,13 @@
       "eta_error_minutes": null,
       "trajectory_error_km": null,
       "observation": {
-        "evaluable": false,
+        "evaluable": true,
         "coverage_rule": "precipitation_or_positive_evidence_v1",
         "coverage_shadow": {
-          "radar_scan_fresh": false,
-          "sri_15km_covered": false,
-          "srt1_15km_covered": false,
-          "rain_source": "n/d",
+          "radar_scan_fresh": true,
+          "sri_15km_covered": true,
+          "srt1_15km_covered": true,
+          "rain_source": "Radar-DPC SRT1",
           "mode": "shadow_only"
         },
         "event": false,
@@ -8686,7 +9000,7 @@
         "radar_distance_km": null,
         "radar_fresh": false,
         "radar_candidate_count": 0,
-        "rain_1h_mm": null,
+        "rain_1h_mm": 0.0,
         "lightning_20km": 0,
         "lightning_30km": 0,
         "lightning_fresh": true,
@@ -8704,7 +9018,7 @@
     "precipitation_presence": {
       "metric_version": "local-precipitation-v2",
       "semantic": "rain_presence_not_severity",
-      "skipped_unverifiable": 3119,
+      "skipped_unverifiable": 3122,
       "legacy_v1": {
         "archived": true,
         "note": "I conteggi v1 rimangono nell'archivio e non sono sommati al denominatore v2."
