@@ -222,10 +222,26 @@ def _match_cms_station(rows: dict[str, dict[str, Any]], candidate: str) -> dict[
 
 
 def fetch_text(url: str, timeout: int = 25) -> str:
-    r = SESSION.get(url, timeout=timeout)
-    r.raise_for_status()
-    r.encoding = r.apparent_encoding or r.encoding
-    return r.text
+    if _official_regional_url(url):
+        # Validate each hop before contacting it, including scheme and host.
+        for _ in range(4):
+            with SESSION.get(url, timeout=timeout, allow_redirects=False) as r:
+                if r.is_redirect:
+                    target = urljoin(url, r.headers["Location"])
+                    if not _official_regional_url(target):
+                        raise ValueError("redirect regionale non ufficiale")
+                    url = target
+                    continue
+                r.raise_for_status()
+                if r.status_code != 200:
+                    raise ValueError("risposta regionale non valida")
+                r.encoding = r.apparent_encoding or r.encoding
+                return r.text
+        raise ValueError("troppi redirect regionali")
+    with SESSION.get(url, timeout=timeout) as r:
+        r.raise_for_status()
+        r.encoding = r.apparent_encoding or r.encoding
+        return r.text
 
 
 def fetch_json(url: str, params: dict[str, Any], timeout: int = 30) -> dict[str, Any]:
@@ -650,10 +666,14 @@ def _regional_alert_dates(title: str):
 
 def _official_regional_url(url: str) -> bool:
     """Reject third-party destinations and insecure links in regional listings."""
-    parsed = urlparse(url)
-    return (parsed.scheme == "https"
-            and parsed.hostname in DRPC_ALLOWED_HOSTS
-            and parsed.username is None and parsed.password is None)
+    try:
+        parsed = urlparse(url)
+        return (parsed.scheme == "https"
+                and parsed.hostname in DRPC_ALLOWED_HOSTS
+                and parsed.port in (None, 443)
+                and parsed.username is None and parsed.password is None)
+    except ValueError:
+        return False
 
 
 def _fetch_regional_alert_reference() -> dict[str, str]:
@@ -851,73 +871,83 @@ def sample_geotiff_neighborhood(content: bytes, lon: float, lat: float, radius_k
     contato come osservazione. La diagnostica e' composta soltanto da metadati
     geometrici e di validita', senza raster grezzo o credenziali.
     """
+    return sample_geotiff_neighborhoods(content, lon, lat, (radius_km,))[0]
+
+
+def sample_geotiff_neighborhoods(content: bytes, lon: float, lat: float,
+                                radii_km: tuple[int, ...]) -> list[dict[str, Any]]:
+    """Reuse a single open raster for all radii of the same acquisition."""
     with MemoryFile(content) as mem:
         with mem.open() as ds:
-            if not ds.crs:
-                raise RuntimeError("GeoTIFF DPC senza CRS")
-            point_value = None
-            try:
-                px, py = lon, lat
-                if str(ds.crs).upper() not in {"EPSG:4326", "OGC:CRS84"}:
-                    xs, ys = transform("EPSG:4326", ds.crs, [lon], [lat])
-                    px, py = xs[0], ys[0]
-                if ds.bounds.left <= px < ds.bounds.right and ds.bounds.bottom < py <= ds.bounds.top:
-                    sampled = next(ds.sample([(px, py)], indexes=1, masked=True))
-                    if len(sampled) and not np.ma.is_masked(sampled[0]):
-                        candidate = float(sampled[0])
-                        if math.isfinite(candidate) and candidate > -9000:
-                            point_value = round(candidate, 2)
-            except Exception:
-                point_value = None
+            return [_sample_geotiff_dataset(ds, lon, lat, radius) for radius in radii_km]
 
-            left, bottom, right, top = _radius_bbox(lon, lat, radius_km)
-            if str(ds.crs).upper() not in {"EPSG:4326", "OGC:CRS84"}:
-                left, bottom, right, top = transform_bounds(
-                    "EPSG:4326", ds.crs, left, bottom, right, top, densify_pts=21
-                )
-            requested = from_bounds(left, bottom, right, top, transform=ds.transform)
-            # Clip the requested window to actual raster bounds before reading.
-            # Outside-raster pixels must not be silently treated as dry or valid.
-            col0 = max(0, math.floor(requested.col_off))
-            row0 = max(0, math.floor(requested.row_off))
-            col1 = min(ds.width, math.ceil(requested.col_off + requested.width))
-            row1 = min(ds.height, math.ceil(requested.row_off + requested.height))
-            window_pixels = max(0, col1 - col0) * max(0, row1 - row0)
-            diag = {
-                "raster_crs": str(ds.crs),
-                "raster_width": int(ds.width),
-                "raster_height": int(ds.height),
-                "raster_nodata_defined": ds.nodata is not None,
-                "window_pixels": window_pixels,
-            }
-            if window_pixels == 0:
-                return {
-                    "radius_km": radius_km, "count": 0, "point": point_value,
-                    "max": None, "mean": None, "p90": None,
-                    "coverage": "outside_raster", "diagnostics": diag,
-                }
 
-            window = Window(col0, row0, col1 - col0, row1 - row0)
-            arr = ds.read(1, window=window, boundless=False, masked=True)
-            vals = np.asarray(arr.compressed(), dtype=float)
-            vals = vals[np.isfinite(vals) & (vals > -9000)]
-            diag["valid_pixels"] = int(vals.size)
-            if vals.size == 0:
-                return {
-                    "radius_km": radius_km, "count": 0, "point": point_value,
-                    "max": None, "mean": None, "p90": None,
-                    "coverage": "no_valid_pixels", "diagnostics": diag,
-                }
-            return {
-                "radius_km": radius_km,
-                "count": int(vals.size),
-                "point": point_value,
-                "max": round(float(np.max(vals)), 2),
-                "mean": round(float(np.mean(vals)), 2),
-                "p90": round(float(np.percentile(vals, 90)), 2),
-                "coverage": "valid_pixels",
-                "diagnostics": diag,
-            }
+def _sample_geotiff_dataset(ds, lon: float, lat: float, radius_km: float) -> dict[str, Any]:
+    if not ds.crs:
+        raise RuntimeError("GeoTIFF DPC senza CRS")
+    point_value = None
+    try:
+        px, py = lon, lat
+        if str(ds.crs).upper() not in {"EPSG:4326", "OGC:CRS84"}:
+            xs, ys = transform("EPSG:4326", ds.crs, [lon], [lat])
+            px, py = xs[0], ys[0]
+        if ds.bounds.left <= px < ds.bounds.right and ds.bounds.bottom < py <= ds.bounds.top:
+            sampled = next(ds.sample([(px, py)], indexes=1, masked=True))
+            if len(sampled) and not np.ma.is_masked(sampled[0]):
+                candidate = float(sampled[0])
+                if math.isfinite(candidate) and candidate > -9000:
+                    point_value = round(candidate, 2)
+    except Exception:
+        point_value = None
+
+    left, bottom, right, top = _radius_bbox(lon, lat, radius_km)
+    if str(ds.crs).upper() not in {"EPSG:4326", "OGC:CRS84"}:
+        left, bottom, right, top = transform_bounds(
+            "EPSG:4326", ds.crs, left, bottom, right, top, densify_pts=21
+        )
+    requested = from_bounds(left, bottom, right, top, transform=ds.transform)
+    # Clip the requested window to actual raster bounds before reading.
+    # Outside-raster pixels must not be silently treated as dry or valid.
+    col0 = max(0, math.floor(requested.col_off))
+    row0 = max(0, math.floor(requested.row_off))
+    col1 = min(ds.width, math.ceil(requested.col_off + requested.width))
+    row1 = min(ds.height, math.ceil(requested.row_off + requested.height))
+    window_pixels = max(0, col1 - col0) * max(0, row1 - row0)
+    diag = {
+        "raster_crs": str(ds.crs),
+        "raster_width": int(ds.width),
+        "raster_height": int(ds.height),
+        "raster_nodata_defined": ds.nodata is not None,
+        "window_pixels": window_pixels,
+    }
+    if window_pixels == 0:
+        return {
+            "radius_km": radius_km, "count": 0, "point": point_value,
+            "max": None, "mean": None, "p90": None,
+            "coverage": "outside_raster", "diagnostics": diag,
+        }
+
+    window = Window(col0, row0, col1 - col0, row1 - row0)
+    arr = ds.read(1, window=window, boundless=False, masked=True)
+    vals = np.asarray(arr.compressed(), dtype=float)
+    vals = vals[np.isfinite(vals) & (vals > -9000)]
+    diag["valid_pixels"] = int(vals.size)
+    if vals.size == 0:
+        return {
+            "radius_km": radius_km, "count": 0, "point": point_value,
+            "max": None, "mean": None, "p90": None,
+            "coverage": "no_valid_pixels", "diagnostics": diag,
+        }
+    return {
+        "radius_km": radius_km,
+        "count": int(vals.size),
+        "point": point_value,
+        "max": round(float(np.max(vals)), 2),
+        "mean": round(float(np.mean(vals)), 2),
+        "p90": round(float(np.percentile(vals, 90)), 2),
+        "coverage": "valid_pixels",
+        "diagnostics": diag,
+    }
 
 
 def fetch_dpc_product_point(product_type: str, radii_km: tuple[int, ...] = (5, 15, 30)) -> dict[str, Any]:
@@ -942,8 +972,7 @@ def fetch_dpc_product_point(product_type: str, radii_km: tuple[int, ...] = (5, 1
             guard.age_minutes(product_type, ts, now)
             primary = ts
             raw = dpc_download_product(product_type, ts)
-            stats = [sample_geotiff_neighborhood(raw, REF["longitude"], REF["latitude"], r)
-                     for r in radii_km]
+            stats = sample_geotiff_neighborhoods(raw, REF["longitude"], REF["latitude"], radii_km)
             if not any(row["count"] > 0 for row in stats):
                 raise guard.InvalidObservation("missing_coverage")
             age = guard.age_minutes(product_type, ts, now_local())

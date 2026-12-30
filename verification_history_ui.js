@@ -52,6 +52,11 @@
     const samples = num(cumulative.samples) || 0;
     const eventSamples = num(cumulative.event_samples) || 0;
     const rollingEvents = num(rolling.event_samples) || 0;
+    const rollingTotal = num(summary.total_results);
+    const rollingEvaluable = num(summary.evaluable_results);
+    const coverageKnown = Number.isInteger(rollingTotal) && Number.isInteger(rollingEvaluable)
+      && rollingTotal > 0 && rollingEvaluable >= 0 && rollingEvaluable <= rollingTotal;
+    const rollingCoverage = coverageKnown ? 100 * rollingEvaluable / rollingTotal : null;
     const legacyEvents = num(legacy.event_samples) || 0;
 
     const badgeEl = byId('verificationBadge');
@@ -94,6 +99,8 @@
       metric('Balanced accuracy v2', cumulative.balanced_accuracy_percent, {unit: ' %', digits: 1}),
       metric('Precision v2', cumulative.precision_percent, {unit: ' %', digits: 1}),
       metric('Accuracy v2 cumulativa', cumulative.accuracy_percent, {unit: ' %', digits: 1, note: 'secondaria; include i non-eventi'}),
+      metric('Verifiche rolling valutabili', rollingCoverage, {unit: ' %', digits: 1,
+        note: coverageKnown ? `${fmt(rollingEvaluable)}/${fmt(rollingTotal)} valutabili · ${fmt(rollingTotal - rollingEvaluable)} non valutabili` : 'Copertura non disponibile'}),
       metric('Accuracy rolling', summary.accuracy_percent, {unit: ' %', digits: 1, note: 'ultimi 300 risultati; non usare da sola'}),
       metric('POD baseline v1', legacy.event_detection_percent, {unit: ' %', digits: 1, note: 'metrica precedente, non direttamente comparabile'}),
       metric('FN baseline v1', legacy.false_negative, {note: 'storico precedente al cambio semantico'})

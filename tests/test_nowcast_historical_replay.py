@@ -371,3 +371,21 @@ def test_shadow_excludes_earlier_issuances_with_late_verification():
     assert horizon["eligible_sri_scans"] == 10
     assert report["policy"]["training_outcomes_verified_before_cutoff"] is True
     assert report["automatic_threshold_changes"] is False
+
+
+def test_largest_error_clusters_report_dates_and_only_issuance_sri():
+    ctx = issued_sri(weak=10, age=5)
+    stale = {**ctx, "weak_echo_age_minutes": 36}
+    rows = [row("a", 120, event=True, minute=0, ctx=stale),
+            row("b", 120, event=True, minute=15, ctx=ctx),
+            row("c", 120, event=True, minute=150)]
+    result = replay.verification_replay({"rows": rows})
+    groups = result["horizons"]["120"]["error_clusters"]["categories"]["miss"]["largest_clusters"]
+    assert groups[0] == {
+        "first_verified_at": rows[0]["verified_at"],
+        "last_verified_at": rows[1]["verified_at"],
+        "samples": 2, "valid_issuance_sri_samples": 1,
+        "weak_echo_within_30km_samples": 1,
+    }
+    assert groups[1]["valid_issuance_sri_samples"] == 0
+    assert groups[1]["samples"] == 1

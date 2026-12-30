@@ -18,6 +18,7 @@ const window = {renderForecastDashboard: () => { renderCount += 1; }};
 vm.runInNewContext(fs.readFileSync('verification_history_ui.js', 'utf8'), {window, document, Blob:TestBlob, URL, setTimeout:fn=>fn()});
 const data = {verification: {summary: {
   metric_version: 'local-event-v2',
+  total_results: 300, evaluable_results: 242,
   cumulative_by_horizon: {
     '30': {samples: 100, event_samples: 20, true_positive: 10, false_positive: 5, false_negative: 10,
            event_detection_percent: 50, precision_percent: 66.7, false_alarm_ratio_percent: 33.3, csi_percent: 40},
@@ -29,6 +30,8 @@ window.renderForecastDashboard(data);
 assert.equal(renderCount, 1);
 const cards = [...metrics.innerHTML.matchAll(/<article class="metric">([\s\S]*?)<\/article>/g)].map(m => m[1]);
 assert.equal(cards.length, 3);
+assert.match(metrics.innerHTML, /80,7 %/);
+assert.match(metrics.innerHTML, /242\/300 valutabili · 58 non valutabili/);
 assert.match(cards[0], /\+30 min/);
 assert.match(cards[0], /20 campioni evento \/ 100 verifiche/);
 assert.match(cards[0], /50,0 %/);
@@ -64,3 +67,6 @@ assert.equal(revoked.length,2);
 window.renderForecastDashboard(data);
 assert.equal(metrics.children.length,1);
 console.log('Export CSV/JSON: content, missing values, zero and repeated rendering passed');
+
+window.renderForecastDashboard({verification:{summary:{metric_version:'local-event-v2',total_results:0,evaluable_results:0}}});
+assert.match(metrics.innerHTML, /Copertura non disponibile/);

@@ -239,8 +239,17 @@ def build_monitor(data: dict, previous_data: dict, rlat: float, rlon: float) -> 
         "policy": "track principale multi-frame autoritativo; celle secondarie confermate solo dopo tre scansioni coerenti",
     }
 
-    if tracking.get("status") != "detected" or not current_candidates:
-        base["summary"] = "Nessuna cella radar significativa rilevata nell'area di monitoraggio."
+    status = tracking.get("status")
+    age = _num(tracking.get("age_minutes"))
+    if (status not in {"detected", "no_cell"}
+            or ("age_minutes" in tracking and (age is None or not 0 <= age <= 35))
+            or (status == "detected" and not current_candidates)
+            or (status == "no_cell" and current_candidates)):
+        base["status"] = "unavailable"
+        base["summary"] = "Monitor radar non disponibile: presenza e avvicinamento delle celle non verificabili."
+        return base
+    if status == "no_cell":
+        base["summary"] = "Nessuna cella radar significativa rilevata nella scansione disponibile."
         return base
 
     previous_candidates = [c for c in (previous_tracking.get("candidates", []) or []) if isinstance(c, dict)]

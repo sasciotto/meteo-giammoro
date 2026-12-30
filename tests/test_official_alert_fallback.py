@@ -166,3 +166,49 @@ def test_alert_uncertainty_not_collector_error():
     source = Path("collector.py").read_text(encoding="utf-8")
     assert 'errors.append("allerta: livello corrente della zona non verificabile")' not in source
     assert 'errors.append(f"allerta: {type(exc).__name__}")' not in source
+
+
+def test_no_color_bulletin_explicit_no_alert_remains_unknown():
+    html = ("<h1>Bollettino di Criticità del 05 dicembre 2026 ore 14:04</h1>"
+            "<p>Per la giornata di oggi, sabato 5 dicembre 2026:</p>"
+            "<p>Non sono previste allerte.</p>")
+    with patch.object(collector, "now_local", return_value=NOW), patch.object(
+        collector, "fetch_text", return_value=html
+    ):
+        result = collector.fetch_national_alert_target()
+    assert result["status"] == "no_explicit_zone_level"
+    assert result["level_class"] == "unknown"
+
+
+def _redirect_response(location):
+    response = requests.Response()
+    response.status_code = 302
+    response.headers["Location"] = location
+    response._content = b""
+    response._content_consumed = True
+    return response
+
+
+def test_regional_redirects_cannot_leave_official_https():
+    import pytest
+    for target in ("http://www.protezionecivilesicilia.it/it/news/",
+                   "https://example.invalid/", "https://www.protezionecivilesicilia.it:8443/"):
+        with patch.object(collector.SESSION, "get", return_value=_redirect_response(target)) as get:
+            with pytest.raises(ValueError, match="redirect regionale non ufficiale"):
+                collector.fetch_text(collector.DRPC_ALERTS_URL)
+            assert get.call_count == 1
+            assert get.call_args.kwargs["allow_redirects"] is False
+
+
+def test_regional_redirect_to_official_https_is_allowed():
+    response = requests.Response()
+    response.status_code = 200
+    response._content = b"Hello"
+    response._content_consumed = True
+    with patch.object(collector.SESSION, "get", side_effect=[
+        _redirect_response("/it/news/?pageid=75"), response
+    ]) as get:
+        assert collector.fetch_text(collector.DRPC_ALERTS_URL) == "Hello"
+        assert get.call_count == 2
+        assert get.call_args.args[0] == "https://www.protezionecivilesicilia.it/it/news/?pageid=75"
+        assert all(call.kwargs["allow_redirects"] is False for call in get.call_args_list)

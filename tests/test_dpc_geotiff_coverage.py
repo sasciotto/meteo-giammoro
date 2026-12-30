@@ -63,3 +63,13 @@ def test_geotiff_mixed_valid_and_masked_pixel_count():
     assert result["coverage"] == "valid_pixels"
     assert result["count"] == 1
     assert result["max"] == 0.0
+
+
+def test_multi_radius_sampling_matches_independent_reads():
+    arr = np.arange(100, dtype="float32").reshape(10, 10)
+    arr[3:5, 3:5] = -9999
+    raw = make_raster(arr)
+    radii = (5, 15, 30, 1, 3)
+    expected = [collector.sample_geotiff_neighborhood(raw, 15.055, 38.245, r) for r in radii]
+    actual = collector.sample_geotiff_neighborhoods(raw, 15.055, 38.245, radii)
+    assert actual == expected
