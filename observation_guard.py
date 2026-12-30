@@ -54,7 +54,14 @@ def error_code(exc):
     status = getattr(getattr(exc, "response", None), "status_code", None)
     if isinstance(status, int):
         return f"http_{status}"
-    return "timeout" if "Timeout" in type(exc).__name__ else "unavailable"
+    name = type(exc).__name__
+    if "Timeout" in name:
+        return "timeout"
+    if name == "SSLError":
+        return "tls_error"
+    if name == "ConnectionError":
+        return "connection_error"
+    return "unavailable"
 
 
 def raster_path(product, ms):

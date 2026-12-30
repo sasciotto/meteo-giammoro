@@ -321,3 +321,22 @@ def test_degraded_three_frame_main_track_needs_quality_confirmation():
     monitor = approaching_cells.build_monitor(current, previous, RLAT, RLON)
     assert monitor["status"] == "unconfirmed"
     assert monitor["count"] == 0
+
+
+def test_missing_or_stale_radar_is_not_clear():
+    for tracking_state in ({}, {"status": "unavailable"}, {"status": "no_data"},
+                           {"status": "no_cell", "age_minutes": 36},
+                           {"status": "no_cell", "age_minutes": -1},
+                           {"status": "detected", "candidates": []}):
+        monitor = approaching_cells.build_monitor({"nowcast_tracking": tracking_state}, {}, RLAT, RLON)
+        assert monitor["status"] == "unavailable"
+        assert monitor["count"] == 0
+        assert "non verificabili" in monitor["summary"]
+
+
+def test_valid_empty_scan_is_distinct_from_unavailable():
+    current = tracking("2026-10-19T08:55:00+02:00", [], age_minutes=5)
+    monitor = approaching_cells.build_monitor(current, {}, RLAT, RLON)
+    assert monitor["status"] == "none"
+    assert monitor["observed_cells"] == 0
+    assert "scansione disponibile" in monitor["summary"]

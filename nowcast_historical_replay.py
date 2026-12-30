@@ -148,7 +148,21 @@ def _error_episode_clusters(rows: list[dict], gap_minutes: int = 45) -> dict:
                 groups.append([item])
             else:
                 groups[-1].append(item)
+        # A bounded, reproducible list lets operators identify the episodes
+        # worth replaying. Membership is ex-post; precursors remain issuance-only.
+        largest = []
+        for group in sorted(groups, key=len, reverse=True)[:10]:
+            contexts = [ctx for row in group if (ctx := _issued_sri_weak_scan(row)) is not None]
+            weak_distances = [_weak_distance(ctx) for ctx in contexts]
+            largest.append({
+                "first_verified_at": group[0]["verified_at"],
+                "last_verified_at": group[-1]["verified_at"],
+                "samples": len(group),
+                "valid_issuance_sri_samples": len(contexts),
+                "weak_echo_within_30km_samples": sum(d is not None and d <= 30 for d in weak_distances),
+            })
         output[kind] = {
+            "largest_clusters": largest,
             "sample_count": len(relevant),
             "temporal_clusters": len(groups),
             "cluster_lengths": [len(group) for group in groups],

@@ -425,3 +425,13 @@ def test_secondary_cell_distant_closest_passage_is_not_local_arrival():
     }
     assert h._incoming_within_three_hours(data) is False
     assert h.simple_nowcast(data)["status"] != "incoming"
+
+
+def test_partial_radar_coverage_is_visible_without_changing_prediction():
+    data = base_data()
+    data["dpc_observations"] = {"products": {"SRI": {"ok": True}, "VMI": {"ok": False}}}
+    out = h.simple_nowcast(data)
+    assert out["status"] == "calm"
+    assert "radar disponibile" in out["title"]
+    assert "copertura radar è parziale" in out["text"]
+    assert "VMI" in out["indicators"]["radar_coverage"]

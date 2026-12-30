@@ -355,6 +355,19 @@ def simple_nowcast(data: dict) -> dict[str, Any]:
             status = "calm"
             title = "Tranquillo"
 
+    # Report partial coverage without modifying the operational status or thresholds.
+    products = (data.get("dpc_observations") or {}).get("products") or {}
+    missing = [key for key in ("SRI", "VMI")
+               if isinstance(products.get(key), dict) and products[key].get("ok") is False]
+    if radar_fresh and missing:
+        indicators["radar_coverage"] = "Copertura parziale: " + ", ".join(missing) + " non disponibile"
+        if status == "calm":
+            title = "Nessun segnale nel radar disponibile"
+            text = ("Nessun fenomeno rilevante segnalato dal radar disponibile; "
+                    "la copertura radar è parziale e non consente una verifica completa.")
+            if not lightning_fresh or flashes30 is None:
+                text += " Dati sui fulmini non disponibili."
+
     return {
         "window": "0–3 h",
         "status": status,

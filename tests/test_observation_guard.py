@@ -156,7 +156,14 @@ def test_stale_infrared_uses_aligned_utc_recovery(monkeypatch):
         calls.append((product, ts))
         return b"fixture"
     monkeypatch.setattr(collector, "dpc_download_product", fetch)
-    monkeypatch.setattr(collector, "sample_geotiff_neighborhood", lambda *args: {"count": 1})
+    monkeypatch.setattr(collector, "sample_geotiff_neighborhoods", lambda *args: [{"count": 1}])
     row = collector.fetch_dpc_product_point("IR_108", (5,))
     assert calls == [("IR_108", expected)]
     assert row["age_minutes"] == 35 and row["recovery_codes"] == ["timestamp_out_of_range"]
+
+
+def test_transport_errors_are_distinct_and_redacted():
+    import requests
+    assert guard.error_code(requests.exceptions.SSLError("secret url")) == "tls_error"
+    assert guard.error_code(requests.exceptions.ConnectTimeout("secret url")) == "timeout"
+    assert guard.error_code(requests.exceptions.ConnectionError("secret url")) == "connection_error"

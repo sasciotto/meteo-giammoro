@@ -108,11 +108,38 @@ def test_old_source_excludes_stale_frames(monkeypatch,tmp_path):
 
 
 def test_source_errors_fail_closed_and_workflow_unblocked(monkeypatch,tmp_path):
+    # The production fallback reads ./data.json; isolate the working directory
+    # so a fresh tracked repository snapshot cannot trigger real HTTP in CI.
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(radar_frames.collector,"dpc_last_product",
         lambda product:(_ for _ in ()).throw(ConnectionError("offline")))
+    monkeypatch.setattr(radar_frames,"download_tiff",
+        lambda timestamp:pytest.fail("no usable timestamp: never download"))
     result=radar_frames.build(tmp_path)
     assert result["status"]=="unavailable"
     assert "non equivale ad assenza di pioggia" in result["note"]
+
+
+def test_catalogue_failure_uses_recent_local_snapshot_without_unmocked_downloads(monkeypatch,tmp_path):
+    monkeypatch.chdir(tmp_path)
+    stamp=int(datetime(2026,12,7,2,15,tzinfo=timezone.utc).timestamp()*1000)
+    monkeypatch.setattr(radar_frames,"utc_millis",lambda now=None:stamp+300000)
+    monkeypatch.setattr(radar_frames.collector,"dpc_last_product",
+        lambda product:(_ for _ in ()).throw(ConnectionError("offline")))
+    Path("data.json").write_text(json.dumps({"dpc_observations":{"products":{
+        "SRI":{"ok":True,"time_ms":stamp}}}}))
+    calls=[]
+    def download(timestamp):
+        calls.append(timestamp)
+        return b"fixture"
+    monkeypatch.setattr(radar_frames,"download_tiff",download)
+    monkeypatch.setattr(radar_frames,"render_png",lambda raw:(b"fixture-png",{
+        "coverage_fraction":.7,"echo_pixels":20
+    }))
+    result=radar_frames.build(tmp_path/"frames")
+    assert result["status"]=="ok"
+    assert calls[0]==stamp
+    assert len(calls)==radar_frames.FRAME_LIMIT
 
 
 def test_radar_png_is_only_in_pages_artifact():

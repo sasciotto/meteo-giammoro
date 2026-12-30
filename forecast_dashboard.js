@@ -158,6 +158,7 @@
     const radarUnknown = /(?:non verificabile|non disponibile|insufficiente)/i.test(String(indicators.radar || ''));
     const signalRows = [
       ['Radar', indicators.radar],
+      ['Copertura radar', indicators.radar_coverage],
       // A missing local rain observation is already explained by the radar card.
       ...(!radarUnknown ? [['Pioggia locale', indicators.pioggia_locale]] : []),
       ['Modelli 0–3 h', indicators.modelli_0_3h],
