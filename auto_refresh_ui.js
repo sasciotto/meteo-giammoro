@@ -104,9 +104,23 @@
     window.location.replace(url.toString());
   }
 
+  function validStamp(stamp) {
+    const value = Date.parse(stamp || '');
+    return Number.isFinite(value) && value <= Date.now() + 60000 ? value : NaN;
+  }
+
+  async function fetchJson(url, options) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch(url, {...options, signal: controller.signal});
+      return {ok: response.ok, json: response.ok ? await response.json() : null};
+    } finally { clearTimeout(timer); }
+  }
+
   function isNewer(stamp) {
-    const next = Date.parse(stamp || '');
-    const current = Date.parse(window.meteoRenderedStamp || '');
+    const next = validStamp(stamp);
+    const current = validStamp(window.meteoRenderedStamp);
     return Number.isFinite(next) && (!Number.isFinite(current) || next > current);
   }
 
@@ -151,15 +165,15 @@
       // manifest transparently fall back to the original full-data polling.
       let shouldFetchData = true;
       try {
-        const stampResponse = await fetch(`status.json?_=${now}`, {
+        const stampResponse = await fetchJson(`status.json?_=${now}`, {
           cache: 'no-store',
         });
         if (stampResponse.ok) {
-          const status = await stampResponse.json();
+          const status = stampResponse.json;
           if (status?.schema_version === '1.0' &&
               status?.meteo_schema === '2.1') {
-            pagesTimestamp = Date.parse(status.meteo_stamp || '');
-            const rendered = Date.parse(window.meteoRenderedStamp || '');
+            pagesTimestamp = validStamp(status.meteo_stamp);
+            const rendered = validStamp(window.meteoRenderedStamp);
             if (Number.isFinite(pagesTimestamp) && Number.isFinite(rendered) &&
                 pagesTimestamp <= rendered) {
               shouldFetchData = false;
@@ -171,16 +185,16 @@
         // The small manifest is optional during a rolling Pages deployment.
       }
       if (shouldFetchData) {
-        const response = await fetch(`data.json?_=${now}`, {
+        const response = await fetchJson(`data.json?_=${now}`, {
           cache: 'no-store',
           headers: {'Cache-Control': 'no-cache'},
         });
         if (response.ok) {
-          const data = await response.json();
-          pagesTimestamp = Date.parse(dataStamp(data) || '');
+          const data = response.json;
+          pagesTimestamp = validStamp(dataStamp(data));
           await applyNewer(data, false, initial);
           if (Number.isFinite(pagesTimestamp) &&
-              pagesTimestamp >= Date.parse(window.meteoRenderedStamp || '')) {
+              pagesTimestamp >= validStamp(window.meteoRenderedStamp)) {
             showDataSource(false);
           }
         }
@@ -189,7 +203,7 @@
       // A broken Pages response should not prevent the independent fallback.
     }
     try {
-      const renderedAge = now - Date.parse(window.meteoRenderedStamp || '');
+      const renderedAge = now - validStamp(window.meteoRenderedStamp);
       const pagesAge = now - pagesTimestamp;
       const pagesStale = !Number.isFinite(pagesTimestamp) ||
         pagesAge > PAGES_STALE_AFTER_MS;
@@ -198,11 +212,11 @@
       if ((pagesStale || renderedStale) &&
           now - lastRepositoryCheck >= REPOSITORY_RECHECK_MS) {
         lastRepositoryCheck = now;
-        const response = await fetch(`${REPOSITORY_DATA_URL}?_=${now}`, {
+        const response = await fetchJson(`${REPOSITORY_DATA_URL}?_=${now}`, {
           cache: 'no-store',
         });
         if (response.ok) {
-          const data = await response.json();
+          const data = response.json;
           // Raw GitHub is a backup read of public data, never an alert feed.
           // Render only a newer, structurally valid METEO dataset.
           if (data?.meta?.schema_version === '2.1' &&
@@ -223,12 +237,12 @@
     if (checkingSeismic || document.hidden || !document.body.classList.contains('mode-events')) return;
     checkingSeismic = true;
     try {
-      const response = await fetch(`seismic_events.json?_=${Date.now()}`, {
+      const response = await fetchJson(`seismic_events.json?_=${Date.now()}`, {
         cache: 'no-store',
         headers: {'Cache-Control': 'no-cache'},
       });
       if (!response.ok) return;
-      const data = await response.json();
+      const data = response.json;
       const stamp = seismicStamp(data);
 
       if (initial || knownSeismicStamp == null) {
