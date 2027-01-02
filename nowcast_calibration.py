@@ -64,7 +64,7 @@ def _compact(row: dict[str, Any]) -> dict[str, Any] | None:
         "lightning_20km": _num(obs.get("lightning_20km")),
         # Labels below are observations at VERIFICATION time, for stratifying
         # validation coverage only. They are never predictor inputs.
-        "verification_radar_fresh": obs.get("radar_fresh") if isinstance(obs.get("radar_fresh"), bool) else None,
+        "verification_radar_fresh": (obs.get("coverage_shadow") or {}).get("radar_scan_fresh", obs.get("radar_fresh")),
         # No retrospective reconstruction from observed radar distance.
         "issuance_context": (
             {
