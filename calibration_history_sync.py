@@ -62,7 +62,7 @@ def _verified(row):
         record["radar_distance_km"] = observation.get("radar_distance_km")
         record["rain_1h_mm"] = observation.get("rain_1h_mm")
         record["lightning_20km"] = observation.get("lightning_20km")
-        record["verification_radar_fresh"] = observation.get("radar_fresh")
+        record["verification_radar_fresh"] = (observation.get("coverage_shadow") or {}).get("radar_scan_fresh", observation.get("radar_fresh"))
     return record
 
 
