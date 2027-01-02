@@ -7,7 +7,7 @@ def test_auto_refresh_checks_data_without_cache_and_preserves_view():
     js = Path("auto_refresh_ui.js").read_text(encoding="utf-8")
     compact = "".join(js.split())
     assert "CHECK_INTERVAL_MS=60_000" in compact
-    assert "fetch(`data.json?_=${now}`" in compact
+    assert "fetchJson(`data.json?_=${now}`" in compact
     assert "cache:'no-store'" in compact
     assert "last_check_iso" in js
     assert "sessionStorage" in js
