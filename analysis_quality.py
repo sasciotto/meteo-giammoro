@@ -40,7 +40,7 @@ def _radar_freshness_score(tracking: dict) -> int:
     if tracking.get("status") not in {"detected", "no_cell"}:
         return 0
     age = _num(tracking.get("age_minutes"))
-    if age is None:
+    if age is None or age < 0:
         return 0
     if age <= 10:
         return 30
@@ -101,7 +101,7 @@ def _lightning_support_score(data: dict) -> int:
     if lightning.get("status") != "ok":
         return 0
     age = _num(lightning.get("age_minutes"))
-    if age is None:
+    if age is None or age < 0:
         return 0
     if age <= 20:
         return 20
